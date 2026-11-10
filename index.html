@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gemeinde Guesser</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one-screen app. Map fills the left, a control rail on the right holds the station sign, hints and score. Phones: map on top, rail below. */
+:root {
+  --bg: #e2e7e3;
+  --rail: #f5f7f4;
+  --surface: #fbfcf9;
+  --ink: #17201b;
+  --muted: #56645c;
+  --faint: #8d9992;
+  --rule: #d7ddd8;
+  --chip: #e8ece9;
+  --sign: #2d327d;
+  --sign-ink: #ffffff;
+  --good: #1b8a4c;
+  --mid: #b97c06;
+  --bad: #c23a2c;
+  --flag: #d52b1e;
+  /* map overlay sits on light tiles in both themes, so these stay fixed */
+  --map-pin: #d52b1e;
+  --map-ink: #17201b;
+  --map-halo: #ffffff;
+  --map-hl: #2d327d;
+  --f-sign: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --f-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1311;
+    --rail: #151b18;
+    --surface: #1e2622;
+    --ink: #e5ebe7;
+    --muted: #a2afa8;
+    --faint: #71807a;
+    --rule: #2a332f;
+    --chip: #232b27;
+    --sign: #363da6;
+    --good: #45c27f;
+    --mid: #e6ad3e;
+    --bad: #ff6d5e;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--f-ui); -webkit-font-smoothing: antialiased; }
+button, select, input { font: inherit; color: inherit; }
+
+.app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 360px; }
+.mapwrap { position: relative; min-width: 0; min-height: 0; background: var(--bg); }
+#map { position: absolute; inset: 0; background: #dfe5e1; }
+#map.asking.leaflet-grab { cursor: crosshair; }
+#map.leaflet-dragging .leaflet-grab { cursor: grabbing; }
+
+.rail {
+  background: var(--rail); border-left: 1px solid var(--rule);
+  display: flex; flex-direction: column; gap: 22px;
+  padding-block: 22px;
+  padding-left: max(22px, env(safe-area-inset-left, 0px));
+  padding-right: max(22px, env(safe-area-inset-right, 0px));
+  overflow-y: auto; min-height: 0;
+}
+
+/* brand */
+.brand { display: flex; align-items: center; gap: 12px; }
+.flag {
+  flex: none; width: 26px; height: 26px; border-radius: 3px;
+  background:
+    linear-gradient(#fff, #fff) center / 15px 5px no-repeat,
+    linear-gradient(#fff, #fff) center / 5px 15px no-repeat,
+    var(--flag);
+}
+.brand h1 { margin: 0; font: 800 20px/1 var(--f-sign); font-stretch: 112%; letter-spacing: -0.01em; }
+.brand p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+
+/* progress */
+#play { display: grid; gap: 16px; }
+.prog { display: grid; gap: 8px; }
+.bar { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 4px; }
+.bar i { height: 6px; border-radius: 2px; background: var(--chip); }
+.bar i.cur { background: var(--ink); }
+.bar i.good { background: var(--good); }
+.bar i.mid { background: var(--mid); }
+.bar i.bad { background: var(--bad); }
+.tally { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tally > :last-child { text-align: right; }
+.clock { color: var(--ink); font-weight: 600; }
+.tally b { color: var(--ink); font-weight: 600; }
+
+/* station sign */
+.sign {
+  position: relative; background: var(--sign); color: var(--sign-ink);
+  border-radius: 6px; padding: 22px 22px; min-height: 96px;
+  display: flex; align-items: center;
+}
+.sign::after {
+  content: ""; position: absolute; inset: 6px; border: 2px solid var(--sign-ink);
+  border-radius: 3px; opacity: .92; pointer-events: none;
+}
+.sign-name {
+  font: 700 clamp(24px, 2.3vw, 32px)/1.1 var(--f-sign); font-stretch: 94%;
+  text-wrap: balance; overflow-wrap: anywhere; animation: rise .35s ease-out;
+}
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+.facts { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: -6px; }
+.cant { font-weight: 600; color: var(--ink); }
+.cant.unknown { color: var(--faint); font-weight: 500; }
+
+.prompt { margin: 0; font-size: 14.5px; }
+.prompt small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+
+/* buttons */
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-weight: 600; font-size: 14px; line-height: 1;
+  padding: 11px 14px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--rule); background: var(--surface); color: var(--ink);
+}
+.btn:hover { border-color: var(--faint); }
+.btn.primary { background: var(--ink); color: var(--rail); border-color: var(--ink); }
+.btn.primary:hover { opacity: .9; }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.btn.ghost:hover { color: var(--ink); }
+.btn:focus-visible, select:focus-visible, .lv button:focus-visible, .recap button:focus-visible, input:focus-visible {
+  outline: 2px solid var(--sign); outline-offset: 2px;
+}
+kbd { font: 500 11px var(--f-ui); padding: 2px 5px; border-radius: 3px; border: 1px solid currentColor; opacity: .55; }
+
+/* hints */
+.hint { border-top: 1px solid var(--rule); padding-top: 14px; display: grid; gap: 8px; }
+.eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.chips li { background: var(--chip); border-radius: 4px; padding: 5px 9px; font-weight: 500; }
+.chips li span { color: var(--muted); font-weight: 400; margin-left: 4px; font-variant-numeric: tabular-nums; }
+.worth { margin: 0; font-size: 12px; color: var(--muted); }
+.worth b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* result */
+.result { display: flex; align-items: center; gap: 16px; }
+.result.good { --tone: var(--good); }
+.result.mid { --tone: var(--mid); }
+.result.bad { --tone: var(--bad); }
+.pts { font: 800 42px/1 var(--f-sign); font-stretch: 88%; font-variant-numeric: tabular-nums; color: var(--tone); }
+.verdict b { display: block; font-size: 16px; }
+.verdict span { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; border: 2px solid var(--map-halo); box-shadow: 0 0 0 1px var(--rule); }
+.legend .lg-g { background: var(--map-pin); }
+.legend .lg-t { background: var(--map-hl); }
+
+/* round summary */
+.final { display: grid; gap: 6px; }
+.big { font: 800 46px/1 var(--f-sign); font-stretch: 90%; font-variant-numeric: tabular-nums; }
+.big span { font-size: 18px; color: var(--muted); font-weight: 500; }
+.best { font-size: 13px; color: var(--muted); }
+.best.new { color: var(--good); font-weight: 600; }
+.recap { list-style: none; margin: 0; padding: 0; display: grid; }
+.recap button {
+  width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto 46px 40px; gap: 10px; align-items: baseline;
+  padding: 8px 4px; background: none; border: 0; border-bottom: 1px solid var(--rule);
+  text-align: left; cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.recap button:hover { background: var(--chip); }
+.recap .rn { overflow-wrap: anywhere; }
+.recap small { color: var(--muted); font-size: 11px; margin-left: 4px; }
+.recap .rk, .recap .rt { color: var(--muted); font-size: 12.5px; }
+.recap .rt { text-align: right; }
+.recap .rp { text-align: right; font-weight: 700; }
+.rp.good { color: var(--good); } .rp.mid { color: var(--mid); } .rp.bad { color: var(--bad); }
+
+/* settings */
+.settings { margin-top: auto; display: grid; gap: 10px; border-top: 1px solid var(--rule); padding-top: 16px; }
+.lv { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--chip); border-radius: 6px; padding: 3px; gap: 3px; }
+.lv button {
+  border: 0; background: transparent; border-radius: 4px; padding: 7px 2px; cursor: pointer;
+  font-weight: 600; font-size: 12.5px; line-height: 1.15; color: var(--muted); display: grid; gap: 2px;
+}
+.lv button small { font-weight: 500; font-size: 10.5px; opacity: .8; font-variant-numeric: tabular-nums; }
+.lv button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .14); }
+.lv.base { grid-template-columns: repeat(4, 1fr); }
+select { width: 100%; font-weight: 500; padding: 9px 10px; border-radius: 6px; border: 1px solid var(--rule); background: var(--surface); }
+
+/* map overlay — sits on light tiles in both themes */
+path.m-guess { fill: var(--map-pin); fill-opacity: 1; stroke: var(--map-halo); stroke-width: 2.5; stroke-opacity: 1; }
+path.m-pending { fill: var(--map-pin); fill-opacity: .2; stroke: var(--map-pin); stroke-width: 2.5; stroke-opacity: 1; }
+path.m-target { fill: var(--map-hl); fill-opacity: 1; stroke: var(--map-halo); stroke-width: 3; stroke-opacity: 1;
+  transform-box: fill-box; transform-origin: center; animation: pop .45s cubic-bezier(.2, 1.6, .4, 1); }
+path.m-nb { fill: var(--map-halo); fill-opacity: 1; stroke: var(--map-hl); stroke-width: 2.5; stroke-opacity: 1; }
+path.m-line { stroke: var(--map-ink); stroke-width: 2.5; stroke-opacity: .75; stroke-dasharray: 6 6; fill: none; }
+path.m-line.good { stroke: #1b8a4c; } path.m-line.mid { stroke: #b97c06; } path.m-line.bad { stroke: #c23a2c; }
+path.m-done { fill-opacity: 1; stroke: var(--map-halo); stroke-width: 2.5; stroke-opacity: 1; }
+path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-done.bad { fill: #c23a2c; }
+@keyframes pop { from { transform: scale(0); } }
+
+.leaflet-tooltip.tt {
+  padding: 3px 7px; border-radius: 3px; border: 0; box-shadow: 0 1px 3px rgb(0 0 0 / .25);
+  font: 600 12px/1.25 var(--f-ui); white-space: nowrap;
+}
+.leaflet-tooltip.tt::before { display: none; }
+.tt.t-target { background: var(--map-hl); color: #fff; font: 700 14px/1.2 var(--f-sign); font-stretch: 94%; padding: 4px 9px; outline: 1.5px solid #fff; outline-offset: -4px; }
+.tt.t-nb { background: var(--map-halo); color: var(--map-hl); }
+.tt.t-done { background: var(--map-halo); color: var(--map-ink); font-weight: 500; }
+.tt.t-done b { margin-left: 4px; font-variant-numeric: tabular-nums; }
+.leaflet-container { font-family: var(--f-ui); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sign-name, path.m-target { animation: none; }
+}
+
+/* phones: map on top, play controls right under it */
+@media (max-width: 860px) {
+  html, body { height: auto; }
+  .app { height: auto; grid-template-columns: 1fr; }
+  .mapwrap { height: 58svh; min-height: 320px; }
+  .rail { border-left: 0; border-top: 1px solid var(--rule); overflow: visible; }
+  #play { order: 1; }
+  .settings { order: 2; margin-top: 0; }
+  .brand { order: 3; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="mapwrap"><div id="map" class="asking"></div></main>
+  <aside class="rail">
+    <header class="brand">
+      <div class="flag" aria-hidden="true"></div>
+      <div>
+        <h1>Gemeinde Guesser</h1>
+        <p id="sub">Swiss municipalities, German names</p>
+      </div>
+    </header>
+    <section id="play" aria-live="polite"></section>
+    <section class="settings" aria-label="Round settings">
+      <div class="eyebrow">Which towns</div>
+      <div class="lv" id="level" role="radiogroup" aria-label="Difficulty"></div>
+      <select id="canton" aria-label="Canton"></select>
+      <div class="eyebrow">Map</div>
+      <div class="lv base" id="basemap" role="radiogroup" aria-label="Map style"></div>
+    </section>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// [name, canton index, lat, lon, population], sorted by population desc. Source: Wikidata, municipality set of 2026 (BFS).
+const TOWNS_RAW = [["Zürich",0,47.37444,8.54111,452421],["Genf",24,46.2,6.15,211152],["Basel",11,47.55806,7.58778,180097],["Lausanne",21,46.53333,6.63333,145596],["Bern",1,46.94798,7.44743,138562],["Winterthur",0,47.4992,8.72671,120741],["Luzern",2,47.0523,8.3059,86699],["St. Gallen",16,47.42333,9.37722,79487],["Lugano",20,46.01028,8.9625,63691],["Biel/Bienne",1,47.13722,7.24722,57462],["Bellinzona",20,46.19555,9.02381,45828],["Neuenburg",23,46.99028,6.93056,45466],["Thun",1,46.759,7.63,44163],["Köniz",1,46.925,7.41528,43923],["Chur",17,46.85212,9.52965,39753],["Freiburg",9,46.8,7.15,39599],["Schaffhausen",13,47.69653,8.63386,39228],["Vernier",24,46.2,6.1,38769],["La Chaux-de-Fonds",23,47.09963,6.82956,37858],["Sitten",22,46.23045,7.36606,37844],["Lancy",24,46.18969,6.11578,37520],["Uster",0,47.34917,8.71917,37031],["Dübendorf",0,47.39806,8.61944,33214],["Emmen",2,47.07722,8.3,32777],["Zug",8,47.16806,8.51694,32160],["Kriens",2,47.03444,8.28,30685],["Yverdon-les-Bains",21,46.7785,6.64083,30590],["Rapperswil-Jona",16,47.22861,8.83167,28836],["Dietikon",0,47.40556,8.40389,28325],["Meyrin",24,46.23222,6.07911,27380],["Wetzikon",0,47.32083,8.79306,27317],["Bulle",9,46.61667,7.05,27276],["Frauenfeld",19,47.55583,8.89639,27201],["Montreux",21,46.435,6.9125,27182],["Wädenswil",0,47.23028,8.67222,26012],["Baar",8,47.19556,8.52639,25519],["Wil",16,47.46639,9.04972,25444],["Horgen",0,47.26083,8.5975,24641],["Bülach",0,47.51889,8.54222,24590],["Baden",18,47.47291,8.30799,24012],["Nyon",21,46.38196,6.23888,23768],["Kreuzlingen",19,47.64583,9.17833,23550],["Aarau",18,47.3923,8.0446,22932],["Carouge",24,46.18166,6.14037,22783],["Riehen",11,47.58056,7.64917,22774],["Martigny",22,46.1,7.07278,22513],["Allschwil",12,47.55083,7.53583,22374],["Wettingen",18,47.46586,8.32666,22027],["Kloten",0,47.44806,8.58278,22017],["Renens",21,46.53528,6.58971,21793],["Opfikon",0,47.43306,8.57194,21462],["Reinach BL",12,47.49361,7.59083,21003],["Regensdorf",0,47.43833,8.47444,20701],["Schlieren",0,47.39889,8.44972,20474],["Vevey",21,46.46667,6.85,20147],["Volketswil",0,47.39056,8.69528,19948],["Adliswil",0,47.31222,8.52556,19856],["Glarus Nord",7,47.09917,9.06305,19849],["Pully",21,46.51667,6.66667,19536],["Monthey",22,46.25,6.95,19351],["Olten",10,47.35306,7.90778,19265],["Onex",24,46.18333,6.1,19101],["Grenchen",10,47.19306,7.39583,18973],["Gossau SG",16,47.41639,9.25,18943],["Thalwil",0,47.29528,8.56472,18835],["Cham",8,47.18028,8.45944,18547],["Ostermundigen",1,46.95528,7.48333,18432],["Muttenz",12,47.52275,7.64519,18308],["Wohlen",18,47.35056,8.27778,18162],["Siders",22,46.2918,7.532,18059],["Illnau-Effretikon",0,47.41583,8.71972,17973],["Wallisellen",0,47.41222,8.59222,17811],["Morges",21,46.50945,6.49861,17803],["Burgdorf",1,47.05667,7.62639,17577],["Val-de-Ruz",23,47.06195,6.91183,17543],["Freienbach",4,47.20472,8.75778,17100],["Thônex",24,46.2,6.21667,16940],["Solothurn",10,47.20806,7.5375,16830],["Schwyz",4,47.02055,8.65833,16735],["Einsiedeln",4,47.12778,8.74306,16667],["Lyss",1,47.075,7.30694,16613],["Steffisburg",1,46.78306,7.63333,16599],["Pratteln",12,47.5185,7.69275,16595],["Locarno",20,46.16639,8.79972,16463],["Arbon",19,47.51667,9.43333,16407],["Binningen",12,47.53333,7.56667,16245],["Langenthal",1,47.21528,7.78889,16233],["Herisau",14,47.3851,9.2786,16100],["Liestal",12,47.48389,7.735,16081],["Horw",2,47.01639,8.31111,15939],["Küsnacht",0,47.31806,8.5825,15250],["Stäfa",0,47.2401,8.7328,15232],["Amriswil",19,47.54972,9.3,15225],["Oftringen",18,47.315,7.92361,15198],["Mendrisio",20,45.86667,8.98333,15076],["Meilen",0,47.27028,8.64111,14952],["Chêne-Bougeries",24,46.18333,6.18333,14947],["Ebikon",2,47.08389,8.34306,14737],["Uzwil",16,47.45,9.13333,14676],["Richterswil",0,47.20806,8.70583,14545],["Buchs SG",16,47.16556,9.47111,14287],["Brig-Glis",22,46.31592,7.98762,14197],["Küssnacht",4,47.08278,8.44083,14185],["Versoix",24,46.28333,6.16667,14060],["Rheinfelden",18,47.55389,7.79583,14034],["Gland",21,46.41667,6.26667,14007],["Muri bei Bern",1,46.93194,7.48722,13940],["Ecublens",21,46.52758,6.56052,13747],["Zollikon",0,47.34222,8.57833,13737],["Brugg",18,47.48639,8.20833,13615],["Spreitenbach",18,47.41811,8.3661,13377],["Spiez",1,46.68306,7.66639,13332],["Rüti",0,47.26139,8.85556,13144],["Zofingen",18,47.28836,7.94754,13054],["La Tour-de-Peilz",21,46.45,6.86667,13046],["Prilly",21,46.53333,6.6,13037],["Münsingen",1,46.87298,7.561,13003],["Delsberg",25,47.36528,7.34722,12991],["Glarus",7,47.03306,9.06639,12968],["Affoltern am Albis",0,47.28167,8.45023,12911],["Pfäffikon",0,47.36667,8.78222,12881],["Altstätten",16,47.37801,9.54875,12788],["Le Grand-Saconnex",24,46.23333,6.11667,12775],["Münchenstein",12,47.51857,7.61739,12662],["Weinfelden",19,47.5698,9.112,12652],["Plan-les-Ouates",24,46.16667,6.11667,12644],["Villars-sur-Glâne",9,46.78333,7.11667,12644],["Arth",4,47.06444,8.52417,12616],["Blonay – Saint-Légier",21,46.46528,6.89471,12608],["Bassersdorf",0,47.44306,8.62833,12358],["Veyrier",24,46.16667,6.18333,12225],["Neuhausen am Rheinfall",13,47.68306,8.61667,12198],["Bussigny",21,46.55,6.55,12120],["Aigle",21,46.3173,6.9646,12050],["Romanshorn",19,47.56354,9.35639,11982],["Hinwil",0,47.30333,8.84444,11949],["Zollikofen",1,46.99972,7.45694,11842],["Risch",8,47.14111,8.43139,11830],["Männedorf",0,47.25528,8.69167,11764],["Suhr",18,47.37472,8.08056,11760],["Laténa",23,47.01111,7.00556,11752],["Belp",1,46.89139,7.49722,11739],["Worb",1,46.93056,7.56444,11600],["Ittigen",1,46.9775,7.47917,11482],["Oberwil",12,47.51351,7.55465,11459],["Möhlin",18,47.55833,7.84583,11351],["Aesch BL",12,47.46944,7.59417,11327],["Lenzburg",18,47.3875,8.18028,11322],["Bernex",24,46.17845,6.0684,11134],["Sursee",2,47.17417,8.10806,11118],["Crissier",21,46.55,6.58333,11101],["Val de Bagnes",22,46.08028,7.21167,11044],["Payerne",21,46.81667,6.93333,10938],["Le Locle",23,47.05317,6.74816,10912],["Sarnen",5,46.89694,8.24694,10906],["Maur",0,47.34167,8.67028,10873],["Lutry",21,46.51508,6.69902,10831],["Estavayer",9,46.85,6.84723,10812],["Naters",22,46.3237,7.9886,10791],["Crans-Montana",22,46.31194,7.4825,10782],["Münchenbuchsee",1,47.01639,7.45,10751],["Davos",17,46.80906,9.83983,10738],["Chavannes-près-Renens",21,46.52816,6.57625,10720],["Val-de-Travers",23,46.9,6.6,10710],["Wald ZH",0,47.27528,8.91444,10686],["Flawil",16,47.40532,9.19771,10672],["Gossau ZH",0,47.30806,8.75667,10621],["Altdorf",3,46.88056,8.63944,10618],["Urdorf",0,47.38667,8.42778,10539],["Widnau",16,47.39972,9.63333,10485],["Steinhausen",8,47.19694,8.48611,10449],["Embrach",0,47.51028,8.59333,10415],["Eschenbach SG",16,47.2709,8.97001,10401],["Birsfelden",12,47.55306,7.62306,10401],["Rorschach",16,47.47861,9.49361,10389],["Collombey-Muraz",22,46.26667,6.95,10188],["Hochdorf",2,47.16639,8.28889,10158],["Wittenbach",16,47.46665,9.37954,10157],["Therwil",12,47.49972,7.55,10141],["Rothrist",18,47.30278,7.88333,9979],["Aadorf",19,47.49389,8.8975,9924],["Schübelbach",4,47.17333,8.92639,9919],["Kirchberg SG",16,47.4,9.03333,9879],["Goldach",16,47.48306,9.46639,9872],["Epalinges",21,46.55,6.66667,9860],["Reinach AG",18,47.25389,8.18333,9858],["Niederhasli",0,47.48222,8.48611,9842],["Le Mont-sur-Lausanne",21,46.55,6.63333,9790],["Chêne-Bourg",24,46.19737,6.19704,9747],["Conthey",22,46.21667,7.3,9661],["Langnau im Emmental",1,46.94333,7.78528,9645],["Glarus Süd",7,46.99444,9.07416,9634],["Fällanden",0,47.36952,8.63558,9634],["Zuchwil",10,47.20556,7.55972,9622],["Ingenbohl",4,47.00278,8.61167,9599],["Mels",16,47.04972,9.41667,9581],["Kilchberg ZH",0,47.32472,8.54917,9576],["Marly",9,46.78333,7.16667,9566],["Biberist",10,47.18278,7.55861,9531],["Unterägeri",8,47.13861,8.58444,9527],["Murten",9,46.92806,7.11694,9525],["Lachen",4,47.19111,8.85667,9448],["Oberriet",16,47.31639,9.56639,9417],["Fully",22,46.13333,7.11667,9407],["Milvignes",23,46.96667,6.86667,9367],["La Grande Béroche",23,46.90675,6.76331,9363],["Düdingen",9,46.84611,7.19056,9333],["Wohlen bei Bern",1,46.97194,7.35694,9310],["Arlesheim",12,47.49222,7.62028,9309],["Neuenhof",18,47.44694,8.32917,9306],["Willisau",2,47.12056,7.99278,9297],["Landquart",17,46.94972,9.56667,9281],["Wattwil",16,47.29572,9.08303,9262],["Hombrechtikon",0,47.25333,8.77028,9252],["Visp",22,46.29222,7.88278,9075],["Oberentfelden",18,47.35972,8.04861,9061],["Aarburg",18,47.32056,7.90139,9040],["Obersiggenthal",18,47.48691,8.29215,9020],["Hünenberg",8,47.17611,8.42639,8985],["Bex",21,46.25,7.01667,8933],["Châtel-Saint-Denis",9,46.52694,6.90111,8931],["Menziken",18,47.24,8.19167,8909],["Bremgarten",18,47.35278,8.34,8902],["Muri",18,47.27472,8.34167,8850],["Gaiserwald",16,47.43028,9.3275,8828],["Au",16,47.43306,9.63333,8771],["Egg",0,47.30194,8.69056,8757],["Gibloux",9,46.72056,7.06444,8719],["Gränichen",18,47.35833,8.09972,8699],["Collonge-Bellerive",24,46.25,6.2,8655],["Buchs AG",18,47.38888,8.07468,8651],["Stans",6,46.95944,8.36667,8565],["Savièse",22,46.25,7.33333,8453],["Domat/Ems",17,46.81981,9.45455,8428],["Sirnach",19,47.46639,8.99972,8387],["Rümlang",0,47.45333,8.53306,8363],["Zurzach",18,47.58771,8.29331,8346],["Ollon",21,46.29731,6.99348,8297],["Villmergen",18,47.34833,8.24556,8290],["Wangen-Brüttisellen",0,47.41194,8.64639,8289],["Windisch",18,47.48028,8.22222,8286],["Langnau am Albis",0,47.28944,8.54139,8097],["Dietlikon",0,47.42,8.61917,8033],["Tafers",9,46.81507,7.21598,8030],["Dürnten",0,47.27889,8.84333,8030],["Orbe",21,46.72445,6.53223,8005],["Seuzach",0,47.53583,8.72944,7990],["Rothenburg",2,47.09389,8.27167,7983],["Malters",2,47.03694,8.18306,7930],["Untersiggenthal",18,47.50205,8.2538,7875],["Rorschacherberg",16,47.46639,9.5,7741],["Oberglatt",0,47.4775,8.52,7741],["Meggen",2,47.04639,8.37444,7718],["Bubikon",0,47.26944,8.82028,7690],["Reiden",2,47.24306,7.96833,7690],["Chiasso",20,45.83535,9.03203,7677],["Ruswil",2,47.08361,8.12611,7645],["Wollerau",4,47.19556,8.71944,7631],["Herzogenbuchsee",1,47.18838,7.70619,7620],["Saxon",22,46.15,7.16667,7605],["Birmensdorf",0,47.35417,8.43778,7587],["Altendorf",4,47.19222,8.83,7539],["Grabs",16,47.18306,9.45,7535],["Haute-Sorne",25,47.33889,7.24584,7532],["Nendaz",22,46.18333,7.3,7354],["Minusio",20,46.18333,8.81667,7273],["Neuenkirch",2,47.09972,8.2025,7243],["Derendingen",10,47.19185,7.5899,7219],["Thal",16,47.46639,9.56667,7217],["Heimberg",1,46.78306,7.59972,7200],["Nidau",1,47.12556,7.24028,7160],["Frutigen",1,46.58306,7.64972,7136],["Uznach",16,47.22417,8.98389,7114],["Oberengstringen",0,47.41028,8.46333,7076],["Moutier",25,47.28028,7.37083,7053],["Würenlos",18,47.44184,8.36467,7046],["Küttigen",18,47.41639,8.05,7025],["Buchrain",2,47.09528,8.3475,7013],["Bottmingen",12,47.52361,7.56972,7007],["Massagno",20,46.01667,8.95,6976],["Saanen",1,46.48306,7.26639,6967],["Sissach",12,47.46436,7.81062,6964],["Beromünster",2,47.19972,8.2,6963],["Fehraltorf",0,47.38611,8.75472,6943],["Diepoldsau",16,47.38306,9.65,6933],["Trimbach",10,47.36361,7.9,6928],["Dornach",10,47.47889,7.61806,6898],["Oberuzwil",16,47.42944,9.12361,6864],["Zell ZH",0,47.44889,8.82333,6855],["Wiesendangen",0,47.52222,8.79111,6852],["Bad Ragaz",16,46.99972,9.5,6836],["Moudon",21,46.66871,6.79743,6827],["Echallens",21,46.63333,6.63333,6817],["Dielsdorf",0,47.48361,8.45417,6817],["Buchs ZH",0,47.45889,8.43778,6814],["Herrliberg",0,47.29716,8.63018,6802],["Schwarzenburg",1,46.81667,7.33333,6797],["Losone",20,46.16894,8.74207,6780],["Oensingen",10,47.28861,7.71389,6766],["Frenkendorf",12,47.50306,7.71444,6756],["Uetikon am See",0,47.26694,8.67722,6744],["St. Margrethen",16,47.44972,9.63306,6731],["Vétroz",22,46.22584,7.27066,6725],["Root",2,47.11583,8.39139,6712],["Capriasca",20,46.06667,8.96667,6702],["Sargans",16,47.0481,9.4398,6670],["Oberägeri",8,47.13583,8.61361,6670],["Teufen",14,47.39,9.39,6646],["Urtenen-Schönbühl",1,47.03333,7.5,6632],["Balsthal",10,47.31639,7.69444,6622],["Rolle",21,46.45755,6.33167,6604],["Pruntrut",25,47.41667,7.08333,6597],["Alpnach",5,46.94,8.27333,6594],["Kerns",5,46.9025,8.27611,6557],["Gelterkinden",12,47.46528,7.85278,6531],["Rüschlikon",0,47.30806,8.55417,6449],["Oron",21,46.56667,6.83333,6447],["Neckertal",16,47.33333,9.13333,6446],["Bischofszell",19,47.49972,9.23333,6438],["Sennwald",16,47.24391,9.47681,6428],["Bolligen",1,46.97611,7.49861,6348],["Boudry",23,46.95,6.83333,6341],["Mellingen",18,47.41917,8.27639,6324],["Rupperswil",18,47.4025,8.12778,6317],["Hergiswil",6,46.98444,8.3125,6316],["Belmont-Broye",9,46.86666,7.01167,6287],["Romont FR",9,46.70013,6.91814,6276],["Biasca",20,46.35,8.96667,6213],["Frick",18,47.50806,8.02222,6211],["Schwende-Rüte",15,47.321,9.43,6194],["Appenzell",15,47.33333,9.41667,6191],["Cologny",24,46.21667,6.18333,6147],["Dagmersellen",2,47.21306,7.98944,6144],["Fislisbach",18,47.43861,8.29444,6134],["Interlaken",1,46.68715,7.86487,6123],["Zermatt",22,46.0193,7.7461,6113],["Walenstadt",16,47.1234,9.315,6083],["Obfelden",0,47.26389,8.42417,6081],["Uetendorf",1,46.76639,7.56667,6072],["Vechigen",1,46.94694,7.5625,6070],["Hitzkirch",2,47.225,8.26222,6067],["Laufen",12,47.41667,7.5,6065],["Villeneuve",21,46.39639,6.925,6061],["Münchwilen TG",19,47.48146,8.99239,6043],["Lausen",12,47.4725,7.75972,5996],["Kaiseraugst",18,47.54139,7.72778,5985],["Thayngen",13,47.73306,8.69972,5925],["Saint-Prex",21,46.48361,6.4575,5923],["Kirchberg BE",1,47.08583,7.58611,5918],["Lindau",0,47.44306,8.67194,5896],["Jegenstorf",1,47.04972,7.50694,5883],["Gerlafingen",10,47.17222,7.57389,5859],["Nürensdorf",0,47.44667,8.64861,5858],["Wünnewil-Flamatt",9,46.86667,7.28333,5848],["Courtepin",9,46.86667,7.11667,5847],["Mettmenstetten",0,47.24472,8.46444,5841],["Gebenstorf",18,47.4795,8.24235,5840],["Gommiswald",16,47.24043,9.04745,5838],["Lengnau BE",1,47.18167,7.36667,5808],["Neuenegg",1,46.9,7.29972,5805],["Eglisau",0,47.57335,8.52607,5794],["Zumikon",0,47.3354,8.62718,5781],["Neftenbach",0,47.52833,8.66806,5780],["Unterseen",1,46.6872,7.8497,5750],["Uitikon",0,47.37194,8.45306,5749],["Seon",18,47.34583,8.15972,5716],["Adligenswil",2,47.07056,8.365,5704],["Niederbipp",1,47.26583,7.69583,5689],["Erlenbach",0,47.30444,8.59222,5679],["Bonstetten",0,47.31556,8.46917,5659],["Bellach",10,47.215,7.5,5632],["Ettingen",12,47.48091,7.5444,5625],["Wartau",16,47.08306,9.48333,5617],["Buochs",6,46.97463,8.42068,5607],["Wangen bei Olten",10,47.34417,7.86944,5598],["Feusisberg",4,47.18694,8.74722,5588],["Wangen",4,47.19083,8.89556,5574],["Bourg-en-Lavaux",21,46.5,6.71667,5561],["Tägerwilen",19,47.65556,9.13111,5558],["Schattdorf",3,46.84936,8.67129,5555],["Glattfelden",0,47.56083,8.49944,5555],["Kerzers",9,46.98333,7.2,5546],["Fraubrunnen",1,47.085,7.52694,5525],["Niederglatt",0,47.49222,8.50333,5513],["Galgenen",4,47.18222,8.875,5506],["Dulliken",10,47.3525,7.94583,5489],["Konolfingen",1,46.88333,7.61667,5469],["Flums",16,47.0928,9.3439,5458],["Schönenwerd",10,47.37194,8.00278,5437],["Wettswil am Albis",0,47.33861,8.47472,5419],["Oberrieden",0,47.27778,8.57806,5410],["Sevelen",16,47.12043,9.48569,5405],["Geroldswil",0,47.42278,8.41083,5402],["Greifensee",0,47.36611,8.67861,5401],["Beringen",13,47.69643,8.57543,5396],["Bütschwil-Ganterschwil",16,47.35,9.06667,5385],["Chavornay",21,46.70654,6.56898,5375],["Turbenthal",0,47.43833,8.84417,5369],["Ennetbürgen",6,46.98444,8.41389,5361],["Ebnat-Kappel",16,47.2632,9.1234,5353],["Hägendorf",10,47.33444,7.84444,5343],["Würenlingen",18,47.5322,8.2566,5323],["Sachseln",5,46.86778,8.23861,5300],["Ascona",20,46.15,8.76667,5290],["Egnach",19,47.52679,9.36488,5259],["Schwerzenbach",0,47.38182,8.65589,5256],["Pieterlen",1,47.175,7.33889,5255],["Elgg",0,47.49138,8.86454,5241],["Sumiswald",1,47.02747,7.74526,5234],["Balgach",16,47.4,9.59972,5229],["Préverenges",21,46.51667,6.53333,5222],["Oberkirch",2,47.15639,8.11583,5213],["Arbedo-Castione",20,46.21667,9.05,5211],["Huttwil",1,47.11639,7.85,5206],["Weiningen",0,47.42083,8.43556,5204],["Saint-Sulpice",21,46.51667,6.56667,5191],["Oetwil am See",0,47.27083,8.72111,5190],["Vilters-Wangs",16,47.01667,9.45,5168],["Sainte-Croix",21,46.82369,6.48894,5156],["Saint-Imier",1,47.15278,7.0,5144],["Wängi",19,47.5,8.94972,5141],["Bäretswil",0,47.33694,8.8575,5137],["Kölliken",18,47.3375,8.02361,5133],["Kaltbrunn",16,47.21639,9.03333,5128],["Winkel",0,47.49222,8.55389,5117],["Bauma",0,47.36806,8.87778,5109],["Ilanz/Glion",17,46.775,9.206,5101],["Rebstein",16,47.39972,9.58333,5084],["Strengelbach",18,47.28167,7.92917,5080],["Troistorrents",22,46.23333,6.91667,5068],["Triengen",2,47.23583,8.07583,5051],["St. Moritz",17,46.49722,9.83778,5027],["Berikon",18,47.3525,8.37361,5026],["Möriken-Wildegg",18,47.41639,8.18306,5025],["Niederlenz",18,47.4025,8.17639,4998],["Zuzwil SG",16,47.47126,9.10217,4994],["Schötz",2,47.17111,7.98944,4983],["Gambarogno",20,46.1339,8.8334,4977],["Cossonay",21,46.61667,6.51667,4968],["Zufikon",18,47.34591,8.35945,4960],["Avenches",21,46.88,7.0398,4945],["Sigriswil",1,46.71639,7.71667,4943],["Vouvry",22,46.33333,6.88333,4936],["Bettlach",10,47.20389,7.425,4935],["Collina d’Oro",20,45.98333,8.91667,4932],["Ehrendingen",18,47.49952,8.34434,4919],["Stansstad",6,46.98028,8.33889,4916],["Eschlikon",19,47.461,8.959,4913],["Lucens",21,46.70916,6.83732,4879],["Gordola",20,46.18838,8.86378,4877],["Weggis",2,47.03222,8.43833,4874],["Aarwangen",1,47.24139,7.77083,4873],["Wolhusen",2,47.06167,8.07444,4868],["Birr",18,47.43583,8.20278,4868],["Cheseaux-sur-Lausanne",21,46.58333,6.6,4861],["Menzingen",8,47.18028,8.59167,4824],["Satigny",24,46.21406,6.03683,4811],["Paradiso",20,45.98333,8.95,4806],["Füllinsdorf",12,47.50556,7.72972,4804],["Rafz",0,47.61222,8.54083,4792],["Meiringen",1,46.7275,8.18722,4791],["Le Chenit",21,46.6,6.23333,4787],["Gachnang",19,47.53306,8.85,4778],["Cortaillod",23,46.94399,6.84793,4769],["Oberbüren",16,47.45,9.16639,4762],["Niederrohrdorf",18,47.42347,8.30485,4751],["Monteceneri",20,46.125,8.92,4746],["Noble-Contrée",22,46.3,7.53333,4727],["Gurmels",9,46.9,7.16667,4710],["Russikon",0,47.39528,8.77778,4687],["Le Landeron",23,47.0554,7.0691,4685],["Tramelan",1,47.22333,7.10139,4670],["Rudolfstetten-Friedlisberg",18,47.36917,8.38194,4667],["Kehrsatz",1,46.90944,7.47083,4663],["Schöftland",18,47.30528,8.05278,4658],["Saint-Maurice",22,46.219,7.0047,4656],["Erlinsbach AG",18,47.39972,8.0125,4650],["Safenwil",18,47.31917,7.98333,4629],["Aarberg",1,47.04583,7.27639,4601],["Scuol",17,46.797,10.2995,4599],["Lens",22,46.28056,7.44722,4590],["Escholzmatt-Marbach",2,46.91667,7.93333,4587],["Agno",20,46.00017,8.90012,4582],["Unterentfelden",18,47.36917,8.04167,4579],["Bubendorf",12,47.4497,7.7364,4572],["Confignon",24,46.18335,6.08332,4565],["Sins",18,47.19139,8.39694,4561],["Mont-Vully",9,46.96194,7.11251,4551],["Port-Valais",22,46.36763,6.85829,4528],["Döttingen",18,47.57056,8.25972,4525],["Stabio",20,45.85,8.93333,4518],["Seengen",18,47.3275,8.20833,4516],["Roggwil BE",1,47.24167,7.82361,4514],["Wichtrach",1,46.84278,7.57639,4510],["Ayent",22,46.28333,7.4,4509],["Speicher",14,47.41056,9.44333,4505],["Utzenstorf",1,47.12694,7.55722,4504],["Klosters",17,46.88333,9.88334,4499],["Chamoson",22,46.2,7.21667,4486],["Hunzenschwil",18,47.38583,8.12639,4472],["Dällikon",0,47.44056,8.43889,4469],["Bremgarten bei Bern",1,46.9753,7.4374,4462],["Bachenbülach",0,47.50389,8.54583,4450],["Mönchaltorf",0,47.31139,8.72222,4446],["Breitenbach",10,47.40833,7.54444,4440],["Morbio Inferiore",20,45.85,9.01667,4437],["Böttstein",18,47.55667,8.22472,4428],["Hautemorges",21,46.56605,6.42507,4422],["Heiden",14,47.44111,9.53111,4413],["Vallorbe",21,46.71667,6.38333,4413],["Staufen",18,47.38333,8.16667,4411],["Lützelflüh",1,47.0091,7.6892,4406],["Sempach",2,47.13278,8.19361,4404],["Caslano",20,45.96989,8.87952,4393],["Brügg",1,47.12639,7.28167,4388],["Engelberg",5,46.82056,8.40278,4377],["Egerkingen",10,47.32194,7.79444,4365],["Unterengstringen",0,47.41472,8.44972,4361],["Brittnau",18,47.26083,7.94722,4350],["Leuk",22,46.31667,7.63333,4349],["Romanel-sur-Lausanne",21,46.56667,6.6,4320],["Schmitten FR",9,46.85,7.25,4303],["Niedergösgen",10,47.37361,7.99306,4297],["Schüpfheim",2,46.95,8.015,4287],["Oberrohrdorf",18,47.42194,8.31667,4265],["Riviera",20,46.30483,8.98992,4262],["Bürglen TG",19,47.54972,9.14972,4252],["Pregny-Chambésy",24,46.24214,6.14347,4249],["Dottikon",18,47.38444,8.24028,4240],["Prangins",21,46.4,6.25,4236],["Schänis",16,47.1588,9.0466,4213],["Degersheim",16,47.36667,9.19972,4209],["Matten bei Interlaken",1,46.67349,7.87411,4196],["Grosshöchstetten",1,46.89972,7.63333,4191],["Sulgen",19,47.54235,9.19313,4186],["Pfungen",0,47.51556,8.64694,4170],["Schmerikon",16,47.22528,8.95,4168],["Diessenhofen",19,47.68333,8.74972,4157],["Reichenburg",4,47.16944,8.97444,4142],["Moosseedorf",1,47.0175,7.48194,4134],["Hilterfingen",1,46.7432,7.65822,4130],["Lostorf",10,47.38444,7.95,4113],["Bellevue",24,46.25,6.15,4111],["Nottwil",2,47.13472,8.13694,4104],["Muhen",18,47.33306,8.05278,4099],["Ursy",9,46.63333,6.83333,4073],["Valbirse",1,47.23889,7.27084,4043],["Steckborn",19,47.66639,8.98306,4036],["Berneck",16,47.42465,9.61254,4026],["Walchwil",8,47.09972,8.51639,4013],["Giswil",5,46.83586,8.11884,4013],["Granges-Paccot",9,46.81667,7.15,3989],["Erlen",19,47.54972,9.23306,3988],["Erstfeld",3,46.81237,8.59937,3985],["Langendorf",10,47.22056,7.51444,3983],["Hedingen",0,47.29861,8.44944,3983],["Chalais",22,46.26667,7.5,3981],["Jonschwil",16,47.42831,9.08848,3979],["Grimisuat",22,46.26667,7.38333,3979],["Port",1,47.11667,7.25,3976],["Hittnau",0,47.37,8.82389,3974],["Elsau",0,47.50611,8.80278,3957],["Stein am Rhein",13,47.65944,8.85917,3956],["Hausen am Albis",0,47.24472,8.53444,3956],["Merenschwand",18,47.26222,8.3775,3945],["Grindelwald",1,46.62556,8.03333,3942],["Ardon",22,46.2,7.25,3938],["Nesslau",16,47.22957,9.21831,3937],["Kradolf-Schönenberg",19,47.51639,9.18306,3935],["Grüningen",0,47.28417,8.7625,3931],["Bürglen UR",3,46.875,8.66278,3923],["Widen",18,47.37005,8.35807,3909],["Stallikon",0,47.32722,8.49083,3903],["Magden",18,47.52889,7.81528,3903],["Feuerthalen",0,47.69222,8.64528,3893],["Belmont-sur-Lausanne",21,46.52652,6.68762,3890],["Rickenbach LU",2,47.21944,8.15361,3887],["Aubonne",21,46.5,6.38333,3887],["Gipf-Oberfrick",18,47.49972,8.00556,3886],["Laufenburg",18,47.56083,8.05944,3882],["Ipsach",1,47.11667,7.23333,3873],["Reichenbach im Kandertal",1,46.57532,7.73708,3850],["Hausen",18,47.46222,8.21389,3850],["Riddes",22,46.16667,7.21667,3831],["Zizers",17,46.93611,9.56528,3827],["Unterkulm",18,47.31222,8.115,3807],["Ennetbaden",18,47.48167,8.31667,3801],["Ins",1,47.0,7.1,3800],["Ermatingen",19,47.66917,9.07972,3799],["Eschenbach LU",2,47.13278,8.31972,3796],["La Neuveville",1,47.06528,7.09444,3781],["Büren an der Aare",1,47.14028,7.37222,3779],["Oberdiessbach",1,46.83944,7.61917,3776],["Beckenried",6,46.9665,8.4747,3770],["Founex",21,46.33644,6.18506,3764],["Steinen",4,47.04889,8.61139,3762],["Erlinsbach SO",10,47.40667,8.00694,3761],["Steinmaur",0,47.49417,8.44778,3758],["Berg TG",19,47.56639,9.16639,3757],["Luterbach",10,47.21944,7.58611,3756],["Selzach",10,47.20556,7.45556,3750],["Courrendlin",25,47.33333,7.36667,3737],["Gams",16,47.2,9.43333,3736],["Plaffeien",9,46.7412,7.2871,3729],["Münsterlingen",19,47.6313,9.2337,3726],["Andelfingen",0,47.59472,8.67889,3719],["Beinwil am See",18,47.26778,8.2025,3711],["Klingnau",18,47.58306,8.25,3710],["Leysin",21,46.33333,7.0,3704],["Mörschwil",16,47.46758,9.42615,3702],["Attalens",9,46.5103,6.8489,3690],["Vully-les-Lacs",21,46.92417,7.02334,3689],["Château-d’Oex",21,46.46667,7.11667,3681],["Höri",0,47.50861,8.51,3676],["Stein AG",18,47.54417,7.95139,3660],["Thunstetten",1,47.20389,7.75694,3621],["Bonaduz",17,46.81639,9.4,3618],["Muotathal",4,46.97444,8.75778,3604],["Savigny",21,46.56667,6.71667,3600],["Leytron",22,46.18333,7.2,3594],["Kappel",10,47.325,7.85,3591],["Studen",1,47.11256,7.30281,3590],["Waldkirch",16,47.46639,9.28306,3581],["Steinach",16,47.49972,9.43333,3579],["Rheineck",16,47.47005,9.5834,3566],["Biel-Benken",12,47.50694,7.525,3550],["Yvonand",21,46.8,6.75,3537],["Vacallo",20,45.85,9.03333,3511],["Buttisholz",2,47.11361,8.09444,3510],["Givisiez",9,46.81667,7.13333,3507],["Poschiavo",17,46.33333,10.04972,3494],["Grosswangen",2,47.13306,8.05,3492],["Tuggen",4,47.20306,8.94556,3491],["Belfaux",9,46.82873,7.09504,3488],["Lupfig",18,47.44139,8.2,3484],["Trimmis",17,46.89583,9.56417,3472],["Roggwil TG",19,47.49944,9.395,3471],["Tavannes",1,47.22083,7.20139,3469],["Weisslingen",0,47.4325,8.76389,3464],["Corsier-sur-Vevey",21,46.46667,6.85,3459],["Thusis",17,46.69611,9.43944,3453],["Courroux",25,47.36667,7.36667,3439],["Adelboden",1,46.49306,7.55861,3438],["Tenero-Contra",20,46.18333,8.85,3417],["Balerna",20,45.85,9.0,3415],["Hasle bei Burgdorf",1,47.01778,7.65556,3414],["Bätterkinden",1,47.13333,7.53333,3413],["Stettlen",1,46.95944,7.52361,3413],["Hofstetten-Flüh",10,47.4775,7.51528,3410],["Valbroye",21,46.76306,6.88694,3409],["Entlebuch",2,46.99278,8.06306,3409],["Müllheim",19,47.60279,9.00367,3403],["Grandson",21,46.8085,6.6443,3390],["Madiswil",1,47.16639,7.8,3383],["Chardonne",21,46.4886,6.82165,3383],["Orpund",1,47.13889,7.30639,3375],["Troinex",24,46.16313,6.14745,3358],["Matzingen",19,47.51972,8.9325,3355],["Neerach",0,47.51167,8.4725,3348],["Rain",2,47.13083,8.2575,3347],["Maienfeld",17,47.00778,9.53083,3344],["Kirchlindach",1,47.0,7.41111,3342],["Orsières",22,45.97225,7.10159,3339],["Bösingen",9,46.9,7.23333,3336],["Meisterschwanden",18,47.29611,8.23028,3330],["Le Mouret",9,46.75,7.16667,3326],["Felben-Wellhausen",19,47.57694,8.94278,3312],["Subingen",10,47.19667,7.61528,3311],["Niederhelfenschwil",16,47.48333,9.18306,3309],["Laupen",1,46.9,7.23306,3306],["Othmarsingen",18,47.40115,8.21528,3301],["Perly-Certoux",24,46.1565,6.0913,3296],["Waltenschwil",18,47.33583,8.30528,3291],["Niederweningen",0,47.5075,8.37889,3284],["Seedorf BE",1,47.03472,7.3125,3280],["Rüegsau",1,47.01639,7.68306,3278],["Brienz",1,46.74972,8.03333,3264],["Echichens",21,46.53333,6.5,3243],["Val Terbi",25,47.35,7.41112,3240],["Coppet",21,46.32135,6.18907,3236],["Horn",19,47.49531,9.46303,3228],["Saillon",22,46.16667,7.18333,3226],["Wattenwil",1,46.77,7.50722,3219],["Jorat-Mézières",21,46.59584,6.77027,3210],["Boswil",18,47.30111,8.31389,3209],["Hettlingen",0,47.54778,8.70972,3208],["Penthalaz",21,46.61277,6.52912,3197],["Sarmenstorf",18,47.31222,8.25,3194],["Murgenthal",18,47.26639,7.83333,3188],["Mühleberg",1,46.94972,7.26667,3184],["Menznau",2,47.08306,8.03917,3168],["Schenkon",2,47.17361,8.13694,3163],["Gais",14,47.36056,9.45111,3150],["Tresa",20,45.999,8.817,3147],["Fischingen",19,47.41639,8.96667,3145],["Arosa",17,46.78306,9.68306,3144],["Cadenazzo",20,46.15,8.95,3139],["Schafisheim",18,47.37889,8.14306,3131],["Torricella-Taverne",20,46.06667,8.91667,3128],["Corminboeuf",9,46.8,7.1,3120],["Benken SG",16,47.19241,8.99573,3119],["Quarten",16,47.09972,9.23333,3118],["Corcelles-près-Payerne",21,46.83333,6.96667,3110],["Echandens",21,46.53333,6.55,3110],["Däniken",10,47.35667,7.98194,3108],["Montagny",9,46.81056,6.99222,3105],["Oberdorf NW",6,46.9525,8.38194,3095],["Vandœuvres",24,46.21667,6.2,3087],["Zweisimmen",1,46.54972,7.36639,3083],["Vionnaz",22,46.31667,6.9,3080],["Riggisberg",1,46.80944,7.47806,3078],["Rorbas",0,47.53414,8.56841,3078],["Rickenbach TG",19,47.44972,9.04972,3078],["Täuffelen",1,47.06667,7.2,3070],["Geuensee",2,47.19972,8.10694,3069],["Märstetten",19,47.6,9.06639,3067],["Kaisten",18,47.54,8.04583,3063],["Grossaffoltern",1,47.06667,7.35972,3056],["Saint-Cergue",21,46.45,6.15,3055],["Birmenstorf",18,47.46361,8.25,3053],["Val Mara",20,45.91667,8.98333,3048],["Ottenbach",0,47.28139,8.40389,3038],["Bichelsee-Balterswil",19,47.44972,8.91639,3034],["Niederwil",18,47.38028,8.29722,3030],["Oberkulm",18,47.3,8.12361,3026],["Schiers",17,46.96639,9.68333,3017],["Puidoux",21,46.48333,6.76667,3013],["Etoy",21,46.48333,6.41667,3008],["Arzier-Le Muids",21,46.45528,6.21278,2996],["Bergdietikon",18,47.39417,8.38611,2993],["Böztal",18,47.5,8.06306,2985],["Wangen an der Aare",1,47.2311,7.65018,2981],["Buchegg",10,47.13611,7.4764,2979],["Oberburg",1,47.03889,7.6275,2972],["Stammheim",0,47.63578,8.79208,2970],["Commugny",21,46.31667,6.18333,2960],["Nebikon",2,47.1925,7.97806,2959],["Broc",9,46.6,7.1,2957],["Flims",17,46.83667,9.28472,2954],["Lengnau AG",18,47.52222,8.33056,2944],["Lohn-Ammannsegg",10,47.16944,7.525,2940],["Mosnang",16,47.35,9.03306,2936],["Samedan",17,46.53361,9.87194,2926],["Kemmental",19,47.61639,9.16639,2924],["Riaz",9,46.63333,7.06667,2924],["Inwil",2,47.12194,8.34972,2919],["Grolley-Ponthaux",9,46.83333,7.06667,2898],["Rickenbach ZH",0,47.5525,8.79583,2895],["Affeltrangen",19,47.51639,9.01667,2890],["Ettiswil",2,47.14861,8.01722,2877],["Rubigen",1,46.89861,7.54333,2876],["Neyruz",9,46.76667,7.06667,2874],["Lufingen",0,47.48972,8.59417,2870],["Otelfingen",0,47.46083,8.39111,2861],["Montanaire",21,46.66667,6.73333,2857],["Felsberg",17,46.83306,9.46639,2849],["Ballwil",2,47.14972,8.31639,2845],["Lotzwil",1,47.19139,7.79306,2841],["Coldrerio",20,45.85,8.98333,2838],["Cugnasco-Gerra",20,46.16667,8.91667,2838],["Zwingen",12,47.43306,7.53333,2828],["Gretzenbach",10,47.35806,7.99861,2825],["Genthod",24,46.26667,6.15,2814],["Cugy VD",21,46.58146,6.64373,2814],["Hindelbank",1,47.04417,7.54028,2805],["Bioggio",20,46.01431,8.90755,2802],["Pfaffnau",2,47.22778,7.89944,2792],["Zunzgen",12,47.44926,7.80795,2788],["Anniviers",22,46.2,7.58333,2785],["Courtételle",25,47.33094,7.31764,2784],["Bönigen",1,46.6864,7.8946,2771],["Bottighofen",19,47.63972,9.20139,2765],["Herznach-Ueken",18,47.47306,8.05167,2765],["Wilderswil",1,46.66639,7.86667,2760],["Büron",2,47.21333,8.09472,2759],["Endingen",18,47.53861,8.29028,2758],["Mont-sur-Rolle",21,46.46667,6.33333,2757],["Rapperswil",1,47.06306,7.41,2755],["Riva San Vitale",20,45.9,8.96667,2740],["Wimmis",1,46.6752,7.6376,2732],["Lauperswil",1,46.96611,7.74167,2728],["Val-de-Charmey",9,46.61889,7.16472,2725],["Froideville",21,46.59817,6.69177,2712],["Siviriez",9,46.65,6.88333,2711],["Roveredo",17,46.2348,9.1257,2711],["Lonay",21,46.53333,6.51667,2707],["Hägglingen",18,47.38914,8.25225,2707],["Faido",20,46.48333,8.8,2706],["Leubringen",1,47.15139,7.23889,2706],["Neunkirch",13,47.69,8.49889,2704],["Vaz/Obervaz",17,46.71639,9.55,2703],["Puplinge",24,46.21081,6.23218,2702],["Oberwil-Lieli",18,47.33333,8.38333,2699],["Fischenthal",0,47.33222,8.92111,2697],["Toffen",1,46.85884,7.49239,2697],["Maggia",20,46.248,8.708,2686],["Signau",1,46.92167,7.72667,2684],["Wauwil",2,47.18306,8.01667,2683],["Worben",1,47.10071,7.29652,2678],["Untervaz",17,46.9275,9.535,2676],["Wigoltingen",19,47.5958,9.0329,2674],["Hauterive",9,46.76667,7.11667,2674],["Hölstein",12,47.42614,7.77014,2669],["Rüthi",16,47.2958,9.5373,2667],["Lema",20,46.01,8.86,2667],["Wiedlisbach",1,47.252,7.6467,2657],["Sant’Antonino",20,46.15,8.98333,2655],["Zihlschlacht-Sitterdorf",19,47.51667,9.26639,2655],["Ringgenberg",1,46.7029,7.8951,2647],["Terre di Pedemonte",20,46.18333,8.73333,2646],["Rue",9,46.61667,6.81667,2638],["Saint-Léonard",22,46.25656,7.42695,2618],["Meikirch",1,47.00972,7.36528,2615],["Wildhaus-Alt St. Johann",16,47.18333,9.28333,2614],["La Sarraz",21,46.65798,6.50837,2608],["Oetwil an der Limmat",0,47.43083,8.39417,2604],["Rothenthurm",4,47.10417,8.67444,2604],["Zeiningen",18,47.54278,7.87083,2604],["Hallau",13,47.6966,8.4578,2600],["Bussnang",19,47.55833,9.08389,2599],["Grône",22,46.25,7.45,2598],["Anières",24,46.26667,6.21667,2589],["Fahrwangen",18,47.29583,8.24306,2587],["Vuadens",9,46.61667,7.01667,2580],["Oberdorf BL",12,47.39194,7.75139,2579],["Thierachern",1,46.75,7.56667,2574],["Eiken",18,47.53306,7.99028,2573],["Oberhofen am Thunersee",1,46.7298,7.66914,2553],["Obergösgen",10,47.36639,7.95278,2553],["Cazis",17,46.73716,9.42665,2551],["Cheyres-Châbles",9,46.81063,6.78809,2545],["Stetten AG",18,47.40139,8.30694,2540],["Malans",17,46.98194,9.57611,2530],["Saignelégier",25,47.25,7.0,2528],["Bardonnex",24,46.13333,6.1,2528],["Unteriberg",4,47.06222,8.80361,2524],["Neuheim",8,47.20667,8.57778,2523],["Knonau",0,47.22472,8.46139,2515],["Muralto",20,46.16667,8.8,2513],["Gersau",4,46.99111,8.52472,2505],["Stadel bei Niederglatt",0,47.52944,8.46639,2500],["Knutwil",2,47.19972,8.07222,2499],["Aegerten",1,47.11639,7.28333,2499],["Surses",17,46.59777,9.59999,2494],["Bois-d’Amont",9,46.75472,7.14584,2489],["Prez",9,46.785,7.01305,2487],["Udligenswil",2,47.09056,8.40056,2483],["Rüdtligen-Alchenflüh",1,47.08444,7.58194,2479],["Crans",21,46.35,6.2,2479],["Itingen",12,47.46482,7.78478,2477],["Büsserach",10,47.39139,7.54028,2473],["Wolfwil",10,47.26917,7.79306,2473],["Mümliswil-Ramiswil",10,47.34083,7.70333,2472],["Wilen",19,47.45,9.03333,2469],["Hildisrieden",2,47.15,8.22917,2468],["Hohenrain",2,47.18083,8.31778,2467],["Courgenay",25,47.4,7.13333,2463],["Gimel",21,46.51015,6.30658,2463],["Schinznach",18,47.44861,8.14445,2461],["Reconvilier",1,47.23611,7.22222,2454],["Leuggern",18,47.58194,8.21944,2442],["Eggiwil",1,46.87575,7.79567,2438],["Pfeffingen",12,47.46,7.59056,2432],["Villaz",9,46.72,6.95667,2421],["Ormalingen",12,47.47056,7.87639,2420],["Ueberstorf",9,46.86947,7.3264,2417],["Martigny-Combe",22,46.08333,7.05,2416],["Neuendorf",10,47.3025,7.79444,2412],["Vuisternens-devant-Romont",9,46.65,6.93333,2410],["Deitingen",10,47.21583,7.62361,2409],["Dintikon",18,47.365,8.22917,2405],["Canobbio",20,46.03333,8.96667,2403],["Rüderswil",1,46.98444,7.72389,2394],["Misery-Courtion",9,46.85,7.06667,2393],["Urnäsch",14,47.31806,9.28583,2382],["Oberbuchsiten",10,47.31083,7.76667,2382],["Henggart",0,47.565,8.68556,2376],["Freienstein-Teufen",0,47.53222,8.58472,2373],["Eggersriet",16,47.44972,9.46639,2370],["Krauchthal",1,47.01083,7.56806,2363],["Lauterbrunnen",1,46.59972,7.90861,2356],["Aeschi bei Spiez",1,46.64972,7.68306,2353],["Greyerz",9,46.58361,7.08194,2353],["Lenk",1,46.44972,7.43306,2352],["Altnau",19,47.60732,9.26118,2351],["St. Niklaus",22,46.18333,7.8,2347],["Novazzano",20,45.85,8.98333,2339],["Jonen",18,47.29833,8.39722,2333],["Ried-Brig",22,46.31667,8.01667,2327],["Auw",18,47.21222,8.36639,2325],["Corseaux",21,46.46667,6.83333,2323],["Riedholz",10,47.23,7.56806,2319],["Savosa",20,46.01667,8.95,2315],["Ennetmoos",6,46.95667,8.33722,2313],["Diemtigen",1,46.6494,7.5651,2307],["Mägenwil",18,47.41361,8.23333,2305],["Kleinandelfingen",0,47.6,8.68306,2278],["Brütten",0,47.47306,8.67444,2277],["Killwangen",18,47.4316,8.34605,2272],["Corsier",24,46.26213,6.2283,2270],["Chexbres",21,46.48432,6.78008,2270],["Zell",2,47.13573,7.92628,2264],["Koppigen",1,47.13444,7.60417,2260],["Recherswil",10,47.16361,7.59444,2260],["Gampel-Bratsch",22,46.31667,7.75,2260],["Pfyn",19,47.60222,8.95268,2259],["Villigen",18,47.5262,8.2196,2257],["Plateau de Diesse",1,47.10556,7.12778,2251],["Gontenschwil",18,47.27333,8.14722,2249],["Castel San Pietro",20,45.88233,9.01528,2241],["La Brillaz",9,46.76667,7.0,2239],["Kallnach",1,47.02222,7.23611,2238],["Servion",21,46.56667,6.78333,2234],["Domleschg",17,46.76,9.45,2233],["Mies",21,46.3,6.16667,2211],["Wila",0,47.41833,8.84917,2201],["Oberlunkhofen",18,47.3125,8.39765,2196],["Comano",20,46.03333,8.95,2194],["Grüsch",17,46.96639,9.63306,2189],["Seftigen",1,46.78667,7.54083,2175],["Wolfenschiessen",6,46.90944,8.39722,2174],["Uttigen",1,46.79392,7.57631,2170],["Disentis/Mustér",17,46.69972,8.84972,2163],["Werthenstein",2,47.05611,8.10167,2161],["Lichtensteig",16,47.31639,9.08306,2157],["Mettauertal",18,47.56106,8.13255,2156],["Sorengo",20,46.0,8.93333,2153],["Val-d’Illiez",22,46.2,6.9,2149],["Massongex",22,46.25,6.98333,2149],["Marbach",16,47.3917,9.5681,2147],["Weiach",0,47.55806,8.4375,2133],["Lungern",5,46.78722,8.15972,2132],["Hauptwil-Gottshaus",19,47.49079,9.2812,2121],["Andwil",16,47.44061,9.28104,2117],["Walzenhausen",14,47.45111,9.60139,2111],["Forel",21,46.53788,6.76288,2109],["Meinier",24,46.243,6.23511,2108],["Saint-Aubin",9,46.89,6.98056,2106],["Laax",17,46.79972,9.25,2104],["Remetschwil",18,47.41083,8.33194,2102],["Wynigen",1,47.10667,7.66806,2101],["Sattel",4,47.08083,8.63389,2097],["Matran",9,46.78391,7.09101,2094],["Marsens",9,46.65,7.06667,2093],["Wallbach",18,47.56083,7.90417,2084],["La Roche",9,46.7,7.13333,2083],["Silenen",3,46.79111,8.66917,2080],["Pontresina",17,46.49972,9.89972,2077],["Thurnen",1,46.81388,7.50751,2076],["Churwalden",17,46.78083,9.54333,2075],["Cressier NE",23,47.0508,7.0356,2072],["Cugy FR",9,46.81472,6.89083,2067],["Genolier",21,46.43333,6.21667,2062],["Winznau",10,47.36556,7.93333,2061],["Lumnezia",17,46.71667,9.18333,2056],["Seedorf UR",3,46.88278,8.61306,2054],["Serravalle",20,46.41667,8.98333,2052],["Pont-en-Ogoz",9,46.68333,7.08333,2050],["Safnern",1,47.14972,7.32278,2049],["Begnins",21,46.43333,6.25,2049],["Flüelen",3,46.91228,8.64318,2048],["Altishofen",2,47.19972,7.96667,2040],["Roche",21,46.35,6.91667,2039],["Raron",22,46.31,7.8,2030],["Marthalen",0,47.62667,8.65056,2027],["Vordemwald",18,47.27611,7.9,2026],["Starrkirch-Wil",10,47.34833,7.92639,2020],["Hochfelden",0,47.52444,8.51667,2019],["Grellingen",12,47.44222,7.58972,2012],["Ersigen",1,47.09167,7.59417,2004],["Aeugst am Albis",0,47.2675,8.48528,2003],["Oberbipp",1,47.26139,7.65917,1979],["Vernayaz",22,46.13333,7.03333,1978],["Künten",18,47.38959,8.33028,1978],["Avry",9,46.78333,7.06667,1970],["Vex",22,46.21667,7.4,1970],["Ponte Capriasca",20,46.06667,8.95,1965],["Alle",25,47.4257,7.1291,1965],["Röschenz",12,47.42476,7.47589,1960],["Bühler",14,47.37278,9.42111,1958],["Péry-La Heutte",1,47.19417,7.25,1957],["Vezia",20,46.01667,8.93333,1957],["Arni AG",18,47.31917,8.42222,1953],["Eschenz",19,47.65,8.86639,1951],["Nunningen",10,47.39417,7.61944,1948],["Le Noirmont",25,47.21366,6.94411,1936],["Basadingen-Schlattingen",19,47.66667,8.74972,1935],["Hergiswil bei Willisau",2,47.08444,7.95722,1934],["Oberegg",15,47.42222,9.55333,1934],["Schleitheim",13,47.7493,8.4851,1928],["Tolochenaz",21,46.5,6.46667,1926],["Flühli",2,46.88306,8.01639,1918],["Jongny",21,46.48761,6.84659,1918],["Laupersdorf",10,47.315,7.65139,1916],["Cudrefin",21,46.95213,7.02707,1915],["Wolfhalden",14,47.45389,9.55083,1913],["Penthaz",21,46.6,6.53333,1911],["Waldstatt",14,47.3575,9.28583,1906],["Güttingen",19,47.59645,9.28637,1905],["Trogen",14,47.4075,9.46472,1905],["Oberweningen",0,47.50333,8.40778,1903],["Amden",16,47.14897,9.14091,1896],["Dachsen",0,47.66556,8.61861,1896],["Weesen",16,47.14268,9.09327,1895],["Kestenholz",10,47.28333,7.75417,1888],["Fischbach-Göslikon",18,47.37194,8.30694,1887],["Biglen",1,46.92781,7.62667,1879],["Wohlenschwil",18,47.41152,8.25903,1876],["Sonceboz-Sombeval",1,47.19722,7.17917,1874],["Uttwil",19,47.5844,9.34101,1873],["Dänikon",0,47.44694,8.40694,1861],["Kirchdorf",1,46.82028,7.54972,1859],["Ossingen",0,47.61278,8.72694,1859],["Schlatt TG",19,47.64972,8.69972,1857],["Montilliez",21,46.65,6.66667,1856],["Dallenwil",6,46.93444,8.39167,1856],["Wagenhausen",19,47.65972,8.84861,1852],["Laufen-Uhwiesen",0,47.67083,8.63667,1848],["Dardagny",24,46.1952,5.9946,1846],["Denges",21,46.52335,6.53903,1842],["Breggia",20,45.86278,9.02306,1842],["Hasle",2,46.97833,8.04667,1841],["Fulenbach",10,47.2775,7.83611,1841],["Koblenz",18,47.60972,8.23722,1835],["Niederdorf",12,47.40778,7.75333,1823],["Lengwil",19,47.61639,9.18306,1814],["Walkringen",1,46.94667,7.62,1814],["Melide",20,45.95,8.95,1812],["Schwarzenberg",2,47.01417,8.17333,1808],["Eysins",21,46.38333,6.2,1808],["Oberdorf SO",10,47.23194,7.50417,1806],["Bellmund",1,47.10287,7.24318,1805],["Römerswil",2,47.16944,8.24472,1804],["Corgémont",1,47.19107,7.13857,1801],["Boniswil",18,47.31778,8.18583,1795],["Niederönz",1,47.18361,7.68944,1784],["Gunzgen",10,47.31639,7.82917,1783],["Acquarossa",20,46.45993,8.92733,1781],["Attinghausen",3,46.82825,8.54368,1781],["Eich",2,47.15056,8.16778,1779],["Brislach",12,47.41879,7.54282,1777],["Salgesch",22,46.3,7.56667,1777],["Hüttwilen",19,47.59972,8.86667,1776],["Haut-Intyamon",9,46.51694,7.05611,1772],["Hirschthal",18,47.32056,8.05167,1772],["Teufenthal",18,47.33167,8.11667,1772],["Thundorf",19,47.54722,8.96444,1771],["Holziken",18,47.32194,8.03889,1768],["Steg-Hohtenn",22,46.33656,7.76642,1768],["Härkingen",10,47.30944,7.81806,1763],["Giornico",20,46.4,8.86667,1761],["Bas-Intyamon",9,46.56667,7.08333,1759],["Avully",24,46.16747,5.9985,1758],["Rüeggisberg",1,46.8218,7.4394,1756],["Blenio",20,46.53333,8.95,1752],["Tobel-Tägerschen",19,47.51667,9.03306,1751],["Assens",21,46.61778,6.62738,1749],["Lamone",20,46.05,8.93333,1748],["Auenstein",18,47.41778,8.13583,1747],["Wilchingen",13,47.66639,8.46667,1747],["Ziefen",12,47.43139,7.70528,1740],["Breil/Brigels",17,46.76639,9.04972,1738],["Dinhard",0,47.5575,8.76972,1734],["Tannay",21,46.3,6.18333,1732],["Fétigny-Ménières",9,46.79611,6.91445,1729],["Rüschegg",1,46.77972,7.39306,1728],["Giffers",9,46.76139,7.21028,1718],["Arch",1,47.1679,7.4326,1713],["Lumino",20,46.2383,9.06804,1712],["Rehetobel",14,47.42784,9.4816,1710],["Erlenbach im Simmental",1,46.6608,7.5529,1709],["Luzein",17,46.9197,9.7668,1706],["Arisdorf",12,47.51278,7.765,1703],["Ramsen",13,47.69972,8.79972,1697],["Bözberg",18,47.5,8.15,1696],["Bière",21,46.53333,6.33333,1696],["Porza",20,46.01667,8.95,1696],["Wynau",1,47.26083,7.81111,1694],["Dierikon",2,47.09694,8.37139,1691],["Emmetten",6,46.95667,8.51806,1691],["Cornaux",23,47.03874,7.01995,1684],["Müntschemier",1,46.99552,7.14596,1683],["Collex-Bossy",24,46.26667,6.11667,1673],["Evolène",22,46.1128,7.4961,1673],["Egolzwil",2,47.18472,8.00722,1667],["Zäziwil",1,46.9,7.66667,1665],["Reitnau",18,47.2525,8.04444,1663],["Unterlunkhofen",18,47.32194,8.38194,1662],["Bossonnens",9,46.51667,6.85,1661],["Löhningen",13,47.7019,8.5517,1658],["Aristau",18,47.28563,8.36236,1655],["Sisseln",18,47.55444,7.99028,1653],["Wahlen",12,47.40278,7.51639,1653],["Biberstein",18,47.4141,8.0818,1653],["Chancy",24,46.1476,5.97891,1653],["Duggingen",12,47.45,7.6,1648],["Pfäfers",16,46.98306,9.49972,1647],["Lütisburg",16,47.3947,9.0811,1647],["Fontenais",25,47.4,7.08333,1645],["Diegten",12,47.4133,7.8112,1645],["Aesch ZH",0,47.33694,8.43806,1644],["Treyvaux",9,46.73333,7.13333,1643],["Leibstadt",18,47.59028,8.17639,1639],["Reigoldswil",12,47.39833,7.69139,1639],["Saas-Fee",22,46.10972,7.92917,1637],["Grono",17,46.2482,9.1477,1634],["Salmsach",19,47.54972,9.36639,1631],["Les Breuleux",25,47.20518,7.00254,1631],["Oberrüti",18,47.1661,8.39481,1631],["Egliswil",18,47.34985,8.18629,1627],["Chippis",22,46.28333,7.53333,1627],["Heimiswil",1,47.06444,7.65972,1619],["Lommiswil",10,47.22167,7.47111,1615],["Eichberg",16,47.34295,9.53081,1614],["Holderbank AG",18,47.43306,8.16806,1610],["Magliaso",20,45.98333,8.88333,1609],["Rhäzüns",17,46.79972,9.39972,1607],["Cottens",9,46.75,7.03333,1605],["L’Abbaye",21,46.65,6.31667,1604],["Andermatt",3,46.62049,8.6314,1603],["Bregaglia",17,46.33333,9.58333,1602],["Cadempino",20,46.03333,8.93333,1601],["Veltheim",18,47.44,8.14833,1598],["Homburg",19,47.63333,9.01639,1597],["Wil ZH",0,47.60583,8.5075,1595],["Riniken",18,47.49556,8.1875,1594],["Villorsonnens",9,46.71667,7.0,1593],["Semsales",9,46.56667,6.93333,1591],["Tübach",16,47.48333,9.45,1587],["Les Montets",9,46.81639,6.86694,1587],["Bellikon",18,47.38909,8.34362,1587],["Dotzigen",1,47.12056,7.34028,1587],["Zernez",17,46.69972,10.09972,1586],["Buchholterberg",1,46.81639,7.68333,1584],["Nuglar-St. Pantaleon",10,47.47194,7.69306,1580],["Meierskappel",2,47.12556,8.44417,1578],["Brissago",20,46.11667,8.7,1577],["Trin",17,46.86243,9.32992,1574],["Perroy",21,46.46667,6.36667,1572],["Flaach",0,47.57639,8.60917,1572],["Niederbüren",16,47.46639,9.2,1571],["Rohrbach",1,47.13722,7.81389,1568],["Jorat-Menthue",21,46.65,6.71667,1566],["Mumpf",18,47.54722,7.91944,1565],["Seeberg",1,47.155,7.66472,1565],["Lupsingen",12,47.44556,7.69389,1554],["Hérémence",22,46.18333,7.4,1553],["Langrickenbach",19,47.59361,9.2475,1551],["Schneisingen",18,47.51917,8.36667,1551],["Gisikon",2,47.12389,8.39806,1543],["Schwellbrunn",14,47.3523,9.249,1543],["Trubschachen",1,46.91639,7.85,1536],["Gryon",21,46.2906,7.0975,1535],["Evionnaz",22,46.1792,7.0225,1535],["Origlio",20,46.05,8.95,1534],["Mauensee",2,47.16722,8.06583,1533],["Attiswil",1,47.24718,7.6135,1529],["Tägerig",18,47.40389,8.28056,1528],["Aesch LU",2,47.25472,8.24139,1526],["Avegno Gordevio",20,46.2,8.75,1525],["Salvan",22,46.11667,7.01667,1521],["Meinisberg",1,47.15944,7.34778,1513],["Messen",10,47.09139,7.44861,1506],["Flurlingen",0,47.68389,8.62833,1505],["Schönenbuch",12,47.53694,7.50083,1503],["Salenstein",19,47.67361,9.04972,1502],["Bedano",20,46.05,8.91667,1501],["Rüttenen",10,47.23028,7.52972,1498],["Stein AR",14,47.37333,9.34444,1492],["Vitznau",2,47.01014,8.4842,1492],["Lyssach",1,47.06444,7.57944,1491],["Wikon",2,47.26278,7.96583,1491],["Guggisberg",1,46.76639,7.33306,1487],["Seegräben",0,47.34333,8.77194,1486],["Frauenkappelen",1,46.95535,7.33342,1486],["Melchnau",1,47.18306,7.85278,1485],["Seewis im Prättigau",17,46.99028,9.6375,1485],["Stetten SH",13,47.73306,8.65,1485],["Cureglia",20,46.03333,8.95,1484],["Thürnen",12,47.45722,7.83028,1482],["La Sonnaz",9,46.83389,7.10861,1481],["Gonten",15,47.32833,9.34667,1480],["Paudex",21,46.50837,6.67369,1480],["Sâles",9,46.63333,6.96667,1478],["Yens",21,46.527,6.40671,1478],["Dietwil",18,47.14877,8.39204,1476],["Witterswil",10,47.48722,7.52361,1475],["Arbaz",22,46.26667,7.38333,1474],["Warth-Weiningen",19,47.58306,8.86639,1467],["Bassins",21,46.46667,6.23333,1462],["Remaufens",9,46.51667,6.86667,1462],["Le Pâquier",9,46.59428,7.05519,1457],["Kriegstetten",10,47.17472,7.59861,1456],["Jouxtens-Mézery",21,46.55,6.6,1454],["Birwinken",19,47.58333,9.2,1452],["Wittnau",18,47.48111,7.97778,1449],["Airolo",20,46.53333,8.61667,1443],["Uerkheim",18,47.30528,8.025,1442],["Boppelsen",0,47.47139,8.40333,1439],["Matzendorf",10,47.30694,7.63056,1439],["Ormont-Dessus",21,46.35,7.15,1438],["Häggenschwil",16,47.48306,9.35,1432],["Courtelary",1,47.17917,7.07222,1432],["Mesocco",17,46.39146,9.23744,1432],["Gurwolf",9,46.90648,7.11215,1431],["Gilly",21,46.45,6.3,1430],["Val Müstair",17,46.6,10.41667,1427],["Trélex",21,46.41667,6.2,1426],["Avusy",24,46.15,5.98333,1425],["Amlikon-Bissegg",19,47.56639,9.04972,1423],["Schöfflisdorf",0,47.50083,8.41694,1420],["Läufelfingen",12,47.39504,7.85585,1419],["Chavannes-de-Bogis",21,46.35,6.16667,1418],["Mezzovico-Vira",20,46.1,8.91667,1418],["Gravesano",20,46.05,8.91667,1416],["Birrwil",18,47.29024,8.19622,1416],["Champéry",22,46.17505,6.87137,1415],["Kappelen",1,47.06083,7.26806,1413],["Heitenried",9,46.82755,7.30453,1413],["Celerina/Schlarigna",17,46.51214,9.85906,1410],["Sutz-Lattrigen",1,47.1,7.21667,1409],["Baltschieder",22,46.37591,7.88059,1406],["Morschach",4,46.98167,8.61972,1402],["Zetzwil",18,47.28861,8.15278,1402],["Leukerbad",22,46.38333,7.63333,1401],["Hendschiken",18,47.38722,8.21944,1399],["Rodersdorf",10,47.48056,7.45694,1398],["Staffelbach",18,47.28306,8.04722,1398],["Develier",25,47.35,7.28333,1397],["Reutigen",1,46.69417,7.62,1393],["Dürrenäsch",18,47.32194,8.15694,1393],["Erlach",1,47.0426,7.0974,1393],["St. Ursen",9,46.78687,7.22433,1389],["Bottens",21,46.61667,6.66667,1388],["Court",1,47.24028,7.3375,1387],["Rochefort",23,46.98333,6.81667,1383],["Manno",20,46.03333,8.91667,1381],["Remigen",18,47.51639,8.1875,1380],["Leuzigen",1,47.17611,7.45972,1377],["Kappel am Albis",0,47.22861,8.52722,1375],["Tentlingen",9,46.76667,7.2,1374],["Alto Malcantone",20,46.03333,8.88333,1374],["Le Vaud",21,46.47748,6.23367,1372],["Niederbuchsiten",10,47.29694,7.77083,1369],["Pura",20,45.98316,8.86551,1368],["Mühlau",18,47.23028,8.39167,1368],["Seltisberg",12,47.45944,7.71722,1357],["Bettwiesen",19,47.5,9.03333,1355],["Lommis",19,47.51639,8.98306,1355],["Bercher",21,46.69163,6.70623,1354],["Delley-Portalban",9,46.91333,6.96778,1349],["Eriswil",1,47.08306,7.85,1346],["Hefenhofen",19,47.56389,9.30139,1344],["Aeschi",10,47.18194,7.6625,1342],["Täsch",22,46.06667,7.76667,1341],["Lutzenberg",14,47.45806,9.58361,1340],["Rheinau",0,47.64583,8.60667,1334],["Villars-le-Terroir",21,46.65,6.63333,1334],["Tegerfelden",18,47.5619,8.28483,1326],["Vufflens-la-Ville",21,46.58333,6.53333,1325],["La Verrerie",9,46.61667,6.91667,1323],["Grächen",22,46.19671,7.84884,1321],["Gerzensee",1,46.83333,7.55,1320],["Beinwil (Freiamt)",18,47.23167,8.34556,1318],["St. Stephan",1,46.5,7.38306,1316],["Bowil",1,46.8925,7.695,1316],["Albula/Alvra",17,46.665,9.572,1310],["Buttwil",18,47.26769,8.31113,1305],["Visperterminen",22,46.25,7.9,1301],["Stettfurt",19,47.52611,8.95556,1298],["Kandersteg",1,46.49639,7.67444,1298],["Blumenstein",1,46.73306,7.51639,1289],["Quinto",20,46.51667,8.7,1289],["Clos du Doubs",25,47.35,7.15,1289],["Bettingen",11,47.57083,7.665,1286],["Ried bei Kerzers",9,46.96335,7.18105,1285],["Orvin",1,47.16056,7.21389,1284],["Sullens",21,46.6,6.56667,1283],["Crassier",21,46.36667,6.16667,1281],["Ferenbalm",1,46.94868,7.21146,1278],["Hochwald",10,47.45611,7.63972,1278],["Trub",1,46.93306,7.88306,1277],["Chéserex",21,46.41667,6.16667,1275],["Linden",1,46.85,7.68333,1272],["Radelfingen",1,46.9998,7.2683,1271],["Zeihen",18,47.4775,8.08472,1268],["Stüsslingen",10,47.39417,7.97083,1265],["Ormont-Dessous",21,46.36667,7.05,1261],["Surpierre",9,46.74444,6.86111,1259],["Boltigen",1,46.6291,7.3911,1258],["Jussy",24,46.23712,6.27913,1253],["Luthern",2,47.05833,7.91583,1252],["Muolen",16,47.51667,9.31639,1251],["Goumoëns",21,46.65,6.6,1250],["Bünzen",18,47.31083,8.32611,1247],["Les Bois",25,47.18333,6.9,1246],["Uesslingen-Buch",19,47.58306,8.81667,1242],["Gingins",21,46.41667,6.18333,1242],["Lully FR",9,46.83333,6.84472,1239],["Twann-Tüscherz",1,47.1,7.18333,1239],["Lavertezzo",20,46.1755,8.89611,1235],["Les Ponts-de-Martel",23,46.99684,6.72664,1234],["Obergerlafingen",10,47.16111,7.58333,1232],["Choulex",24,46.22625,6.22384,1232],["Ballaigues",21,46.73333,6.41667,1231],["Sonvilier",1,47.13944,6.96528,1229],["Greppen",2,47.055,8.42944,1228],["Tamins",17,46.8294,9.4066,1225],["Affoltern im Emmental",1,47.04972,7.71667,1224],["La Rippe",21,46.38333,6.15,1222],["Hermance",24,46.29355,6.24472,1221],["Röthenbach im Emmental",1,46.84972,7.73306,1221],["Le Flon",9,46.61667,6.88333,1221],["Bitsch",22,46.33333,8.0,1219],["Mézières",9,46.6785,6.9258,1217],["Wuppenau",19,47.49722,9.10889,1215],["Rifferswil",0,47.2464,8.49995,1213],["Zuoz",17,46.602,9.9598,1210],["Beatenberg",1,46.69972,7.8,1210],["Noville",21,46.38333,6.9,1210],["Rickenbach SO",10,47.34139,7.85833,1208],["Leissigen",1,46.64972,7.76639,1205],["Dägerlen",0,47.56194,8.72306,1204],["Termen",22,46.31667,8.01667,1203],["Eclépens",21,46.65,6.53333,1201],["Heimenhausen",1,47.20972,7.7,1199],["Welschenrohr-Gänsbrunnen",10,47.28166,7.5289,1199],["Wald BE",1,46.8825,7.47167,1194],["Turtmann-Unterems",22,46.30194,7.70388,1193],["Kleinlützel",10,47.42778,7.41667,1190],["Baulmes",21,46.78333,6.51667,1190],["Mont-Noble",22,46.23,7.42888,1188],["Tujetsch",17,46.68306,8.76667,1186],["Bättwil",10,47.5,7.51667,1185],["Giebenach",12,47.52306,7.74472,1183],["Essertines-sur-Yverdon",21,46.71667,6.63333,1183],["Herdern",19,47.59972,8.89972,1182],["Basse-Allaine",25,47.45,7.03333,1182],["Oeschgen",18,47.52194,8.01806,1181],["Wäldi",19,47.63333,9.08306,1179],["Thörigen",1,47.17333,7.72806,1179],["Neunforn",19,47.59972,8.78306,1170],["Günsberg",10,47.25667,7.57611,1169],["Borex",21,46.37873,6.17809,1169],["Etagnières",21,46.6,6.61667,1169],["Hagenbuch",0,47.5225,8.88833,1168],["Vich",21,46.43333,6.25,1168],["Lauerz",4,47.03472,8.58028,1165],["Goms",22,46.48333,8.24999,1163],["Rechthalten",9,46.76336,7.24597,1161],["Aire-la-Ville",24,46.19022,6.04226,1161],["Schnottwil",10,47.10875,7.39119,1159],["Boncourt",25,47.5,7.01667,1159],["Gletterens",9,46.895,6.9375,1156],["Büttikon",18,47.32917,8.26917,1155],["Aefligen",1,47.09556,7.55694,1154],["Obersaxen Mundaun",17,46.75,9.095,1151],["Jenaz",17,46.91639,9.71639,1150],["Schmiedrued",18,47.26389,8.1125,1145],["Morrens",21,46.58333,6.63333,1145],["Hüntwangen",0,47.59611,8.49389,1142],["Augst",12,47.53381,7.7206,1140],["Stalden",22,46.23333,7.86667,1140],["Trun",17,46.74332,8.9831,1136],["Krattigen",1,46.65025,7.7402,1134],["Waldenburg",12,47.38306,7.75,1132],["Trüllikon",0,47.63917,8.69306,1132],["Oberembrach",0,47.4875,8.61833,1132],["Lüsslingen-Nennigkofen",10,47.19028,7.50139,1131],["Buus",12,47.50528,7.86444,1127],["Sorens",9,46.66667,7.06667,1125],["Wyssachen",1,47.07402,7.8214,1125],["Gansingen",18,47.54417,8.13472,1125],["Hasliberg",1,46.738,8.205,1125],["Liesberg",12,47.405,7.43,1124],["Bäriswil",1,47.01667,7.53333,1124],["Mülligen",18,47.45806,8.24028,1124],["La Baroche",25,47.41667,7.16667,1124],["Duillier",21,46.41667,6.23333,1122],["Dorénaz",22,46.15,7.05,1120],["Cressier FR",9,46.9,7.13333,1120],["Yvorne",21,46.33333,6.95,1119],["Freienwil",18,47.503,8.32654,1117],["Kaufdorf",1,46.83306,7.48306,1116],["Vaulruz",9,46.61667,6.98333,1115],["Daillens",21,46.61667,6.55,1113],["Vuarrens",21,46.68333,6.65,1113],["Sembrancher",22,46.078,7.1512,1113],["Bargen BE",1,47.04028,7.26389,1112],["Torny",9,46.76667,6.96667,1112],["Lavigny",21,46.50053,6.4081,1109],["Silvaplana",17,46.46667,9.79972,1108],["Abtwil",18,47.17611,8.35556,1107],["Wölflinswil",18,47.4611,7.9979,1105],["Saint-Gingolph",22,46.39167,6.80638,1104],["Brusio",17,46.25545,10.11898,1103],["L’Isle",21,46.61667,6.41667,1102],["Lignières",23,47.08333,7.06667,1101],["Plasselb",9,46.73333,7.25,1099],["Givrins",21,46.43333,6.2,1094],["Etziken",10,47.18861,7.64861,1093],["Gollion",21,46.58333,6.51667,1093],["Schlatt-Haslen",15,47.35667,9.39611,1091],["Münchwilen AG",18,47.53861,7.96389,1091],["Obermumpf",18,47.53167,7.9375,1090],["La Sagne",23,47.0388,6.7988,1090],["Seewen",10,47.43583,7.65972,1088],["Ermensee",2,47.23306,8.23333,1087],["Champagne",21,46.83576,6.65159,1087],["Cevio",20,46.3783,8.54233,1083],["Cornol",25,47.4,7.16667,1082],["Saint-George",21,46.51667,6.26667,1080],["Innertkirchen",1,46.69972,8.23333,1079],["Burgistein",1,46.79207,7.50323,1077],["Dürrenroth",1,47.0892,7.791,1075],["Dörflingen",13,47.7075,8.7202,1074],["Unterlangenegg",1,46.78306,7.71639,1069],["Feldbrunnen-St. Niklaus",10,47.22083,7.55556,1068],["Buch am Irchel",0,47.54889,8.62194,1068],["Diessbach bei Büren",1,47.10944,7.3625,1064],["Eggenwil",18,47.37056,8.34028,1063],["Cartigny",24,46.174,6.021,1063],["Haute-Ajoie",25,47.38333,7.0,1063],["St. Silvester",9,46.73814,7.22064,1062],["Büren",10,47.45111,7.67083,1060],["Saint-Martin FR",9,46.58333,6.86667,1059],["Schongau",2,47.26722,8.25806,1055],["Bavois",21,46.68333,6.56667,1055],["Sumvitg",17,46.71639,8.93306,1053],["Centovalli",20,46.15917,8.64596,1049],["Gampelen",1,47.01444,7.05806,1047],["Gächlingen",13,47.7027,8.499,1043],["Saas-Grund",22,46.11667,7.93333,1043],["Hallwil",18,47.33028,8.17861,1040],["Corbières",9,46.66667,7.1,1037],["Gsteig bei Gstaad",1,46.38333,7.26639,1036],["Wiler bei Utzenstorf",1,47.15139,7.55833,1036],["Walperswil",1,47.06639,7.23333,1036],["Untereggen",16,47.46639,9.44972,1035],["Concise",21,46.851,6.7205,1035],["Vorderthal",4,47.12028,8.90083,1032],["Ellikon an der Thur",0,47.56307,8.82418,1027],["Thalheim an der Thur",0,47.58056,8.75417,1024],["Lavey-Morcles",21,46.2,7.03333,1024],["Flumenthal",10,47.23722,7.59861,1023],["Full-Reuenthal",18,47.60722,8.19869,1021],["Berg SG",16,47.48639,9.40722,1021],["Stocken-Höfen",1,46.722,7.563,1020],["Muntelier",9,46.93884,7.13023,1020],["Wildberg",0,47.42861,8.81639,1019],["Boussens",21,46.6,6.58333,1016],["Altbüron",2,47.18306,7.88333,1013],["Rottenschwil",18,47.31375,8.36202,1013],["Granges",9,46.51667,6.83333,1012],["Veytaux",21,46.42139,6.9275,1009],["Wegenstetten",18,47.5,7.93333,1008],["Kiesen",1,46.81944,7.58583,1008],["Kesswil",19,47.58756,9.3129,1004],["Erschwil",10,47.37333,7.54306,996],["Schlierbach",2,47.22417,8.11139,994],["Birrhard",18,47.43444,8.24583,993],["Chavannes-des-Bois",21,46.31667,6.13333,990],["Grub",14,47.44806,9.50936,986],["Langenbruck",12,47.34944,7.76944,985],["Thalheim",18,47.43722,8.10417,984],["Jenins",17,46.99972,9.55,979],["Arni BE",1,46.93472,7.66528,974],["Himmelried",10,47.42194,7.59861,974],["Bogis-Bossey",21,46.35,6.16667,973],["Maisprach",12,47.52444,7.84583,972],["Safiental",17,46.68249,9.31583,972],["Brunegg",18,47.41944,8.21778,971],["Metzerlen-Mariastein",10,47.46667,7.46667,970],["Grandcour",21,46.8718,6.9288,970],["Hundwil",14,47.36528,9.31944,967],["Hüttikon",0,47.44583,8.38722,954],["Steinerberg",4,47.05194,8.585,954],["Sils im Domleschg",17,46.7,9.44972,954],["Boécourt",25,47.35,7.21667,953],["Bovernier",22,46.08333,7.08333,952],["Montricher",21,46.6,6.36667,950],["Kirchleerau",18,47.27778,8.06944,950],["Vals",17,46.61639,9.18333,948],["San Vittore",17,46.238,9.1061,946],["Vérossaz",22,46.21667,6.98333,945],["Moosleerau",18,47.26917,8.06528,945],["Bissone",20,45.95,8.96667,945],["Villars-Sainte-Croix",21,46.56667,6.56667,944],["Oberiberg",4,47.03944,8.78194,941],["Berlingen",19,47.66639,9.01639,941],["Horriwil",10,47.18306,7.62361,940],["Villeret",1,47.15944,7.01944,938],["Renan",1,47.1261,6.9259,935],["Soral",24,46.1434,6.0427,935],["Rennaz",21,46.36667,6.91667,935],["Tenniken",12,47.43694,7.81111,933],["Arogno",20,45.96667,8.98333,931],["Trachselwald",1,47.01689,7.73787,927],["Grandvillard",9,46.53333,7.08333,925],["Ufhusen",2,47.11639,7.89694,924],["Le Lieu",21,46.65,6.28333,924],["Lüterkofen-Ichertswil",10,47.16222,7.50556,923],["Grossdietwil",2,47.17167,7.885,923],["Schupfart",18,47.51528,7.96667,922],["Büetigen",1,47.10694,7.34444,920],["Schangnau",1,46.81117,7.88341,919],["Gempen",10,47.47639,7.65972,919],["Pollegio",20,46.35,8.93333,919],["Braunau",19,47.49972,9.06667,919],["Zuzgen",18,47.52611,7.9,918],["Wald AR",14,47.41556,9.49028,916],["Pompaples",21,46.66667,6.51667,916],["Küblis",17,46.91469,9.77426,913],["Andeer",17,46.603,9.4264,912],["Féchy",21,46.48333,6.36667,911],["Billens-Hennens",9,46.68333,6.9,910],["Chénens",9,46.73333,7.0,908],["Vinelz",1,47.03282,7.11129,908],["Merishausen",13,47.76056,8.60917,907],["Ursenbach",1,47.1375,7.77361,907],["Siblingen",13,47.71436,8.52135,906],["Donneloye",21,46.75,6.71667,905],["Pomy",21,46.75831,6.66922,903],["Faoug",21,46.90243,7.07442,899],["Hüttlingen",19,47.58306,8.98333,898],["Oberwil bei Büren",1,47.13028,7.40694,895],["Bergün Filisur",17,46.65145,9.71847,894],["Fiesch",22,46.4,8.13333,894],["Benken ZH",0,47.65417,8.65389,894],["Bretigny-sur-Morrens",21,46.6,6.63333,893],["Fläsch",17,47.03974,9.53303,886],["Schleinikon",0,47.49778,8.39889,884],["Vufflens-le-Château",21,46.52583,6.46669,881],["Gals",1,47.0271,7.0489,878],["Schlossrued",18,47.29139,8.09139,878],["Därstetten",1,46.67202,7.48831,876],["Rüti bei Büren",1,47.15278,7.40556,872],["Schönholzerswilen",19,47.5163,9.1403,872],["Spiringen",3,46.87306,8.72889,872],["Siglistorf",18,47.54583,8.38056,871],["Lostallo",17,46.29972,9.18333,871],["Gurzelen",1,46.78056,7.53056,870],["Rüfenach",18,47.50944,8.20806,869],["Collonges",22,46.16667,7.03333,866],["Buchberg",13,47.56667,8.54972,864],["Bottenwil",18,47.28583,8.00528,862],["Mörigen",1,47.085,7.21333,862],["Böckten",12,47.4625,7.83556,857],["Tévenon",21,46.84667,6.62556,857],["Oberbalm",1,46.87333,7.40389,856],["Diepflingen",12,47.44667,7.83833,856],["Châtonnaye",9,46.75,6.93333,852],["Lauenen",1,46.41639,7.31639,851],["Amsoldingen",1,46.7289,7.5873,849],["Poliez-Pittet",21,46.63333,6.68333,849],["Scharans",17,46.718,9.4589,846],["Dättlikon",0,47.52611,8.62528,844],["Doppleschwand",2,47.01833,8.05528,843],["Saint-Martin",22,46.16667,7.43333,841],["Oberwil im Simmental",1,46.64972,7.43333,839],["Hellikon",18,47.5097,7.9229,837],["Saint-Barthélemy",21,46.63333,6.6,837],["Céligny",24,46.35,6.2,837],["Autigny",9,46.73984,7.02746,837],["Bursins",21,46.45,6.28333,831],["Sauge",1,47.18722,7.30001,829],["Mex",21,46.57746,6.55921,827],["Rüdlingen",13,47.56667,8.56639,825],["Valsot",17,46.83333,10.38334,824],["Echarlens",9,46.64583,7.07716,823],["Tecknau",12,47.44972,7.88333,821],["Lully VD",21,46.5,6.46667,820],["Illgau",4,46.9875,8.72472,819],["Boningen",10,47.30944,7.85833,816],["Rothenfluh",12,47.46194,7.91611,809],["Bärschwil",10,47.38333,7.47361,806],["Rougemont",21,46.5004,7.20939,806],["Ammerswil",18,47.36917,8.20667,801],["Rünenberg",12,47.43306,7.88333,800],["Kandergrund",1,46.53618,7.67686,795],["Isérables",22,46.16447,7.24338,793],["Morlon",9,46.63333,7.08333,790],["Liddes",22,45.98333,7.18333,790],["Fey",21,46.67289,6.68008,790],["Schlatt ZH",0,47.46833,8.82694,788],["Fahrni",1,46.7972,7.6704,788],["Bleienbach",1,47.18611,7.75694,787],["Roggliswil",2,47.21167,7.88556,785],["Cademario",20,46.02035,8.89446,784],["Densbüren",18,47.45528,8.05361,784],["Holderbank SO",10,47.33333,7.75417,779],["Sagogn",17,46.7922,9.2558,777],["Nods",1,47.11528,7.08194,776],["Muzzano",20,45.9976,8.9205,775],["Bürchen",22,46.26667,7.81667,774],["Lalden",22,46.30184,7.89769,773],["Forst-Längenbühl",1,46.75,7.51639,769],["Essertines-sur-Rolle",21,46.5,6.31667,769],["Walterswil SO",10,47.32611,7.96083,768],["Rossemaison",25,47.35,7.35,767],["Montagny-près-Yverdon",21,46.78333,6.61667,765],["Leutwil",18,47.30944,8.175,763],["La Punt Chamues-ch",17,46.56639,9.91639,763],["Lohn",13,47.74972,8.66667,763],["Samnaun",17,46.93333,10.35,761],["Altikon",0,47.57333,8.78083,760],["Fischbach",2,47.15528,7.90806,760],["Hauteville",9,46.66667,7.11667,750],["Denens",21,46.51667,6.45,750],["Verzasca",20,46.22247,8.85881,749],["Courtedoux",25,47.41289,7.028,749],["Botterens",9,46.61667,7.11667,748],["Cheseaux-Noréaz",21,46.78333,6.68333,747],["Agarn",22,46.28333,7.65,743],["Mörel-Filet",22,46.357,8.048,743],["Basse-Vendline",25,47.48685,7.14138,741],["Alberswil",2,47.14972,8.0,741],["Mathod",21,46.76667,6.56667,740],["Bretzwil",12,47.39786,7.65282,740],["Dittingen",12,47.44056,7.49722,739],["Ramlinsburg",12,47.44889,7.76417,739],["Dorf",0,47.57417,8.64972,739],["Brünisried",9,46.76667,7.28333,738],["Unterschächen",3,46.86389,8.77056,737],["S-chanf",17,46.61639,9.98333,736],["Bettwil",18,47.29139,8.26639,736],["Gondiswil",1,47.14556,7.87361,736],["Cama",17,46.25979,9.2076,735],["Heiligenschwendi",1,46.75201,7.68229,732],["Niedergesteln",22,46.31667,7.76667,731],["Blauen",12,47.44972,7.51667,729],["Hubersdorf",10,47.24333,7.59056,727],["Schwaderloch",18,47.58583,8.14417,727],["Drei Höfe",10,47.16667,7.63333,727],["Seelisberg",3,46.97556,8.58611,724],["Dozwil",19,47.56667,9.31639,724],["Lussy-sur-Morges",21,46.5,6.45,721],["Coeuve",25,47.4542,7.0975,720],["Buckten",12,47.40972,7.84472,719],["Reute",14,47.41944,9.575,717],["Valeyres-sous-Montagny",21,46.8,6.6,717],["Niederhünigen",1,46.87722,7.63639,714],["Presinge",24,46.21908,6.25507,714],["Lajoux",25,47.28056,7.13751,712],["Mammern",19,47.64528,8.91556,712],["Oberthal",1,46.91639,7.66639,710],["Laconnex",24,46.1589,6.03404,710],["Saint-Livres",21,46.5095,6.38563,708],["Bettenhausen",1,47.1725,7.71556,706],["Zullwil",10,47.39139,7.60139,704],["Wenslingen",12,47.44083,7.90833,704],["Varen",22,46.31667,7.6,701],["Arnex-sur-Orbe",21,46.7,6.51667,698],["Kleinbösingen",9,46.9,7.2,698],["Schwadernau",1,47.12889,7.30528,697],["Sommeri",19,47.56639,9.28333,696],["Uebeschi",1,46.73306,7.54972,695],["Sils im Engadin/Segl",17,46.43306,9.76639,693],["Bullet",21,46.84263,6.55689,688],["Champvent",21,46.78302,6.57186,687],["Orselina",20,46.18333,8.8,682],["Islisberg",18,47.32313,8.43938,682],["Buchillon",21,46.46667,6.41667,681],["Morcote",20,45.925,8.916,681],["Besenbüren",18,47.315,8.34583,677],["Cortébert",1,47.18333,7.1,675],["Bannwil",1,47.23722,7.73194,674],["Schwanden bei Brienz",1,46.74972,8.05,674],["Bennwil",12,47.40317,7.77987,673],["Hohentannen",19,47.5,9.21639,670],["Montpreveyres",21,46.58333,6.73333,670],["Maschwanden",0,47.23556,8.42778,669],["Inkwil",1,47.20278,7.67,668],["Suchy",21,46.72132,6.60508,666],["Jens",1,47.1,7.26667,663],["Obergoms",22,46.53333,8.35,662],["Bure",25,47.43838,6.99693,660],["Les Verrières",23,46.9,6.48333,660],["Jaun",9,46.61667,7.26667,659],["Oppligen",1,46.82028,7.59722,658],["Bachs",0,47.52472,8.43917,658],["Saicourt",1,47.24417,7.20694,657],["Bettens",21,46.63333,6.58333,651],["Falera",17,46.82735,9.2085,651],["Pont-la-Ville",9,46.7,7.11667,649],["Onsernone",20,46.2,8.61667,643],["Wengi",1,47.08333,7.4,643],["Alpthal",4,47.07028,8.71583,641],["Romoos",2,47.01028,8.02694,640],["Siselen",1,47.03258,7.19602,640],["Ausserberg",22,46.31667,7.85,639],["Vucherens",21,46.61667,6.8,638],["Dully",21,46.43333,6.3,637],["Luins",21,46.45,6.26667,635],["Fideris",17,46.88658,9.73945,634],["Alchenstorf",1,47.12389,7.64361,630],["Herbligen",1,46.8275,7.60556,629],["Bever",17,46.54972,9.88306,627],["Trasadingen",13,47.66979,8.4262,626],["Brüttelen",1,47.02398,7.15119,625],["Vulliens",21,46.61667,6.8,625],["Habkern",1,46.75509,7.89003,625],["Icogne",22,46.28333,7.43333,625],["Landiswil",1,46.95722,7.67972,624],["Meltingen",10,47.38889,7.59083,623],["Fehren",10,47.39583,7.58028,619],["Vernate",20,46.0,8.88333,618],["Herbetswil",10,47.29694,7.59306,617],["Walliswil bei Wangen",1,47.23111,7.685,614],["La Brévine",23,46.98333,6.6,614],["Veysonnaz",22,46.19722,7.33807,614],["Vuiteboeuf",21,46.80807,6.54917,613],["Bournens",21,46.6,6.56667,612],["Schluein",17,46.78306,9.23306,611],["Aclens",21,46.56667,6.51667,609],["Oulens-sous-Echallens",21,46.65,6.58333,609],["Aedermannsdorf",10,47.30667,7.61111,607],["Massonnens",9,46.7,6.96667,605],["Villars-sous-Yens",21,46.51667,6.43333,601],["Rheinwald",17,46.53333,9.2,598],["Rütschelen",1,47.17361,7.775,597],["Berg am Irchel",0,47.56639,8.59972,595],["Fisibach",18,47.56361,8.40944,595],["Oberhof",18,47.45111,8.00694,595],["Bremblens",21,46.55,6.51667,595],["Münchenwiler",1,46.91306,7.12528,593],["Mattstetten",1,47.02944,7.51361,592],["Signy-Avenex",21,46.38985,6.19736,592],["Wintersingen",12,47.49583,7.82528,587],["Merlach",9,46.91667,7.11667,586],["Wasterkingen",0,47.59167,8.47417,585],["Arboldswil",12,47.41593,7.7168,583],["Gy",24,46.25,6.25,582],["Ballens",21,46.55,6.36667,580],["Schattenhalb",1,46.71639,8.18306,580],["Bolken",10,47.19278,7.66389,579],["Romainmôtier-Envy",21,46.7,6.46667,579],["Lampenberg",12,47.42471,7.75843,576],["Lüscherz",1,47.03306,7.13333,576],["Vullierens",21,46.57344,6.48081,575],["Pailly",21,46.69974,6.67349,575],["Finsterhennen",1,47.02065,7.17924,570],["Eptingen",12,47.38306,7.81667,569],["Valeyres-sous-Rances",21,46.75,6.53333,569],["Rickenbach BL",12,47.48462,7.85058,567],["Montfaucon",25,47.28139,7.05056,565],["Mirchel",1,46.89528,7.64667,563],["Maracon",21,46.55852,6.87899,562],["Schönengrund",14,47.32639,9.22667,561],["Staldenried",22,46.21761,7.91015,559],["Chamblon",21,46.78333,6.6,558],["Longirod",21,46.5,6.26667,557],["Ochlenberg",1,47.14917,7.73583,555],["Cuarnens",21,46.63333,6.43333,555],["Anwil",12,47.45083,7.94139,554],["Vendlincourt",25,47.45,7.15,554],["Russin",24,46.19387,6.01397,554],["Uezwil",18,47.31639,8.275,553],["Hofstetten bei Brienz",1,46.75306,8.07611,551],["Zuzwil BE",1,47.05167,7.4725,549],["Châtillon FR",9,46.83306,6.82583,549],["La Ferrière",1,47.14336,6.90027,542],["Grancy",21,46.59208,6.4658,541],["Walterswil BE",1,47.11389,7.77861,539],["Scheuren",1,47.13333,7.31667,538],["Masein",17,46.69735,9.42293,538],["Ernen",22,46.4,8.15,538],["Vallon",9,46.88472,6.95361,537],["Ropraz",21,46.61099,6.75373,536],["Brenzikofen",1,46.81722,7.61333,535],["Zeglingen",12,47.41806,7.90611,535],["Bursinel",21,46.43333,6.3,534],["Lantsch/Lenz",17,46.68306,9.56639,534],["Känerkinden",12,47.41222,7.83722,529],["Leimbach",18,47.27333,8.16944,529],["Schwarzhäusern",1,47.25389,7.76667,529],["Crémines",1,47.28333,7.44167,527],["Onnens",21,46.83333,6.68333,527],["Kienberg",10,47.44139,7.96806,526],["Chessel",21,46.34959,6.89547,525],["Orny",21,46.6684,6.52691,525],["Oltingen",12,47.43306,7.93333,523],["Mervelier",25,47.35,7.48333,523],["Wiler",22,46.40741,7.78703,522],["Villarzel",21,46.75,6.91667,521],["Allmendingen bei Bern",1,46.91667,7.51667,519],["Treycovagnes",21,46.76667,6.6,519],["Les Genevez",25,47.25,7.13333,518],["Bonvillars",21,46.8378,6.6713,517],["Kernenried",1,47.06889,7.54583,516],["Ronco sopra Ascona",20,46.13333,8.73333,516],["Törbel",22,46.2382,7.8514,514],["Niedermuhlern",1,46.86139,7.46556,513],["Muriaux",25,47.25,6.98333,513],["Coinsins",21,46.41667,6.23333,513],["Rances",21,46.76587,6.50753,512],["Grindel",10,47.38306,7.50417,508],["Crésuz",9,46.61667,7.13333,508],["Ligerz",1,47.08333,7.13333,508],["Rossinière",21,46.46667,7.08333,506],["Cormoret",1,47.175,7.05556,504],["Lavizzara",20,46.43333,8.65,504],["Senarclens",21,46.6,6.48333,503],["Mont-la-Ville",21,46.64583,6.40944,503],["Gurtnellen",3,46.73806,8.62833,501],["Vaulion",21,46.68333,6.38333,500],["Châtillon JU",25,47.32911,7.34187,500],["Homberg",1,46.76639,7.66667,499],["Brienzwiler",1,46.75139,8.10222,499],["Rumisberg",1,47.26417,7.64139,499],["Corcelles-le-Jorat",21,46.6,6.75,497],["Montcherand",21,46.73333,6.51667,494],["Eriz",1,46.78786,7.81174,494],["La Chaux-du-Milieu",23,47.01667,6.7,494],["Nuvilly",9,46.7825,6.83111,493],["Hemishofen",13,47.68825,8.84101,492],["Marchissy",21,46.48778,6.24694,492],["Bougy-Villars",21,46.48333,6.35,490],["Oberried am Brienzersee",1,46.735,7.955,489],["Chevroux",21,46.88333,6.9,487],["Perrefitte",1,47.27611,7.34167,486],["Auswil",1,47.1375,7.83333,485],["Regensberg",0,47.48389,8.43861,484],["Unterbäch",22,46.26667,7.78333,483],["Oberlangenegg",1,46.78306,7.71639,483],["Göschenen",3,46.6675,8.58639,482],["Tschugg",1,47.02371,7.07757,476],["Bühl",1,47.06639,7.25,474],["Büttenhardt",13,47.75316,8.64429,472],["Lussery-Villars",21,46.63333,6.53333,469],["Bettmeralp",22,46.3775,8.07083,468],["La Côte-aux-Fées",23,46.86667,6.48333,467],["Truttikon",0,47.62972,8.7275,467],["Brusino Arsizio",20,45.92824,8.93865,467],["Nenzlingen",12,47.44861,7.56333,464],["Petit-Val",1,47.27556,7.21668,464],["Henniez",21,46.75,6.88333,464],["Romanel-sur-Morges",21,46.55,6.51667,463],["Isenthal",3,46.91056,8.56278,461],["Giez",21,46.81667,6.61667,461],["Soyhières",25,47.4,7.36667,461],["Eischoll",22,46.26667,7.76667,460],["Beggingen",13,47.76667,8.53306,459],["Grancia",20,45.96667,8.93333,457],["Belmont-sur-Yverdon",21,46.75,6.61667,457],["Freimettigen",1,46.8675,7.6275,456],["Wittinsburg",12,47.42694,7.84278,456],["Courchapoix",25,47.35,7.45,456],["Oberhallau",13,47.7053,8.4775,455],["Corbeyrier",21,46.36956,6.97975,455],["Wisen",10,47.39417,7.8875,451],["Saint-Oyens",21,46.5,6.31667,449],["Lignerolle",21,46.73333,6.45,449],["Randa",22,46.1,7.78333,448],["Penthéréaz",21,46.68333,6.6,446],["Riederalp",22,46.38333,8.03333,445],["Hagneck",1,47.05611,7.18528,444],["Iffwil",1,47.06389,7.47806,442],["Saubraz",21,46.51667,6.33333,441],["Rümlingen",12,47.42528,7.84972,440],["Zillis-Reischen",17,46.63306,9.43306,440],["Corcelles-près-Concise",21,46.83333,6.7,439],["Gsteigwiler",1,46.65222,7.88894,437],["Titterten",12,47.40192,7.71745,436],["Fräschels",9,47.0,7.2,435],["Cronay",21,46.75,6.7,433],["Brione sopra Minusio",20,46.18333,8.81667,432],["Habsburg",18,47.46361,8.18611,430],["Raperswilen",19,47.63676,9.04676,429],["Treiten",1,47.00669,7.16458,428],["Guttet-Feschel",22,46.31667,7.65,426],["Wassen",3,46.70556,8.59917,425],["Därligen",1,46.65335,7.81287,423],["Movelier",25,47.41667,7.3,422],["Finhaut",22,46.083,6.9767,422],["Fiez",21,46.83333,6.61667,421],["Kriechenwil",1,46.91118,7.21592,420],["Provence",21,46.90124,6.68415,420],["Kallern",18,47.31361,8.29444,419],["La Chaux (Cossonay)",21,46.616,6.4727,418],["Allaman",21,46.46667,6.4,413],["Grens",21,46.39377,6.19131,411],["Chigny",21,46.51973,6.47722,410],["Grengiols",22,46.36667,8.1,409],["Orges",21,46.81667,6.58333,409],["Croy",21,46.69384,6.47567,408],["Isone",20,46.13333,8.98333,407],["Burtigny",21,46.46667,6.25,406],["Merzligen",1,47.08333,7.25,405],["Sisikon",3,46.94972,8.62111,399],["Iseltwald",1,46.7098,7.9636,399],["Grandval",1,47.28444,7.42639,398],["Vico Morcote",20,45.93333,8.91667,398],["Mönthal",18,47.51917,8.14028,391],["Volken",0,47.575,8.62611,391],["Saint-Saphorin",21,46.46667,6.8,391],["Hersberg",12,47.49222,7.78306,386],["Vinzel",21,46.45042,6.27702,385],["Agiez",21,46.71667,6.5,380],["Missy",21,46.87618,6.97383,379],["Muntogna da Schons",17,46.6289,9.4298,378],["Damphreux-Lugnez",25,47.48472,7.09861,376],["Saas-Almagell",22,46.0945,7.95735,376],["Ependes",21,46.74483,6.60268,376],["Epsach",1,47.07041,7.2201,375],["Wileroltigen",1,46.97209,7.23849,375],["Rohrbachgraben",1,47.12194,7.80139,374],["Boulens",21,46.68333,6.71667,371],["Eschert",1,47.27639,7.4,370],["Zeneggen",22,46.26667,7.83333,369],["Pleigne",25,47.40728,7.28981,368],["Loveresse",1,47.24306,7.2375,367],["Olsberg",18,47.52333,7.78472,366],["Bellwald",22,46.43333,8.15,364],["Hermenches",21,46.63333,6.76667,364],["Le Châtelard",9,46.68333,6.98333,362],["Grandfontaine",25,47.38333,6.93333,362],["Gottlieben",19,47.6643,9.13381,359],["Fieschertal",22,46.5,8.13333,359],["Châtel-sur-Montsalvens",9,46.61667,7.13333,354],["Fürstenau",17,46.72083,9.44694,353],["Gündlischwand",1,46.61639,7.89972,352],["Hauenstein-Ifenthal",10,47.37889,7.87222,348],["Niederried bei Interlaken",1,46.71639,7.91639,348],["Aranno",20,46.01667,8.86667,348],["Lauwil",12,47.39014,7.6757,347],["Chevilly",21,46.65,6.48333,346],["Biezwil",10,47.115,7.41806,345],["Eggerberg",22,46.3,7.88333,345],["Juriens",21,46.68333,6.45,345],["Ogens",21,46.71667,6.71667,343],["Buch",13,47.71639,8.78306,340],["Lax",22,46.38333,8.11667,340],["Saas-Balen",22,46.13333,7.91667,340],["Bargen SH",13,47.7934,8.59191,339],["Rothenbrunnen",17,46.76667,9.41667,337],["Eppenberg-Wöschnau",10,47.37667,8.025,336],["Kippel",22,46.38333,7.76667,334],["Graben",1,47.2175,7.72111,334],["Zielebach",1,47.15861,7.57639,332],["Courchavon",25,47.43333,7.05,332],["Medel",17,46.63306,8.83306,330],["Rivaz",21,46.47639,6.77861,330],["Mandach",18,47.54833,8.18583,328],["Fahy",25,47.41667,6.95,328],["Chavannes-le-Chêne",21,46.7801,6.78091,327],["Hermrigen",1,47.08143,7.24078,325],["Sévaz",9,46.83917,6.875,324],["Neggio",20,45.98333,8.88333,322],["Soazza",17,46.34972,9.21639,320],["Personico",20,46.36667,8.91667,320],["Mollens",21,46.58333,6.36667,320],["Oberhünigen",1,46.87944,7.65833,319],["Le Cerneux-Péquignot",23,47.01667,6.66667,313],["Sorvilier",1,47.24028,7.30556,311],["Ferreyres",21,46.66667,6.48333,308],["Trey",21,46.76667,6.91667,305],["Curtilles",21,46.7,6.85,302],["Rueyres",21,46.69384,6.69351,302],["Berolle",21,46.55,6.33333,300],["Brot-Plamboz",23,46.96667,6.73333,300],["Jaberg",1,46.81722,7.57056,299],["Le Bémont",25,47.26667,7.01667,299],["Embd",22,46.21667,7.81667,298],["Moiry",21,46.65,6.45,295],["Blatten",22,46.41667,7.81667,291],["Simplon",22,46.2,8.05,287],["Nusshof",12,47.49167,7.80472,285],["Burg im Leimental",12,47.4575,7.44238,279],["Saulcy",25,47.3,7.15,274],["Arnex-sur-Nyon",21,46.36667,6.18333,273],["L’Abergement",21,46.75,6.48333,267],["Bretonnières",21,46.71667,6.46667,265],["Belprahon",1,47.28583,7.40694,264],["Bussy-sur-Moudon",21,46.68333,6.81667,264],["Hemmiken",12,47.48833,7.89313,263],["Castaneda",17,46.24972,9.13306,262],["Häutligen",1,46.85722,7.60528,262],["Suscévaz",21,46.76667,6.58333,262],["Molondin",21,46.76667,6.75,260],["Bourrignon",25,47.4,7.25,259],["Höchstetten",1,47.14389,7.63167,258],["Flerden",17,46.69972,9.39972,253],["Bioley-Magnoux",21,46.73333,6.71667,252],["Häfelfingen",12,47.41639,7.86667,252],["Gurbrü",1,46.95,7.2,251],["Ferden",22,46.36667,7.75,248],["Saint-Brais",25,47.3,7.11667,248],["Beinwil",10,47.36389,7.5875,248],["Prévonloup",21,46.7,6.88333,247],["Tartegnin",21,46.4668,6.3157,246],["Albinen",22,46.33333,7.63333,245],["Cuarny",21,46.76667,6.68333,244],["Roggenburg",12,47.43417,7.34075,242],["Ferpicloz",9,46.75,7.16667,242],["Lütschental",1,46.63306,7.94972,242],["Dompierre",21,46.71129,6.88008,242],["Geltwil",18,47.2495,8.32353,242],["Bourg-Saint-Pierre",22,45.95,7.2,242],["Pohlern",1,46.71667,7.53306,241],["Grandevent",21,46.83333,6.6,241],["Dizy",21,46.63333,6.5,238],["Oeschenbach",1,47.1025,7.75,237],["Romont BE",1,47.19028,7.34167,237],["Guttannen",1,46.64972,8.28333,236],["Conters im Prättigau",17,46.89972,9.78333,235],["Walliswil bei Niederbipp",1,47.25361,7.68972,234],["Premier",21,46.70409,6.44563,233],["Wachseldorn",1,46.8201,7.73712,232],["Clarmont",21,46.55,6.45,232],["Chavannes-sur-Moudon",21,46.65,6.8,232],["Unterramsern",10,47.11972,7.48333,230],["Fontaines-sur-Grandson",21,46.83333,6.61667,228],["Mellikon",18,47.56917,8.35417,227],["Ursins",21,46.73333,6.66667,227],["Valeyres-sous-Ursins",21,46.75,6.65,225],["Horrenbach-Buchen",1,46.76639,7.74972,225],["Farnern",1,47.26806,7.62111,224],["Orzens",21,46.71667,6.68333,217],["Grangettes",9,46.68333,6.96667,214],["Balm bei Günsberg",10,47.25278,7.55806,213],["Calanca",17,46.3,9.11667,213],["Schmitten GR",17,46.6871,9.6723,213],["La Praz",21,46.66667,6.43333,213],["Madulain",17,46.58306,9.93306,206],["Hellsau",1,47.14372,7.64832,206],["Roches",1,47.3025,7.38333,204],["Oppens",21,46.71667,6.7,201],["Bofflens",21,46.7,6.5,201],["Furna",17,46.93306,9.66639,200],["Willadingen",1,47.145,7.61472,198],["Rovray",21,46.78887,6.76668,195],["Les Clées",21,46.73333,6.46667,195],["Innerthal",4,47.105,8.91861,194],["Mergoscia",20,46.21667,8.85,194],["Eisten",22,46.2,7.9,189],["Corcelles",1,47.28611,7.45417,189],["Dalpe",20,46.46667,8.76667,188],["Les Planchettes",23,47.10821,6.77138,187],["Vaux-sur-Morges",21,46.53333,6.46667,185],["Ergisch",22,46.28333,7.7,184],["Champtauroz",21,46.76667,6.78333,184],["Kilchberg BL",12,47.42556,7.89861,183],["Reisiswil",1,47.16639,7.84583,183],["Trient",22,46.05,7.0,181],["Démoret",21,46.75,6.75,181],["Greng",9,46.91667,7.1,179],["Hospental",3,46.62056,8.57,176],["Wiliberg",18,47.26944,8.02222,175],["Rossa",17,46.37333,9.12627,172],["Chêne-Pâquier",21,46.76667,6.76667,172],["Avers",17,46.47389,9.51361,166],["Busswil bei Melchnau",1,47.18694,7.83333,165],["Sergey",21,46.75115,6.50102,165],["Urmein",17,46.68597,9.40185,162],["Champoz",1,47.25833,7.3,160],["Chavannes-le-Veyron",21,46.6,6.45,160],["Hüniken",10,47.18583,7.6375,160],["Teuffenthal",1,46.76584,7.7126,157],["Realp",3,46.59861,8.50306,157],["Rüti bei Lyssach",1,47.05639,7.57694,155],["Lovatens",21,46.68333,6.86667,152],["Liedertswil",12,47.39222,7.71917,151],["Saules",1,47.24583,7.21944,151],["Tschappina",17,46.68306,9.38333,148],["Pierrafortscha",9,46.78333,7.18333,148],["Sufers",17,46.57028,9.36639,146],["Les Enfers",25,47.2885,7.0471,145],["Syens",21,46.65,6.78333,144],["Vugelles-La Mothe",21,46.81667,6.58333,142],["Oberems",22,46.21525,7.68402,141],["Mutrux",21,46.88333,6.71667,138],["Mauborget",21,46.86678,6.6082,137],["Villars-le-Comte",21,46.71667,6.8,129],["Binn",22,46.36667,8.18333,126],["Soubey",25,47.31014,7.04054,123],["Inden",22,46.33333,7.61667,118],["Bedretto",20,46.5,8.51667,116],["Mont-Tramelan",1,47.21111,7.05417,114],["Santa Maria in Calanca",17,46.26639,9.15,113],["Ederswiler",25,47.41667,7.33333,111],["Mettembert",25,47.4,7.31667,109],["Villars-Epeney",21,46.78333,6.7,109],["Treytorrens",21,46.76667,6.8,108],["Prévondavaux",9,46.72778,6.79333,108],["Novalles",21,46.81667,6.58333,105],["Buseno",17,46.273,9.10715,102],["Rumendingen",1,47.10528,7.64417,99],["Wiggiswil",1,47.02944,7.46889,93],["Saxeten",1,46.63306,7.83306,92],["Riemenstalden",4,46.94722,8.66528,88],["Deisswil bei Münchenbuchsee",1,47.03417,7.45583,87],["Rossenges",21,46.65,6.78333,82],["Zwischbergen",22,46.16667,8.11667,75],["Ferrera",17,46.55,9.43333,74],["Mauraz",21,46.6,6.41667,74],["Villarsel-sur-Marly",9,46.76667,7.16667,71],["Seehof",1,47.30694,7.51667,63],["Meienried",1,47.14,7.34028,56],["Rongellen",17,46.67388,9.44055,55],["Campo (Vallemaggia)",20,46.28333,8.48333,47],["Berken",1,47.22694,7.71056,45],["Bosco/Gurin",20,46.31667,8.5,43],["Linescio",20,46.3,8.58333,42],["Cerentino",20,46.3,8.53333,39],["Bister",22,46.36667,8.06667,39],["Schelten",1,47.33072,7.55071,37],["Kammersrohr",10,47.25333,7.59333,32],["Rebévelier",1,47.29306,7.19307,29]];
+</script>
+<script>
+(() => {
+  const CODES = ['ZH','BE','LU','UR','SZ','OW','NW','GL','ZG','FR','SO','BS','BL','SH','AR','AI','SG','GR','AG','TG','TI','VD','VS','NE','GE','JU'];
+  const CNAMES = ['Zürich','Bern','Luzern','Uri','Schwyz','Obwalden','Nidwalden','Glarus','Zug','Freiburg','Solothurn','Basel-Stadt','Basel-Landschaft','Schaffhausen','Appenzell Ausserrhoden','Appenzell Innerrhoden','St. Gallen','Graubünden','Aargau','Thurgau','Tessin','Waadt','Wallis','Neuenburg','Genf','Jura'];
+  const T = TOWNS_RAW.map(([name, c, lat, lon, pop], i) => ({ i, name, c, lat, lon, pop }));
+  const ROUND = 10;
+  const LEVELS = [
+    { id: 'cities', label: 'Cities', n: 30 },
+    { id: 'towns', label: 'Towns', n: 120 },
+    { id: 'villages', label: 'Villages', n: 400 },
+    { id: 'all', label: 'All', n: Infinity },
+  ];
+  const BASEMAPS = [
+    { id: 'osm', label: 'OSM', url: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
+      o: { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' } },
+    { id: 'topo', label: 'swisstopo', url: 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg',
+      o: { maxZoom: 18, attribution: '© <a href="https://www.swisstopo.admin.ch">swisstopo</a>' } },
+    // unofficial tile endpoint (not covered by Google's ToS), may get blocked any time
+    { id: 'google', label: 'Google', url: 'https://mt{s}.google.com/vt/lyrs=m&hl=de&gl=CH&x={x}&y={y}&z={z}',
+      o: { subdomains: '0123', maxZoom: 18, attribution: '© Google' } },
+    { id: 'blank', label: 'No names', url: 'https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',
+      o: { subdomains: 'abcd', maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>' } },
+  ];
+  const HINT_MULT = [1, 0.7, 0.5, 0.35, 0.25];  // index = neighbours revealed
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const nf = new Intl.NumberFormat('de-CH');
+  const fmt = n => nf.format(n);
+  const km = d => (d < 10 ? d.toFixed(1) : String(Math.round(d))) + ' km';
+  const clock = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  const secs = ms => ms < 60000 ? (ms / 1000).toFixed(1) + ' s' : clock(ms);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const ll = p => [p.lat, p.lon];
+  const rad = Math.PI / 180;
+  function dist(a, b) {
+    const h = Math.sin((b.lat - a.lat) * rad / 2) ** 2
+      + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin((b.lon - a.lon) * rad / 2) ** 2;
+    return 12742 * Math.asin(Math.sqrt(h));
+  }
+  // 1000 within 500 m, ~600 at 10 km, ~350 at 20 km, ~100 at 45 km
+  const points = d => d <= 0.5 ? 1000 : Math.round(1000 * Math.exp(-(d - 0.5) / 20));
+  const tone = p => p >= 700 ? 'good' : p >= 300 ? 'mid' : 'bad';
+  function verdict(r) {
+    if (!r.g) return 'Jetzt weisch es';
+    if (r.d <= 2) return 'Hammer!';
+    if (r.d <= 7) return 'Sehr guet';
+    if (r.d <= 20) return 'Nöd schlecht';
+    if (r.d <= 50) return 'Ungefähr…';
+    return 'Wo bisch du?!';
+  }
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  };
+  const settings = Object.assign({ level: 'towns', canton: '', base: 'osm' }, store.get('gg:settings', {}));
+  if (!LEVELS.some(l => l.id === settings.level)) settings.level = 'towns';
+  if (settings.canton && !CODES.includes(settings.canton)) settings.canton = '';
+  if (!BASEMAPS.some(b => b.id === settings.base)) settings.base = 'osm';
+  const stats = store.get('gg:stats', {});   // "name|CODE" -> [times asked, smoothed points]
+  const best = store.get('gg:best', {});     // "level|canton" -> best round total
+  const skey = t => t.name + '|' + CODES[t.c];
+
+  // ---------- pool & picking ----------
+  function cantonTowns() {
+    const c = CODES.indexOf(settings.canton);
+    return c < 0 ? T : T.filter(t => t.c === c);
+  }
+  function pool() {
+    const lv = LEVELS.find(l => l.id === settings.level);
+    return cantonTowns().slice(0, lv.n);
+  }
+  // towns you keep missing come back more often
+  function weight(t) {
+    const s = stats[skey(t)];
+    return s ? 0.25 + 1.25 * (1 - s[1] / 1000) : 1;
+  }
+  function sample(p, n) {
+    const items = p.map(t => ({ t, w: weight(t) }));
+    const out = [];
+    while (out.length < n && items.length) {
+      let r = Math.random() * items.reduce((a, b) => a + b.w, 0), k = 0;
+      for (; k < items.length - 1; k++) { r -= items[k].w; if (r <= 0) break; }
+      out.push(items[k].t.i);
+      items.splice(k, 1);
+    }
+    return out;
+  }
+
+  // neighbours should be places you plausibly know, so prefer bigger towns nearby
+  const nbCache = new Map();
+  function neighbors(t) {
+    if (nbCache.has(t.i)) return nbCache.get(t.i);
+    const pick = min => T.filter(o => o !== t && o.pop >= min)
+      .map(o => [dist(o, t), o]).sort((a, b) => a[0] - b[0]).slice(0, 4);
+    let r = pick(Math.max(Math.min(t.pop * 2, 10000), 3000));
+    if (!r.length || r[0][0] > 25) r = pick(800);
+    const out = r.map(x => x[1]);
+    nbCache.set(t.i, out);
+    return out;
+  }
+
+  // ---------- map ----------
+  const CH = L.latLngBounds([45.82, 5.95], [47.81, 10.5]);
+  const mapEl = document.getElementById('map');
+  const map = L.map(mapEl, {
+    zoomSnap: 1, zoomDelta: 1, wheelPxPerZoomLevel: 90,  // fractional zoom leaves seams between tiles
+    minZoom: 7, maxBounds: CH.pad(0.3), maxBoundsViscosity: 0.7,
+    doubleClickZoom: false, boxZoom: false,
+  });
+  map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+  map.fitBounds(CH, { padding: [12, 12] });
+  let baseLayer = null;
+  function setBase() {
+    if (baseLayer) map.removeLayer(baseLayer);
+    const b = BASEMAPS.find(x => x.id === settings.base);
+    baseLayer = L.tileLayer(b.url, b.o).addTo(map);
+  }
+  const overlay = L.layerGroup().addTo(map);
+
+  function homeBounds() {
+    if (!settings.canton) return CH;
+    return L.latLngBounds(cantonTowns().map(ll)).pad(0.12);
+  }
+  // labels hang off to the right of markers, so leave room for them there
+  function fly(bounds, maxZoom, padding = 40, labelRoom = 130) {
+    const o = { paddingTopLeft: [padding, padding], paddingBottomRight: [padding + labelRoom, padding], maxZoom };
+    if (reduced) map.fitBounds(bounds, o);
+    else map.flyToBounds(bounds, { ...o, duration: 0.7 });
+  }
+  const flyHome = () => fly(homeBounds(), 13, 12, 0);
+
+  let lastPtr = 'mouse';
+  mapEl.addEventListener('pointerdown', e => { lastPtr = e.pointerType; }, true);
+  map.on('click', e => {
+    if (state.phase !== 'ask') return;
+    const p = { lat: e.latlng.lat, lon: e.latlng.lng };
+    if (lastPtr === 'touch') { state.pending = p; render(); }  // touch: drop a pin first, confirm with the button
+    else guess(p);
+  });
+
+  const tip = cls => ({ permanent: true, direction: 'right', offset: [11, 0], className: 'tt ' + cls, interactive: false });
+  const dot = (p, radius, cls) => L.circleMarker(ll(p), { radius, className: cls, interactive: false });
+  const line = (a, b, cls) => L.polyline([ll(a), ll(b)], { className: 'm-line ' + cls, interactive: false });
+
+  function drawOverlay() {
+    overlay.clearLayers();
+    if (state.phase === 'done') {
+      for (const r of state.results) {
+        const t = T[r.t];
+        if (r.g) { line(r.g, t, tone(r.pts)).addTo(overlay); dot(r.g, 4, 'm-guess').addTo(overlay); }
+        dot(t, 6, 'm-done ' + tone(r.pts)).bindTooltip(`${esc(t.name)}<b>${r.pts}</b>`, tip('t-done')).addTo(overlay);
+      }
+      return;
+    }
+    const t = cur();
+    if (state.phase === 'reveal') {
+      for (const n of neighbors(t)) dot(n, 5, 'm-nb').bindTooltip(esc(n.name), tip('t-nb')).addTo(overlay);
+    }
+    if (state.phase === 'ask') {
+      if (state.pending) dot(state.pending, 9, 'm-pending').addTo(overlay);
+      return;
+    }
+    const r = lastResult();
+    if (r.g) { line(r.g, t, '').addTo(overlay); dot(r.g, 7, 'm-guess').addTo(overlay); }
+    dot(t, 9, 'm-target').bindTooltip(esc(t.name), tip('t-target')).addTo(overlay);
+  }
+
+  // ---------- game state ----------
+  let state;
+  const cur = () => T[state.queue[state.i]];
+  const lastResult = () => state.results[state.results.length - 1];
+  const total = () => state.results.reduce((a, r) => a + r.pts, 0);
+  const totalMs = () => state.results.reduce((a, r) => a + r.ms, 0);
+  const roundKey = () => settings.level + '|' + settings.canton;
+
+  function newRound() {
+    const p = pool();
+    state = { queue: sample(p, Math.min(ROUND, p.length)), i: 0, results: [], hint: 0, phase: 'ask', pending: null, newBest: false, qStart: Date.now() };
+    render();
+    flyHome();
+  }
+
+  function guess(p) {
+    const t = cur(), d = dist(p, t);
+    const pts = Math.round(points(d) * HINT_MULT[state.hint]);
+    state.results.push({ t: t.i, g: p, d, pts, hint: state.hint, ms: Date.now() - state.qStart });
+    finishQuestion(t, pts);
+  }
+  function giveUp() {
+    const t = cur();
+    state.results.push({ t: t.i, g: null, d: null, pts: 0, hint: state.hint, ms: Date.now() - state.qStart });
+    finishQuestion(t, 0);
+  }
+  function finishQuestion(t, pts) {
+    const s = stats[skey(t)];
+    stats[skey(t)] = s ? [s[0] + 1, Math.round(s[1] * 0.5 + pts * 0.5)] : [1, pts];
+    store.set('gg:stats', stats);
+    state.phase = 'reveal';
+    state.pending = null;
+    render();
+    const r = lastResult();
+    const pts2 = [ll(t), ...neighbors(t).map(ll)];
+    if (r.g) pts2.push(ll(r.g));
+    fly(L.latLngBounds(pts2), 11, 50);
+  }
+  function hint() {
+    if (state.phase !== 'ask' || state.hint >= neighbors(cur()).length) return;
+    state.hint++;
+    render();
+  }
+  function next() {
+    if (state.phase !== 'reveal') return;
+    state.i++;
+    state.hint = 0;
+    if (state.i >= state.queue.length) {
+      state.phase = 'done';
+      const tot = total(), k = roundKey();
+      state.prevBest = best[k] || 0;
+      if (tot > state.prevBest) { best[k] = tot; state.newBest = true; store.set('gg:best', best); }
+      render();
+      const pts = state.results.flatMap(r => r.g ? [ll(T[r.t]), ll(r.g)] : [ll(T[r.t])]);
+      fly(L.latLngBounds(pts), 10, 30);
+      return;
+    }
+    state.phase = 'ask';
+    state.qStart = Date.now();
+    render();
+    flyHome();
+  }
+
+  // ---------- panel ----------
+  const play = document.getElementById('play');
+
+  function render() {
+    mapEl.classList.toggle('asking', state.phase === 'ask');
+    play.innerHTML = progressHTML() + (state.phase === 'done' ? doneHTML() : signHTML() + (state.phase === 'ask' ? askHTML() : revealHTML()));
+    drawOverlay();
+  }
+
+  function progressHTML() {
+    const n = state.queue.length;
+    const segs = state.queue.map((_, j) => {
+      const r = state.results[j];
+      return `<i class="${r ? tone(r.pts) : j === state.i && state.phase !== 'done' ? 'cur' : ''}"></i>`;
+    }).join('');
+    const at = Math.min(state.i + 1, n);
+    return `<div class="prog"><div class="bar" style="--n:${n}">${segs}</div>
+      <div class="tally"><span>Town <b>${at}</b> of ${n}</span><span class="clock" id="clock" title="Time">${clockText()}</span><span><b>${fmt(total())}</b> pts</span></div></div>`;
+  }
+
+  // ask: running time for this town; reveal: time it took; done: whole round
+  function clockText() {
+    if (state.phase === 'ask') return clock(Date.now() - state.qStart);
+    if (state.phase === 'reveal') return secs(lastResult().ms);
+    return clock(totalMs());
+  }
+  setInterval(() => {
+    const el = document.getElementById('clock');
+    if (el && state.phase === 'ask') el.textContent = clockText();
+  }, 250);
+
+  function signHTML() {
+    const t = cur();
+    const showCanton = state.phase === 'reveal';
+    return `<div class="sign"><div class="sign-name" lang="de">${esc(t.name)}</div></div>
+      <div class="facts"><span>${fmt(t.pop)} inhabitants</span>
+      <span class="cant ${showCanton ? '' : 'unknown'}" ${showCanton ? `title="${esc(CNAMES[t.c])}"` : ''}>${showCanton ? 'Kanton ' + esc(CNAMES[t.c]) : 'Kanton ?'}</span></div>`;
+  }
+
+  function nbChips(t, withKm, count = Infinity) {
+    return `<ul class="chips">${neighbors(t).slice(0, count).map(n => `<li>${esc(n.name)}${withKm ? `<span>${km(dist(n, t))}</span>` : ''}</li>`).join('')}</ul>`;
+  }
+
+  function askHTML() {
+    const t = cur();
+    const touch = lastPtr === 'touch';
+    const prompt = state.pending
+      ? 'Pin dropped. Confirm it, or tap somewhere else.'
+      : touch ? 'Tap the map where it is.' : 'Click the map where it is.';
+    const sub = touch ? 'Pinch to zoom.' : 'Scroll to zoom, drag to pan.';
+    let h = `<p class="prompt">${prompt}<small>${sub}</small></p>`;
+    const left = neighbors(t).length - state.hint;
+    if (state.hint >= 1) h += `<div class="hint"><div class="eyebrow">Near</div>${nbChips(t, false, state.hint)}</div>`;
+    h += '<div class="actions">';
+    if (state.pending) h += '<button class="btn primary" data-act="confirm">Guess here <kbd>↵</kbd></button>';
+    if (left > 0) h += `<button class="btn" data-act="hint">${state.hint === 0 ? 'No idea' : `Another town (${left} left)`} <kbd>H</kbd></button>`;
+    h += '<button class="btn ghost" data-act="giveup">Just show me</button></div>';
+    h += `<p class="worth">Worth up to <b>${fmt(1000 * HINT_MULT[state.hint])}</b> pts${state.hint ? ` after ${state.hint} hint${state.hint > 1 ? 's' : ''}` : ''}.</p>`;
+    return h;
+  }
+
+  function revealHTML() {
+    const t = cur(), r = lastResult();
+    const last = state.i === state.queue.length - 1;
+    const detail = r.g ? `${km(r.d)} off` : 'Skipped';
+    return `<div class="result ${tone(r.pts)}"><div class="pts">${r.pts ? '+' + fmt(r.pts) : '0'}</div>
+        <div class="verdict" lang="gsw"><b>${verdict(r)}</b><span lang="en">${detail}${r.hint ? ` · ${r.hint} hint${r.hint > 1 ? 's' : ''}` : ''}</span></div></div>
+      <div class="legend">${r.g ? '<span><i class="lg-g"></i>your pin</span>' : ''}<span><i class="lg-t"></i>${esc(t.name)}</span></div>
+      <div class="hint"><div class="eyebrow">Neighbours</div>${nbChips(t, true)}</div>
+      <div class="actions"><button class="btn primary" data-act="next">${last ? 'See round summary' : 'Next town'} <kbd>N</kbd></button></div>`;
+  }
+
+  function doneHTML() {
+    const tot = total(), n = state.queue.length;
+    const bestLine = state.newBest
+      ? `<div class="best new">New best for this setting${state.prevBest ? ` (was ${fmt(state.prevBest)})` : ''}</div>`
+      : `<div class="best">Best for this setting: ${fmt(best[roundKey()] || 0)}</div>`;
+    const rows = state.results.map((r, j) => {
+      const t = T[r.t];
+      return `<li><button data-act="fly" data-j="${j}"><span class="rn">${esc(t.name)}<small>${CODES[t.c]}</small></span>
+        <span class="rk">${r.g ? km(r.d) : 'skipped'}</span><span class="rt">${secs(r.ms)}</span><span class="rp ${tone(r.pts)}">${r.pts}</span></button></li>`;
+    }).join('');
+    return `<div class="final"><div class="eyebrow">Round complete</div>
+        <div class="big">${fmt(tot)}<span> / ${fmt(n * 1000)}</span></div>${bestLine}
+        <div class="best">Time ${clock(totalMs())} · avg ${secs(totalMs() / n)} per town</div></div>
+      <ol class="recap">${rows}</ol>
+      <div class="actions"><button class="btn primary" data-act="again">Play again <kbd>N</kbd></button></div>
+      <p class="worth">Towns you miss come up more often in later rounds.</p>`;
+  }
+
+  play.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const act = b.dataset.act;
+    if (act === 'confirm' && state.pending) guess(state.pending);
+    else if (act === 'hint') hint();
+    else if (act === 'giveup') giveUp();
+    else if (act === 'next') next();
+    else if (act === 'again') newRound();
+    else if (act === 'fly') map.flyTo(ll(T[state.results[+b.dataset.j].t]), 11, { duration: reduced ? 0 : 0.7 });
+  });
+
+  document.addEventListener('keydown', e => {
+    const tgt = e.target instanceof Element ? e.target : null;
+    if (tgt?.closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key;
+    if (k === 'n' || k === 'N') {
+      if (state.phase === 'reveal') next();
+      else if (state.phase === 'done') newRound();
+    } else if ((k === 'Enter' || k === ' ') && state.pending && !tgt?.closest('button')) {
+      e.preventDefault();
+      guess(state.pending);
+    } else if (k === 'h' || k === 'H') hint();
+  });
+
+  // ---------- settings ----------
+  const levelEl = document.getElementById('level');
+  const cantonEl = document.getElementById('canton');
+  const baseEl = document.getElementById('basemap');
+  const saveSettings = () => store.set('gg:settings', settings);
+
+  function renderSettings() {
+    const count = cantonTowns().length;
+    levelEl.innerHTML = LEVELS.map(l => `<button role="radio" aria-checked="${l.id === settings.level}" data-id="${l.id}">${l.label}<small>${fmt(Math.min(l.n, count))}</small></button>`).join('');
+    baseEl.innerHTML = BASEMAPS.map(b => `<button role="radio" aria-checked="${b.id === settings.base}" data-id="${b.id}">${b.label}</button>`).join('');
+    document.getElementById('sub').textContent = `${fmt(T.length)} Swiss municipalities, German names`;
+  }
+  cantonEl.innerHTML = '<option value="">All of Switzerland</option>'
+    + CODES.map((c, j) => [c, CNAMES[j]]).sort((a, b) => a[1].localeCompare(b[1], 'de'))
+      .map(([c, n]) => `<option value="${c}">${esc(n)} (${c})</option>`).join('');
+  cantonEl.value = settings.canton;
+
+  levelEl.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || b.dataset.id === settings.level) return;
+    settings.level = b.dataset.id; saveSettings(); renderSettings(); newRound();
+  });
+  baseEl.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || b.dataset.id === settings.base) return;
+    settings.base = b.dataset.id; saveSettings(); renderSettings(); setBase();
+  });
+  cantonEl.addEventListener('change', () => {
+    settings.canton = cantonEl.value; saveSettings(); renderSettings(); newRound();
+  });
+
+  setBase();
+  renderSettings();
+  newRound();
+})();
+</script>
+</body>
+</html>
