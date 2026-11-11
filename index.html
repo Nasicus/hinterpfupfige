@@ -345,17 +345,41 @@ const TOWNS_RAW = [["Zürich",0,47.37444,8.54111,452421],["Genf",24,46.2,6.15,21
     return out;
   }
 
-  // neighbours should be places you plausibly know, so prefer bigger towns nearby
+  // Hints go coarse → fine: first a town you know (region), then smaller ones spread around the target to pin it.
+  // Pop floors per hint, tried in order; nothing within NB_RADIUS falls back to anything (remote valleys).
+  const NB_FLOORS = [[5000, 3000, 1000], [3000, 1000, 0], [1000, 0], [1000, 0]];
+  const NB_RADIUS = 30;    // km
+  const NB_KM_COST = 4;    // degrees of angular spread traded per km further away
+  const bearing = (a, b) => Math.atan2((b.lon - a.lon) * Math.cos(a.lat * rad), b.lat - a.lat) / rad;
+  const angDiff = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
   const nbCache = new Map();
   function neighbors(t) {
     if (nbCache.has(t.i)) return nbCache.get(t.i);
-    const pick = min => T.filter(o => o !== t && o.pop >= min)
-      .map(o => [dist(o, t), o]).sort((a, b) => a[0] - b[0]).slice(0, 4);
-    let r = pick(Math.max(Math.min(t.pop * 2, 10000), 3000));
-    if (!r.length || r[0][0] > 25) r = pick(800);
-    const out = r.map(x => x[1]);
-    nbCache.set(t.i, out);
-    return out;
+    const near = T.filter(o => o !== t).map(o => ({ o, d: dist(o, t), b: bearing(t, o) }));
+    const out = [];
+    for (const floors of NB_FLOORS) {
+      const free = near.filter(x => !out.includes(x));
+      let cand = [];
+      for (const f of floors) {
+        cand = free.filter(x => x.o.pop >= f && x.d <= NB_RADIUS);
+        if (cand.length) break;
+      }
+      if (!cand.length) cand = free;
+      let pick;
+      if (!out.length) {
+        // among the roughly-nearest, big beats close, so Riehen gets Basel, not Birsfelden
+        const dMin = Math.min(...cand.map(x => x.d));
+        const fame = x => x.o.pop / (x.d + 1);
+        pick = cand.filter(x => x.d <= dMin * 1.5 + 2).reduce((a, x) => fame(x) > fame(a) ? x : a);
+      } else {
+        const score = x => Math.min(...out.map(y => angDiff(x.b, y.b))) - NB_KM_COST * x.d;
+        pick = cand.reduce((a, x) => score(x) > score(a) ? x : a);
+      }
+      out.push(pick);
+    }
+    const res = out.map(x => x.o);
+    nbCache.set(t.i, res);
+    return res;
   }
 
   // ---------- map ----------
@@ -542,7 +566,7 @@ const TOWNS_RAW = [["Zürich",0,47.37444,8.54111,452421],["Genf",24,46.2,6.15,21
     if (state.hint >= 1) h += `<div class="hint"><div class="eyebrow">Near</div>${nbChips(t, false, state.hint)}</div>`;
     h += '<div class="actions">';
     if (state.pending) h += '<button class="btn primary" data-act="confirm">Guess here <kbd>↵</kbd></button>';
-    if (left > 0) h += `<button class="btn" data-act="hint">${state.hint === 0 ? 'No idea' : `Another town (${left} left)`} <kbd>H</kbd></button>`;
+    if (left > 0) h += `<button class="btn" data-act="hint">${state.hint === 0 ? 'Give hint' : `Another hint (${left} left)`} <kbd>N</kbd></button>`;
     h += '<button class="btn ghost" data-act="giveup">Just show me</button></div>';
     h += `<p class="worth">Worth up to <b>${fmt(1000 * HINT_MULT[state.hint])}</b> pts${state.hint ? ` after ${state.hint} hint${state.hint > 1 ? 's' : ''}` : ''}.</p>`;
     return h;
@@ -594,8 +618,11 @@ const TOWNS_RAW = [["Zürich",0,47.37444,8.54111,452421],["Genf",24,46.2,6.15,21
     if (tgt?.closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key;
     if (k === 'n' || k === 'N') {
+      if (e.repeat) return;
       if (state.phase === 'reveal') next();
       else if (state.phase === 'done') newRound();
+      // guard: a double-tapped N must not burn a hint on the fresh question
+      else if (Date.now() - state.qStart > 400) hint();
     } else if ((k === 'Enter' || k === ' ') && state.pending && !tgt?.closest('button')) {
       e.preventDefault();
       guess(state.pending);
