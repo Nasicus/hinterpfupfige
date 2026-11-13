@@ -345,11 +345,11 @@ const TOWNS_RAW = [["Zürich",0,47.37444,8.54111,452421],["Genf",24,46.2,6.15,21
     return out;
   }
 
-  // Hints go coarse → fine: first a town you know (region), then smaller ones spread around the target to pin it.
+  // Hints: close towns spread around the target. Proximity wins over size, a far city is a useless hint.
   // Pop floors per hint, tried in order; nothing within NB_RADIUS falls back to anything (remote valleys).
-  const NB_FLOORS = [[5000, 3000, 1000], [3000, 1000, 0], [1000, 0], [1000, 0]];
-  const NB_RADIUS = 30;    // km
-  const NB_KM_COST = 4;    // degrees of angular spread traded per km further away
+  const NB_FLOORS = [[2000, 1000, 0], [1000, 0], [1000, 0], [1000, 0]];
+  const NB_RADIUS = 20;    // km
+  const NB_KM_COST = 6;    // degrees of angular spread traded per km further away
   const bearing = (a, b) => Math.atan2((b.lon - a.lon) * Math.cos(a.lat * rad), b.lat - a.lat) / rad;
   const angDiff = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
   const nbCache = new Map();
@@ -367,10 +367,10 @@ const TOWNS_RAW = [["Zürich",0,47.37444,8.54111,452421],["Genf",24,46.2,6.15,21
       if (!cand.length) cand = free;
       let pick;
       if (!out.length) {
-        // among the roughly-nearest, big beats close, so Riehen gets Basel, not Birsfelden
+        // nearest, but a much bigger town ≤2 km further wins (Riehen gets Basel, not Birsfelden)
         const dMin = Math.min(...cand.map(x => x.d));
         const fame = x => x.o.pop / (x.d + 1);
-        pick = cand.filter(x => x.d <= dMin * 1.5 + 2).reduce((a, x) => fame(x) > fame(a) ? x : a);
+        pick = cand.filter(x => x.d <= dMin + 2).reduce((a, x) => fame(x) > fame(a) ? x : a);
       } else {
         const score = x => Math.min(...out.map(y => angDiff(x.b, y.b))) - NB_KM_COST * x.d;
         pick = cand.reduce((a, x) => score(x) > score(a) ? x : a);
