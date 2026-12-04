@@ -2,10 +2,15 @@
 """Rebuilds the town list embedded in index.html (in place).
 
 Which municipalities exist: swiss-maps topojson (BFS numbers, one file per year).
-Names (German label), coordinates, population, canton: Wikidata.
+Names (German label), population, canton: Wikidata.
+Coordinates: swisstopo settlement ("Ort") of the same name inside the municipality, else Wikidata
+(merged ones like Val-de-Ruz). Wikidata points are often arcminute-rounded (~1 km off) or just
+somewhere in the municipality (Cevio, 8 km).
 
 Usage: python3 tools/build-data.py [year]   (default 2026)
 """
+import csv
+import io
 import json
 import math
 import re
@@ -14,12 +19,18 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 YEAR = sys.argv[1] if len(sys.argv) > 1 else "2026"
 SWISS_MAPS = f"https://cdn.jsdelivr.net/npm/swiss-maps@4.7.0/{YEAR}/ch-combined.json"
-WIKIDATA = "https://query.wikidata.org/sparql"
+# QLever's Wikidata mirror: query.wikidata.org takes the same query but rate-limits down to 1 req/min
+WIKIDATA = "https://qlever.dev/api/wikidata"
+GEOADMIN_SEARCH = "https://api3.geo.admin.ch/rest/services/api/SearchServer"
+SWISSNAMES = ("https://data.geo.admin.ch/ch.swisstopo.swissnames3d/swissnames3d_2025/"
+              "swissnames3d_2025_2056.csv.zip")
 UA = "gemeinde-guesser-data-build/1.0"
 INDEX = Path(__file__).resolve().parent.parent / "index.html"
 
@@ -27,11 +38,24 @@ INDEX = Path(__file__).resolve().parent.parent / "index.html"
 CODES = ["ZH", "BE", "LU", "UR", "SZ", "OW", "NW", "GL", "ZG", "FR", "SO", "BS", "BL",
          "SH", "AR", "AI", "SG", "GR", "AG", "TG", "TI", "VD", "VS", "NE", "GE", "JU"]
 
+# swissNAMES3D EINWOHNERKATEGORIE, smallest first
+SIZES = ["< 20", "20 bis 49", "50 bis 99", "100 bis 999", "1'000 bis 1'999", "2'000 bis 9'999",
+         "10'000 bis 49'999", "50'000 bis 100'000", "> 100'000"]
+
 # German names Wikidata doesn't use as label, keyed by BFS number
 NAME_FIX = {2196: "Freiburg"}  # label is "Freiburg im Üechtland"
+# (lon, lat) by BFS number where both sources miss: Lausanne's Wikidata point is rounded, the swisstopo
+# polygon centre sits in Prélaz; this is Place de la Palud
+COORD_FIX = {5586: (6.6323, 46.5222)}
 
 # "mul" label is the fallback for the few items without a German one
 SPARQL = """
+PREFIX wd: <http://www.wikidata.org/entity/>
+PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+PREFIX p: <http://www.wikidata.org/prop/>
+PREFIX ps: <http://www.wikidata.org/prop/statement/>
+PREFIX pq: <http://www.wikidata.org/prop/qualifier/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 SELECT ?bfs ?labelDe ?labelMul ?coord ?pop ?popdate ?cantonCode WHERE {
   ?item wdt:P771 ?bfs ; wdt:P31 wd:Q70208 .
   OPTIONAL { ?item rdfs:label ?labelDe FILTER(LANG(?labelDe) = "de") }
@@ -90,6 +114,63 @@ def polygons(geom, arcs):
     return []
 
 
+def name_keys(name):
+    """Spellings that should match: 'Reinach (BL)' = 'Reinach BL' ~ 'Reinach', 'b.' = 'bei',
+    'Saint-Imier' = 'St-Imier', 'd’Oex' = 'd'Oex'."""
+    n = re.sub(r"\bb\.\s*", "bei ", name.casefold().replace("’", "'").replace("œ", "oe"))
+    n = re.sub(r"\bsainte?-", lambda m: "ste-" if m[0] == "sainte-" else "st-", n)
+    n = " ".join(n.replace("(", " ").replace(")", " ").split())
+    keys = {n}
+    m = re.fullmatch(r"(.+) ([a-z]{2})", n)
+    if m and m[2].upper() in CODES:
+        keys.add(m[1])
+    return keys
+
+
+def heads(key):
+    """'lenk im simmental' -> {'lenk', 'lenk im'}; 'brig-glis' -> {'brig'}."""
+    return {h for m in re.finditer(r"[ \-/–]", key) if len(h := key[:m.start()].strip()) >= 3}
+
+
+def load_places():
+    """swissNAMES3D settlements, as (by name key, by head of a longer name) -> [(e_km, n_km, size, name)].
+    German exonyms (Genf, Sitten) included. E/N can be 2 km off the village (Tuggen), so it serves
+    to find the name: search_ort has the real point."""
+    req = urllib.request.Request(SWISSNAMES, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=300) as r:
+        z = zipfile.ZipFile(io.BytesIO(r.read()))
+    exact, longer = {}, {}
+    with z.open("swissNAMES3D_PLY.csv") as f:
+        for row in csv.DictReader(io.TextIOWrapper(f, "utf-8-sig"), delimiter=";"):
+            if row["OBJEKTART"] != "Ort":
+                continue
+            size = SIZES.index(row["EINWOHNERKATEGORIE"]) if row["EINWOHNERKATEGORIE"] in SIZES else 0
+            p = (float(row["E"]) / 1000, float(row["N"]) / 1000, size, row["NAME"])
+            for k in name_keys(row["NAME"]):
+                exact.setdefault(k, []).append(p)
+                for h in heads(k):
+                    longer.setdefault(h, []).append(p)
+    return exact, longer
+
+
+def search_ort(name):
+    """geo.admin.ch label points of settlements called name or a name pair starting with it
+    ('Murten Morat'), as [(LV95 km, exact)]. Cities (Zürich, Thun) have none."""
+    q = urllib.parse.urlencode({"searchText": name, "type": "locations", "origins": "gazetteer",
+                                "sr": "4326", "limit": 50})
+    res = fetch_json(f"{GEOADMIN_SEARCH}?{q}")["results"]
+    found = []
+    for a in (r["attrs"] for r in res):
+        m = re.match(r"<i>Ort</i> <b>(.+?)</b> ", a["label"])
+        if m and (m[1] == name or m[1].startswith(name + " ")):
+            found.append((lv95_km(a["lon"], a["lat"]), m[1] == name))
+    return found
+
+
+def coarse(c):
+    return all(abs(v * 60 - round(v * 60)) < 1e-3 for v in c)
+
+
 def lv95_km(lon, lat):
     """WGS84 -> Swiss LV95 in km (swisstopo approximation, ~1 m accurate)."""
     p = (lat * 3600 - 169028.66) / 10000
@@ -98,6 +179,15 @@ def lv95_km(lon, lat):
     n = (1200147.07 + 308807.95 * p + 3745.25 * l * l + 76.63 * p * p
          - 194.56 * l * l * p + 119.79 * p ** 3)
     return e / 1000, n / 1000
+
+
+def wgs84(e, n):
+    """Swiss LV95 in km -> (lon, lat), inverse of lv95_km."""
+    y, x = (e - 2600) / 1000, (n - 1200) / 1000
+    lon = 2.6779094 + 4.728982 * y + 0.791484 * y * x + 0.1306 * y * x * x - 0.0436 * y ** 3
+    lat = (16.9023892 + 3.238272 * x - 0.270978 * y * y - 0.002528 * x * x
+           - 0.0447 * y * y * x - 0.0140 * x ** 3)
+    return lon * 100 / 36, lat * 100 / 36
 
 
 def inside(pt, rings):
@@ -138,6 +228,11 @@ def main():
     geoms = {int(g["id"]): g for g in topo["objects"]["municipalities"]["geometries"]
              if g.get("id") is not None}
 
+    country = [r for g in topo["objects"]["country"]["geometries"] for poly in polygons(g, arcs)
+               for r in poly]
+    country = [[lv95_km(*p) for p in r] for r in country]
+    exact, longer = load_places()
+
     rows = fetch_json(f"{WIKIDATA}?{urllib.parse.urlencode({'query': SPARQL})}",
                       "application/sparql-results+json")["results"]["bindings"]
     wd = {}
@@ -145,10 +240,11 @@ def main():
         bfs = int(r["bfs"]["value"])
         if bfs not in geoms:
             continue  # merged away before YEAR
-        e = wd.setdefault(bfs, {"name": None, "coords": [], "pops": {}, "canton": None})
+        e = wd.setdefault(bfs, {"name": None, "labels": set(), "coords": [], "pops": {}, "canton": None})
         e["name"] = (r.get("labelDe") or r.get("labelMul") or {}).get("value") or e["name"]
+        e["labels"] |= {r[k]["value"] for k in ("labelDe", "labelMul") if k in r}
         if "coord" in r:
-            m = re.match(r"Point\(([-\d.]+) ([-\d.]+)\)", r["coord"]["value"])
+            m = re.match(r"Point\(([-\d.]+) ([-\d.]+)\)", r["coord"]["value"], re.I)
             c = (float(m[1]), float(m[2]))
             if c not in e["coords"]:
                 e["coords"].append(c)
@@ -164,25 +260,69 @@ def main():
     if missing:
         print(f"not on Wikidata as municipality, skipped: BFS {missing}", file=sys.stderr)
 
-    towns = []
+    picked, moved, unmatched = [], [], []
     for bfs, e in wd.items():
         if not (e["name"] and e["coords"] and e["pops"] and e["canton"] in CODES):
             print(f"incomplete on Wikidata, skipped: BFS {bfs} {e}", file=sys.stderr)
             continue
         polys = polygons(geoms[bfs], arcs)
         rings_km = [[lv95_km(*p) for p in r] for poly in polys for r in poly]
+        name = NAME_FIX.get(bfs, e["name"])
         # Wikidata point must lie in the municipality; lakeside towns often sit just outside
         good = ([c for c in e["coords"] if inside(lv95_km(*c), rings_km)]
-                or [c for c in e["coords"] if edge_dist(lv95_km(*c), rings_km) < 1.5])
-        if good:
+                or [c for c in e["coords"] if edge_dist(lv95_km(*c), rings_km) < 1.5
+                    and inside(lv95_km(*c), country)])
+        # border tolerance only because the topojson is simplified
+        near = lambda p: inside(p[:2], rings_km) or edge_dist(p[:2], rings_km) < 0.3
+        keys = {k for n in e["labels"] | {name} for k in name_keys(n)}
+        # same name, else qualified ('Egg b. Zürich', 'Davos Platz'), else first part ('Brig-Glis')
+        for cands in ([p for k in keys for p in exact.get(k, [])],
+                      [p for k in keys for p in longer.get(k, [])],
+                      [p for k in keys for h in heads(k) for p in exact.get(h, [])]):
+            if hits := {p for p in cands if near(p)}:
+                break
+        ort = None
+        if hits:
+            ref = lv95_km(*good[0]) if good else None
+            ort = max(hits, key=lambda p: (p[2], -math.dist(p[:2], ref) if ref else 0))
+        elif good:
+            unmatched.append(name)
+        else:
+            print(f"{e['name']}: Wikidata coordinate outside municipality, using centroid",
+                  file=sys.stderr)
+        picked.append((bfs, e, name, good, ort, polys))
+
+    with ThreadPoolExecutor(4) as ex:
+        ort_names = sorted({o[3] for *_, o, _ in picked if o})
+        labels = dict(zip(ort_names, ex.map(search_ort, ort_names)))
+
+    towns = []
+    for bfs, e, name, good, ort, polys in picked:
+        if bfs in COORD_FIX:
+            lon, lat = COORD_FIX[bfs]
+        elif ort:
+            pts = [(not exact, math.dist(p, ort[:2]), p) for p, exact in labels[ort[3]]
+                   if math.dist(p, ort[:2]) < 3]
+            if pts:
+                lon, lat = wgs84(*min(pts)[2])
+            elif good and not coarse(good[0]):
+                lon, lat = good[0]
+            else:
+                lon, lat = wgs84(*ort[:2])
+        elif good:
             lon, lat = good[0]
         else:
             lon, lat = centroid(max((p[0] for p in polys), key=lambda r: abs(area(r))))
-            print(f"{e['name']}: Wikidata coordinate outside municipality, using centroid",
-                  file=sys.stderr)
+        if good and (d := math.dist(lv95_km(lon, lat), lv95_km(*good[0]))) > 2:
+            moved.append((d, name))
         pop = int(e["pops"][max(e["pops"])])  # latest dated value
-        towns.append([NAME_FIX.get(bfs, e["name"]), CODES.index(e["canton"]),
+        towns.append([name, CODES.index(e["canton"]),
                       round(lat, 5), round(lon, 5), pop])
+
+    print(f"no swisstopo settlement, Wikidata coordinate kept ({len(unmatched)}): "
+          + ", ".join(sorted(unmatched)), file=sys.stderr)
+    print(f"moved >2 km from Wikidata ({len(moved)}): "
+          + ", ".join(f"{n} {d:.1f}" for d, n in sorted(moved, reverse=True)), file=sys.stderr)
 
     # Wikidata labels often keep the official "Goldach SG" suffix even when the name is unique
     names = Counter(t[0] for t in towns)
