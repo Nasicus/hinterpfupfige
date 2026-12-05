@@ -1,5 +1,6 @@
 import L from 'leaflet';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { attachBasemap, escapeHtml } from '../basemap';
 import { BASEMAPS, CNAMES, CODES, T } from '../data';
 import { formatClock, formatNumber, HINT_MULT, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getDistance, type Guess, type Pt, type Snap } from '../geo';
 import { LangSelect, useT } from '../i18n';
@@ -11,7 +12,6 @@ export type Opponent = { name: string; guesses: Guess[] };
 const CH = L.latLngBounds([45.82, 5.95], [47.81, 10.5]);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const BASE_KEY = 'hp:basemap'; // only an explicit pick; 'hp:base' was written on every visit
-const escapeHtml = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
 
 // One round: a fixed list of towns. `saved` resumes a half-played round at the first unplayed town.
@@ -67,11 +67,7 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
     return () => { map.remove(); mapRef.current = null; };
   }, []);
 
-  useEffect(() => {
-    const b = BASEMAPS.find(x => x.id === base)!;
-    const layer = L.tileLayer(b.url, b.o).addTo(mapRef.current!);
-    return () => { layer.remove(); };
-  }, [base]);
+  useEffect(() => attachBasemap(mapRef.current!, base), [base]);
 
   // Leaflet and document listeners are bound once; the refs point them at this render's handlers
   const clickRef = useRef<(p: Pt) => void>(() => {});

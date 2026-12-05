@@ -20,7 +20,7 @@ Open:
 A duel setting that locks both players to a map without any names. A personal "no names" map style was dropped: it only handicapped whoever picked it.
 
 Open:
-- Which map? Carto's no-labels tiles now need an API key; swisstopo relief only (terrain and lakes) needs none.
+- Which map? Google with all labels hidden via the session `styles` (small change in `basemap.ts`), or swisstopo relief only (terrain and lakes).
 
 ## Region pick per round
 The player starting a round picks its region from 3 random cantons or regions, so you can play your home turf.

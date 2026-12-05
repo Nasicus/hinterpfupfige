@@ -1,3 +1,4 @@
+import type L from 'leaflet';
 import raw from './data/towns.json';
 
 export type Town = { i: number; name: string; c: number; lat: number; lon: number; pop: number };
@@ -30,7 +31,9 @@ export function getPool(level: LevelId, canton: string): Town[] {
 // German names in every language, like the town names
 export const CANTON_OPTIONS = CODES.map((code, j) => ({ code, name: CNAMES[j] })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
-export const BASEMAPS = [
+// google: no url, its tiles need a session (basemap.ts)
+export const BASEMAPS: { id: string; label: string; url?: string; o?: L.TileLayerOptions }[] = [
+  { id: 'google', label: 'Google' },
   { id: 'osm', label: 'OSM', url: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
     o: { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' } },
   { id: 'topo', label: 'swisstopo', url: 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg',
