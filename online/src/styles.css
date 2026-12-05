@@ -351,3 +351,4 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 }
 @media (prefers-reduced-motion: reduce) { .dotmap .pin .ring { animation: none; } }
 .landing-sign .facts span, .landing-sign .eyebrow { background: var(--bg); padding: 2px 7px; border-radius: 3px; }
+.account { display: grid; gap: 10px; justify-items: start; }

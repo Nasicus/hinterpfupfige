@@ -156,8 +156,11 @@ export function useDuel(id: string) {
 
 export function useMyDuels(uid: string | null) {
   const [duels, setDuels] = useState<Duel[] | null>(null);
-  useEffect(() => !uid ? undefined : onSnapshot(query(collection(db, 'duels'), where('players', 'array-contains', uid)),
+  useEffect(() => {
+    setDuels(null); // another account's list must not linger after a sign-in or sign-out
+    return !uid ? undefined : onSnapshot(query(collection(db, 'duels'), where('players', 'array-contains', uid)),
     s => setDuels(s.docs.map(fromSnap).sort((a, b) => (b.updatedAt?.toMillis() ?? Date.now()) - (a.updatedAt?.toMillis() ?? Date.now()))),
-    () => setDuels([])), [uid]);
+    () => setDuels([]));
+  }, [uid]);
   return duels;
 }

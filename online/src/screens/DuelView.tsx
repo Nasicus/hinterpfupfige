@@ -1,18 +1,19 @@
 import { deleteDoc, doc } from 'firebase/firestore';
 import { useState } from 'react';
+import { AccountBox } from '../components/AccountBox';
 import { Landing } from '../components/Landing';
 import { NameGate, Page } from '../components/Page';
 import { ShareButton } from '../components/ShareButton';
 import { CODES } from '../data';
 import {
-  createDuel, describe, startRound, getGuesses, joinDuel, getNextAction, getOpponent, isRoundDone, getScoreboard, sumPts, getTotals, useDuel, getWinner, type Duel,
+  createDuel, describe, startRound, useMyDuels, getGuesses, joinDuel, getNextAction, getOpponent, isRoundDone, getScoreboard, sumPts, getTotals, useDuel, getWinner, type Duel,
 } from '../duel';
 import { db, getName } from '../firebase';
 import { formatSecs, formatNumber, formatKm, getTone } from '../geo';
 import { useT, type Dict } from '../i18n';
 import { go, Link, useTitle } from '../router';
 
-export function DuelView({ id, uid }: { id: string; uid: string }) {
+export function DuelView({ id, uid, email }: { id: string; uid: string; email: string | null }) {
   const t = useT();
   const { duel: d, error, loading } = useDuel(id);
   useTitle(!d ? 'Hinterpfupfige'
@@ -23,7 +24,7 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
 
   if (loading) return <Page><p className="notice">{t.loadingDuel}</p></Page>;
   if (!d) return <Page><p className="notice bad">{error ?? t.duelNotFound}</p><Link to="/" className="btn">{t.home}</Link></Page>;
-  if (!d.players.includes(uid)) return <JoinView d={d} uid={uid} />;
+  if (!d.players.includes(uid)) return <JoinView d={d} uid={uid} email={email} />;
 
   const o = getOpponent(d, uid);
   const oName = o ? d.names[o] : null;
@@ -142,8 +143,9 @@ function Cell({ g }: { g?: { pts: number; d: number | null } }) {
   return <td className="rv"><b className={getTone(g.pts)}>{g.pts}</b><small>{g.d != null ? formatKm(g.d) : t.skipped}</small></td>;
 }
 
-function JoinView({ d, uid }: { d: Duel; uid: string }) {
+function JoinView({ d, uid, email }: { d: Duel; uid: string; email: string | null }) {
   const t = useT();
+  const myDuels = useMyDuels(uid);
   const [error, setError] = useState(false);
   const creator = d.names[d.players[0]];
   if (d.players.length > 1) {
@@ -156,6 +158,8 @@ function JoinView({ d, uid }: { d: Duel; uid: string }) {
         <div className="actions"><button className="btn primary" onClick={handleAccept}>{t.acceptDuel}</button></div>
       </NameGate>
       {error && <p className="notice bad">{t.joinFailed}</p>}
+      {/* signed in elsewhere: sign in before accepting, or the duel stays with this device's guest */}
+      {myDuels && <AccountBox email={email} guestDuels={myDuels.length} />}
     </Landing>
   );
 

@@ -5,7 +5,8 @@ Ideas not built yet: [BACKLOG.md](BACKLOG.md).
 
 ## Decisions
 - **Stack:** Vite + React + TS. Use Leaflet directly, not react-leaflet.
-- **Backend:** Firebase Spark (free): Firestore, anonymous auth with a nickname, Hosting.
+- **Backend:** Firebase Spark (free): Firestore, Hosting, anonymous auth with a nickname, optional Google sign-in.
+  Google is linked to the guest account (same uid), so a guest's duels stay.
   Not Supabase, because free projects pause after ~1 week of low DB activity.
 - **No Cloud Functions on Spark**, so scoring runs client-side, unverified. The rules only keep players out of each other's results.
   There's no push either: you invite people and nudge them by sharing a link.

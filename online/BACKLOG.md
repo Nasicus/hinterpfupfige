@@ -28,8 +28,12 @@ The player starting a round picks its region from 3 random cantons or regions, s
 ## Time limit per town
 Optional duel setting.
 
-## Account linking
-Link the anonymous account to Google, so duels survive a new phone or cleared browser data.
+## E-mail login
+For people without a Google account (mainly iPhone users). Guests can be linked the same way as with Google. Passwordless e-mail links would be nicer, but Firebase Spark sends only 5 of those a day.
+
+## Privacy page
+Before sharing beyond friends: Google sign-in stores e-mail addresses, and the Google map (when picked) sends players' IPs to Google. Swiss data protection wants an operator and contact.
 
 ## Own domain
 `hinterpfupfige.ch` was free on 2026-12-04 (so were `hinterpfupfigen.ch` and both `.com`s).
+When moving: add it to Firebase Auth's authorized domains, and change `SITE` in `scripts/prerender.mjs`.

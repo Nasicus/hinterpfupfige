@@ -1,15 +1,14 @@
+import { AccountBox } from '../components/AccountBox';
 import { Landing } from '../components/Landing';
 import { getOpponent, getScoreboard, useMyDuels, getWinner, type Duel } from '../duel';
-import { getName } from '../firebase';
 import { formatNumber } from '../geo';
 import { useT, type Dict } from '../i18n';
 import { Link, useTitle } from '../router';
 
-export function Home({ uid }: { uid: string | null }) {
+export function Home({ uid, email }: { uid: string | null; email: string | null }) {
   const t = useT();
   useTitle(t.seoTitle);
   const duels = useMyDuels(uid);
-  const name = getName();
   const yourTurn = duels?.filter(d => d.turn === uid) ?? [];
   const waiting = duels?.filter(d => d.status !== 'done' && d.turn !== uid) ?? [];
   const done = duels?.filter(d => d.status === 'done') ?? [];
@@ -30,7 +29,7 @@ export function Home({ uid }: { uid: string | null }) {
         <DuelList title={t.listWaiting} duels={waiting} uid={uid} />
         <DuelList title={t.listFinished} duels={done} uid={uid} />
       </>}
-      {name && <p className="worth">{t.playingAs(name)}</p>}
+      {uid && duels && <AccountBox email={email} guestDuels={duels.length} />}
     </Landing>
   );
 }
