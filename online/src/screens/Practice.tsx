@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Game } from '../components/Game';
 import { TimeLimitPicker } from '../components/TimeLimitPicker';
 import { TownsPicker } from '../components/TownsPicker';
-import { getPool, type LevelId } from '../data';
+import { getPool, isLevel, type LevelId } from '../data';
 import { sample, toSnap } from '../geo';
 import { useT } from '../i18n';
 import { Link, useTitle } from '../router';
@@ -14,7 +14,10 @@ type PracticeSettings = { level: LevelId; canton: string; timeLimit: number };
 export function Practice() {
   const t = useT();
   useTitle(`${t.practice} · Hinterpfupfige`);
-  const [s, setS] = useState<PracticeSettings>(() => ({ level: 'towns', canton: '', timeLimit: 60, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }));
+  const [s, setS] = useState<PracticeSettings>(() => {
+    const saved = { level: 'towns', canton: '', timeLimit: 60, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    return isLevel(saved.level) ? saved : { ...saved, level: 'towns' };
+  });
   const [game, setGame] = useState(() => ({ n: 0, towns: pickTowns(s.level, s.canton) }));
 
   return (

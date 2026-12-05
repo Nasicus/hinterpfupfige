@@ -11,21 +11,22 @@ export const T: Town[] = (raw.towns as [string, number, number, number, number][
 export const CODES: string[] = raw.codes;
 export const CNAMES: string[] = raw.cnames;
 
-export type LevelId = 'cities' | 'towns' | 'villages' | 'all' | 'classics';
-export type Level = { id: LevelId; n?: number; only?: Set<string> };
+export type LevelId = 'cities' | 'towns' | 'villages' | 'all';
+export type Level = { id: LevelId; n: number };
 export const LEVELS: Level[] = [
   { id: 'cities', n: 30 },
   { id: 'towns', n: 120 },
   { id: 'villages', n: 400 },
   { id: 'all', n: Infinity },
-  { id: 'classics', only: new Set(raw.classics) },
 ];
+
+export const isLevel = (v: unknown): v is LevelId => LEVELS.some(l => l.id === v);
 
 export function getPool(level: LevelId, canton: string): Town[] {
   const c = CODES.indexOf(canton);
   const p = c < 0 ? T : T.filter(t => t.c === c);
-  const lv = LEVELS.find(l => l.id === level) ?? LEVELS[1];
-  return lv.only ? p.filter(t => lv.only!.has(t.name)) : p.slice(0, lv.n);
+  const lv = LEVELS.find(l => l.id === level) ?? LEVELS[1]; // a level removed since a duel was created: towns
+  return p.slice(0, lv.n);
 }
 
 // German names in every language, like the town names

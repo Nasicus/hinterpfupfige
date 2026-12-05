@@ -7,7 +7,7 @@ const grab = name => {
   if (!m) throw new Error(`${name} not found in index.html`);
   return JSON.parse(m[1].replaceAll("'", '"'));
 };
-const data = { towns: grab('TOWNS_RAW'), classics: grab('GEOGUESSR_RAW'), codes: grab('CODES'), cnames: grab('CNAMES') };
+const data = { towns: grab('TOWNS_RAW'), codes: grab('CODES'), cnames: grab('CNAMES') };
 mkdirSync(new URL('../src/data/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../src/data/towns.json', import.meta.url), JSON.stringify(data));
 console.log(`towns.json: ${data.towns.length} towns`);

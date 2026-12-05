@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { NameGate, Page, Segmented } from '../components/Page';
 import { TimeLimitPicker } from '../components/TimeLimitPicker';
 import { TownsPicker } from '../components/TownsPicker';
-import { getPool } from '../data';
+import { getPool, isLevel } from '../data';
 import { createDuel, DEFAULT_SETTINGS, type Settings } from '../duel';
 import { getName } from '../firebase';
 import { formatNumber } from '../geo';
@@ -14,7 +14,10 @@ const LAST_KEY = 'hp:lastSettings';
 export function NewDuel({ uid }: { uid: string }) {
   const t = useT();
   useTitle(`${t.newDuel} · Hinterpfupfige`);
-  const [s, setS] = useState<Settings>(() => ({ ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(LAST_KEY) ?? '{}') }));
+  const [s, setS] = useState<Settings>(() => {
+    const last = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(LAST_KEY) ?? '{}') };
+    return isLevel(last.level) ? last : { ...last, level: DEFAULT_SETTINGS.level };
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const n = getPool(s.level, s.canton).length;

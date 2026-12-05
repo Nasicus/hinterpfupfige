@@ -14,7 +14,7 @@ Ideas not built yet: [BACKLOG.md](BACKLOG.md).
 - **Town names stay visible on the map**, same as now. People could google anyway (same as Quizduell and GeoGuessr).
 - **Scoring is the same as solo** (distance × hint multiplier). Total time is the tiebreak.
 - **Google tiles only through the official Map Tiles API** (Google logo and the API's copyright line are required). The unofficial tile URL isn't a documented API and skips keys and billing. The key lives in its own billed Cloud project, so Firebase stays on the free Spark plan.
-- **Self-hosted fonts:** unlike the map, Google Fonts would send players' IPs to Google for no gain. **No "GeoGuessr" name** (trademark).
+- **Self-hosted fonts:** unlike the map, Google Fonts would send players' IPs to Google for no gain.
 
 ## Duel flow
 - The creator picks the settings: rounds, Gemeinden per round, level and/or canton, time per Gemeinde (default 1 min).
