@@ -35,6 +35,4 @@ export const BASEMAPS = [
     o: { maxZoom: 18, attribution: '© <a href="https://www.swisstopo.admin.ch">swisstopo</a>' } },
   { id: 'osm', label: 'OSM', url: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
     o: { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' } },
-  { id: 'blank', url: 'https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',
-    o: { subdomains: 'abcd', maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>' } },
 ];

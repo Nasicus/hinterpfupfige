@@ -17,10 +17,10 @@ Open:
 - A duel setting, a practice option, or both?
 
 ## Hard mode
-A duel setting that locks both players to a map without any names. The "No names" map style already exists, but as a personal choice it only handicaps whoever picks it.
+A duel setting that locks both players to a map without any names. A personal "no names" map style was dropped: it only handicapped whoever picked it.
 
 Open:
-- Carto without labels (roads and lakes, no names), or swisstopo relief only (terrain and lakes, much harder)?
+- Which map? Carto's no-labels tiles now need an API key; swisstopo relief only (terrain and lakes) needs none.
 
 ## Region pick per round
 The player starting a round picks its region from 3 random cantons or regions, so you can play your home turf.

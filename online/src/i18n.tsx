@@ -132,7 +132,6 @@ const en = {
   settings: 'Settings',
   map: 'Map',
   mapStyle: 'Map style',
-  noNames: 'No names',
   language: 'Language',
   verdicts: { skipped: 'Now you know', hammer: 'Spot on!', veryGood: 'Very good', notBad: 'Not bad', roughly: 'Roughly…', lost: 'Where are you?!' },
 };
@@ -262,7 +261,6 @@ const de: Dict = {
   settings: 'Einstellungen',
   map: 'Karte',
   mapStyle: 'Kartenstil',
-  noNames: 'Ohne Namen',
   language: 'Sprache',
   verdicts: { skipped: 'Jetzt weisst du es', hammer: 'Volltreffer!', veryGood: 'Sehr gut', notBad: 'Nicht schlecht', roughly: 'Ungefähr…', lost: 'Wo bist du?!' },
 };
@@ -389,7 +387,6 @@ const gsw: Dict = {
   settings: 'Iistellige',
   map: 'Chartä',
   mapStyle: 'Chartä-Stil',
-  noNames: 'Ohni Näme',
   language: 'Sprach',
   verdicts: { skipped: 'Jetzt weisch es', hammer: 'Hammer!', veryGood: 'Sehr guet', notBad: 'Nöd schlecht', roughly: 'Ungfähr…', lost: 'Wo bisch du?!' },
 };

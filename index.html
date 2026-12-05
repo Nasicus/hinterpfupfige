@@ -187,7 +187,7 @@ kbd { font: 500 11px var(--f-ui); padding: 2px 5px; border-radius: 3px; border: 
 }
 .lv button small { font-weight: 500; font-size: 10.5px; opacity: .8; font-variant-numeric: tabular-nums; }
 .lv button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .14); }
-.lv.base { grid-template-columns: repeat(4, 1fr); }
+.lv.base { grid-template-columns: repeat(3, 1fr); }
 #level { grid-template-columns: repeat(4, minmax(0, 1fr)) auto; }
 #level button:last-child { padding-inline: 8px; }
 .lv.mode { grid-template-columns: repeat(2, 1fr); }
@@ -308,8 +308,6 @@ const GEOGUESSR_RAW = ["Zernez","Chur","Brusio","Liddes","Luzern","Scuol","Züri
     // unofficial tile endpoint (not covered by Google's ToS), may get blocked any time
     { id: 'google', label: 'Google', url: 'https://mt{s}.google.com/vt/lyrs=m&hl=de&gl=CH&x={x}&y={y}&z={z}',
       o: { subdomains: '0123', maxZoom: 18, attribution: '© Google' } },
-    { id: 'blank', label: 'No names', url: 'https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',
-      o: { subdomains: 'abcd', maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>' } },
   ];
   const HINT_MULT = [1, 0.7, 0.5, 0.35, 0.25];  // index = neighbours revealed
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;

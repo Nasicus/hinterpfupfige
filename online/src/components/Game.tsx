@@ -176,7 +176,7 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
         <section className="settings" aria-label={t.settings}>
           {settings}
           <div className="eyebrow">{t.map}</div>
-          <Segmented label={t.mapStyle} value={base} onChange={setBaseId} options={BASEMAPS.map(b => ({ value: b.id, label: b.label ?? t.noNames }))} />
+          <Segmented label={t.mapStyle} value={base} onChange={setBaseId} options={BASEMAPS.map(b => ({ value: b.id, label: b.label }))} />
           <LangSelect />
         </section>
       </aside>
