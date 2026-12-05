@@ -2,6 +2,16 @@
 
 Ideas for Hinterpfupfige, not yet built. Decisions already made are in [PLAN.md](PLAN.md).
 
+## Push when it's your turn
+Notify a player when the opponent has played ("Päde hät sini Rundi gspilt, du bisch dra!", link to the duel); "Hans hät dis Duell aagnoh" comes cheap.
+
+Plan:
+- **Sending needs a server** (the FCM send key can't be in the client): a Cloud Function on duel updates, when `turn` changes, sends via FCM to the new `turn` player's devices. Skip updates where `players` changed: a join and a guest-to-Google merge (`moveSeat`) rewrite `turn` too. Requires switching the Firebase project from Spark to Blaze; free at our scale (2M function calls/month), with a budget alert. Alternative without Blaze: a Cloudflare Worker as sender.
+- **Receiving:** service worker + "notify me when it's my turn" button (permission needs a tap). Device tokens per account, guests included, with the language for the text: own collection or subcollection with its own rules (`users/{uid}` only allows `name` and is overwritten by `setName`). Move tokens along on the guest-to-Google merge, delete on sign-out, prune on FCM `UNREGISTERED`.
+- **iPhone:** web push only works for the home-screen app (iOS 16.4+) in standalone mode. The manifest is `display: browser` today because the sign-in popup fails there: switch back to standalone and sign in with a redirect on iOS. That needs `authDomain` = `hinterpfupfige.web.app` (Safari breaks redirects via `firebaseapp.com`) plus its redirect URI on the OAuth client, and the merge in `account.ts` has to survive the reload (`getRedirectResult`).
+- **Check first:** iOS 26 reportedly opens every home-screen site as a web app; if `display: browser` doesn't override that, the sign-in popup may already fail there today.
+- **Setup on the Firebase side:** Blaze upgrade with budget alert, a Web Push (VAPID) key from Cloud Messaging.
+
 ## Canton mode
 Each town has two steps:
 1. **Canton:** click the canton the town is in. A correct canton earns extra points. No hints in this step.
