@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth, onIdTokenChanged, signInAnonymously, signOut, type Auth, type User } from 'firebase/auth';
-import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase/firestore';
+import { connectFirestoreEmulator, doc, getDoc, getFirestore, setDoc, type Firestore } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
 // not a secret: every Firebase web app ships this, firestore.rules do the protecting
@@ -24,8 +24,10 @@ export function connectEmulators(a: Auth, d: Firestore) {
   connectFirestoreEmulator(d, '127.0.0.1', 8080);
 }
 
+const getGoogleProfile = (u: User | null) => u?.providerData.find(p => p.providerId === 'google.com');
+
 function toAccount(u: User | null) {
-  const google = u?.providerData.find(p => p.providerId === 'google.com');
+  const google = getGoogleProfile(u);
   return { uid: u?.uid ?? null, email: google ? (google.email ?? u!.email ?? '') : null };
 }
 
@@ -37,13 +39,51 @@ export function useAuth() {
   useEffect(() => onIdTokenChanged(auth, u => {
     setAccount(toAccount(u)); // null for a moment while signing out: no stale account on screen
     if (!u) signInAnonymously(auth).catch(e => setError(String(e.message ?? e)));
+    else if (getGoogleProfile(u)) syncAccountName(u.uid).catch(() => {});
   }), []);
   return { ...account, error };
 }
 
-// back to a fresh guest; the Google account keeps its duels
-export const signOutGoogle = () => signOut(auth);
+// back to a fresh guest; the Google account keeps its duels and its name, the device forgets it (shared laptops)
+export function signOutGoogle() {
+  storeName('');
+  return signOut(auth);
+}
 
+// The nickname lives on the device (guests) and, once signed in with Google, in users/{uid}, so a new device
+// signed in with Google doesn't ask again. On sign-in the account's name wins over the device's.
 const NAME_KEY = 'hp:name';
+const nameListeners = new Set<() => void>();
 export const getName = () => globalThis.localStorage?.getItem(NAME_KEY) ?? ''; // also runs when prerendering, without a browser
-export const setName = (n: string) => localStorage.setItem(NAME_KEY, n.trim());
+
+function storeName(n: string) {
+  localStorage.setItem(NAME_KEY, n);
+  nameListeners.forEach(f => f());
+}
+
+export function setName(n: string) {
+  storeName(n.trim());
+  const u = auth.currentUser;
+  if (u && getGoogleProfile(u)) setDoc(doc(db, 'users', u.uid), { name: n.trim() }).catch(() => {});
+}
+
+async function syncAccountName(uid: string) {
+  const ref = doc(db, 'users', uid);
+  const remote = (await getDoc(ref)).data()?.name as string | undefined;
+  if (remote) storeName(remote);
+  else if (getName()) await setDoc(ref, { name: getName() });
+}
+
+// re-renders when the name arrives from the account
+export function useName() {
+  const [name, setNameState] = useState(getName);
+  useEffect(() => {
+    const handleChange = () => setNameState(getName());
+    nameListeners.add(handleChange);
+    return () => { nameListeners.delete(handleChange); };
+  }, []);
+  return name;
+}
+
+// a suggestion for the nickname field, '' for guests
+export const getGoogleFirstName = () => getGoogleProfile(auth.currentUser)?.displayName?.trim().split(/\s+/)[0] ?? '';

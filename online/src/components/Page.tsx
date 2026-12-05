@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { getName, setName } from '../firebase';
+import { getGoogleFirstName, setName, useName } from '../firebase';
 import { LangSelect, useT } from '../i18n';
 import { Link } from '../router';
 
@@ -31,14 +31,16 @@ export function Page({ children }: { children: ReactNode }) {
 // renders children once there's a nickname
 export function NameGate({ children, prompt }: { children: ReactNode; prompt?: string }) {
   const t = useT();
-  const [name, setLocal] = useState(getName());
-  const [draft, setDraft] = useState('');
+  const name = useName(); // a name arriving from the Google account lets this through by itself
+  // derived, not initial state: signing in with Google on the invite screen fills it without overwriting typed text
+  const [typed, setTyped] = useState<string | null>(null);
+  const draft = typed ?? getGoogleFirstName();
   if (name) return <>{children}</>;
   return (
     <form className="card namegate" onSubmit={handleSubmit}>
       <label htmlFor="nick" className="eyebrow">{prompt ?? t.nickPrompt}</label>
       <div className="row">
-        <input id="nick" value={draft} onChange={e => setDraft(e.target.value)} maxLength={24} placeholder={t.nickPlaceholder} autoFocus autoComplete="nickname" />
+        <input id="nick" value={draft} onChange={e => setTyped(e.target.value)} maxLength={24} placeholder={t.nickPlaceholder} autoFocus autoComplete="nickname" />
         <button className="btn primary" disabled={!draft.trim()}>{t.ok}</button>
       </div>
     </form>
@@ -48,7 +50,6 @@ export function NameGate({ children, prompt }: { children: ReactNode; prompt?: s
     e.preventDefault();
     if (!draft.trim()) return;
     setName(draft);
-    setLocal(getName());
   }
 }
 

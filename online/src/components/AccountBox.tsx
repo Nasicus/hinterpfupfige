@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { signInWithGoogle } from '../account';
-import { getName, signOutGoogle } from '../firebase';
+import { setName, signOutGoogle, useName } from '../firebase';
 import { useT } from '../i18n';
 
 // a guest's duels come along when signing in, also into a Google account that already plays elsewhere (account.ts)
@@ -8,20 +8,44 @@ export function AccountBox({ email }: { email: string | null }) {
   const t = useT();
   const [error, setError] = useState<string | null>(null);
   const [merging, setMerging] = useState(false);
-  const name = getName();
+  const [editing, setEditing] = useState<string | null>(null); // the draft while changing the name
+  const name = useName();
+
+  const nameRow = editing !== null
+    ? (
+      <form className="row" onSubmit={handleSaveName}>
+        <input value={editing} onChange={e => setEditing(e.target.value)} maxLength={24} aria-label={t.nickPlaceholder} autoFocus
+          onKeyDown={e => { if (e.key === 'Escape') setEditing(null); }} />
+        <button className="btn" disabled={!editing.trim()}>{t.ok}</button>
+      </form>
+    )
+    : name && <p className="worth">{t.nameIs(name)} <button className="linkbtn" onClick={() => setEditing(name)}>{t.changeName}</button></p>;
 
   if (email !== null) {
-    return <p className="worth">{t.signedInAs(email)} <button className="linkbtn" onClick={signOutGoogle}>{t.signOut}</button></p>;
+    return (
+      <div className="account">
+        {nameRow}
+        <p className="worth">{t.signedInAs(email)} <button className="linkbtn" onClick={signOutGoogle}>{t.signOut}</button></p>
+      </div>
+    );
   }
   return (
     <div className="account">
-      <p className="worth">{t.accountGuest(name)} {t.accountPitch}</p>
+      {nameRow}
+      <p className="worth">{t.accountGuest} {t.accountPitch}</p>
       {/* not disabled while busy: closing the popup only rejects after ~8 s, and a second click cancels the first popup */}
       <button className="btn" onClick={handleSignIn} disabled={merging}><GoogleG />{t.signInGoogle}</button>
       {merging && <p className="worth">{t.merging}</p>}
       {error && <p className="worth bad">{t.googleFailed(error)}</p>}
     </div>
   );
+
+  function handleSaveName(e: FormEvent) {
+    e.preventDefault();
+    if (!editing?.trim()) return;
+    setName(editing);
+    setEditing(null);
+  }
 
   async function handleSignIn() {
     setError(null);

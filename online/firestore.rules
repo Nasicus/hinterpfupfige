@@ -4,6 +4,14 @@ rules_version = '2';
 // touching each other's results and strangers out of duels they didn't join.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // a Google account's nickname, shared by its devices (src/firebase.ts)
+    match /users/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name']) && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 24;
+    }
+
     match /merges/{uid} {
       allow create, update: if request.auth != null && request.auth.uid == uid && request.resource.data.keys().hasOnly(['from', 'at']);
     }
