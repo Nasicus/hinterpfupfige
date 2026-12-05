@@ -1,0 +1,26 @@
+# Hinterpfupfige: async Gemeinde duels
+
+Public, online version of the Gemeinde Guesser: challenge friends to async duels, Quizduell-style.
+Ideas not built yet: [BACKLOG.md](BACKLOG.md).
+
+## Decisions
+- **Stack:** Vite + React + TS. Use Leaflet directly, not react-leaflet.
+- **Backend:** Firebase Spark (free): Firestore, anonymous auth with a nickname, Hosting.
+  Not Supabase, because free projects pause after ~1 week of low DB activity.
+- **No Cloud Functions on Spark**, so scoring runs client-side, unverified. The rules only keep players out of each other's results.
+  There's no push either: you invite people and nudge them by sharing a link.
+- **Town names stay visible on the map**, same as now. People could google anyway (same as Quizduell and GeoGuessr).
+- **Scoring is the same as solo** (distance × hint multiplier). Total time is the tiebreak.
+- **No Google tiles** (not allowed by Google's terms), **no Google Fonts** (Swiss/EU data protection), **no "GeoGuessr" name** (trademark).
+
+## Duel flow
+- The creator picks the settings: rounds, Gemeinden per round, level and/or canton.
+  Defaults (5 × 3, Towns) make a challenge one tap.
+- Invite by link. The opponent joins with a nickname.
+- Both players get the same Gemeinden.
+- Turns work like Quizduell: the player whose turn it is plays the open round, then starts the next one.
+
+## Data (Firestore)
+- One doc per duel (`Duel` in `online/src/duel.ts`). A duel stays far below the 1 MiB doc limit, and one doc keeps the lobby to a single query.
+- Results are saved after each guess, so reloading mid-round can't re-roll a bad guess.
+- Rounds hold town snapshots, not indexes into the town data.
