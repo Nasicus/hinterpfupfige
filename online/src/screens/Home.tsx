@@ -29,7 +29,7 @@ export function Home({ uid, email }: { uid: string | null; email: string | null 
         <DuelList title={t.listWaiting} duels={waiting} uid={uid} />
         <DuelList title={t.listFinished} duels={done} uid={uid} />
       </>}
-      {uid && duels && <AccountBox email={email} guestDuels={duels.length} />}
+      {uid && <AccountBox email={email} />}
     </Landing>
   );
 }

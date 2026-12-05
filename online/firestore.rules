@@ -4,6 +4,10 @@ rules_version = '2';
 // touching each other's results and strangers out of duels they didn't join.
 service cloud.firestore {
   match /databases/{database}/documents {
+    match /merges/{uid} {
+      allow create, update: if request.auth != null && request.auth.uid == uid && request.resource.data.keys().hasOnly(['from', 'at']);
+    }
+
     match /duels/{id} {
       function uid() { return request.auth.uid; }
       function after() { return request.resource.data; }
@@ -21,7 +25,7 @@ service cloud.firestore {
         && after().players.size() in [1, 2]
         && after().rounds.size() == 0;
 
-      allow update: if request.auth != null && (join() || move());
+      allow update: if request.auth != null && (join() || move() || transfer());
 
       function join() {
         return before().players.size() == 1
@@ -39,6 +43,23 @@ service cloud.firestore {
           && onlyOwnResults()
           && (after().rounds == before().rounds
             || (after().rounds.size() == n + 1 && after().rounds.hasAll(before().rounds) && after().rounds[n].by == uid()));
+      }
+
+      // a guest hands its seat to its Google account (src/account.ts): only to an account that consented via
+      // merges/{it} = { from: this guest }, in the same position, keeping its name and results; the opponent's and the rounds stay untouched
+      function transfer() {
+        let to = after().players.removeAll(before().players);
+        let others = before().players.removeAll([uid()]);
+        return uid() in before().players && !(uid() in after().players)
+          && to.size() == 1 && after().players.size() == before().players.size()
+          && after().players[before().players.size() - 1] == (before().players[before().players.size() - 1] == uid() ? to[0] : before().players[before().players.size() - 1])
+          && after().players[0] == (before().players[0] == uid() ? to[0] : before().players[0])
+          && get(/databases/$(database)/documents/merges/$(to[0])).data.from == uid()
+          && changes().hasOnly(['players', 'names', 'results', 'createdBy', 'turn', 'updatedAt'])
+          && after().names[to[0]] == before().names[uid()] && !(uid() in after().names)
+          && after().results[to[0]] == before().results[uid()] && !(uid() in after().results)
+          && (others.size() == 0
+            || (after().names[others[0]] == before().names[others[0]] && after().results[others[0]] == before().results[others[0]]));
       }
 
       allow delete: if request.auth != null && before().createdBy == uid() && before().players.size() == 1;

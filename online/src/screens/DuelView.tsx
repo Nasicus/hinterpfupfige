@@ -6,7 +6,7 @@ import { NameGate, Page } from '../components/Page';
 import { ShareButton } from '../components/ShareButton';
 import { CODES } from '../data';
 import {
-  createDuel, describe, startRound, useMyDuels, getGuesses, joinDuel, getNextAction, getOpponent, isRoundDone, getScoreboard, sumPts, getTotals, useDuel, getWinner, type Duel,
+  createDuel, describe, startRound, getGuesses, joinDuel, getNextAction, getOpponent, isRoundDone, getScoreboard, sumPts, getTotals, useDuel, getWinner, type Duel,
 } from '../duel';
 import { db, getName } from '../firebase';
 import { formatSecs, formatNumber, formatKm, getTone } from '../geo';
@@ -145,7 +145,6 @@ function Cell({ g }: { g?: { pts: number; d: number | null; timedOut?: true } })
 
 function JoinView({ d, uid, email }: { d: Duel; uid: string; email: string | null }) {
   const t = useT();
-  const myDuels = useMyDuels(uid);
   const [error, setError] = useState(false);
   const creator = d.names[d.players[0]];
   if (d.players.length > 1) {
@@ -158,8 +157,8 @@ function JoinView({ d, uid, email }: { d: Duel; uid: string; email: string | nul
         <div className="actions"><button className="btn primary" onClick={handleAccept}>{t.acceptDuel}</button></div>
       </NameGate>
       {error && <p className="notice bad">{t.joinFailed}</p>}
-      {/* signed in elsewhere: sign in before accepting, or the duel stays with this device's guest */}
-      {myDuels && <AccountBox email={email} guestDuels={myDuels.length} />}
+      {/* signed in elsewhere: sign in here first, so the duel starts on the Google account */}
+      <AccountBox email={email} />
     </Landing>
   );
 

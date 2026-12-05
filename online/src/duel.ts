@@ -1,5 +1,5 @@
 import {
-  collection, doc, onSnapshot, query, runTransaction, serverTimestamp, setDoc, where, type Timestamp,
+  collection, doc, getDocsFromServer, onSnapshot, query, runTransaction, serverTimestamp, setDoc, where, type Timestamp,
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { CNAMES, CODES, getPool, type LevelId } from './data';
@@ -45,7 +45,8 @@ export function getNextAction(d: Duel, uid: string): Action {
     }
     if (isRoundDone(d, uid, r)) continue;
     // the starter plays first; you see their round only once they're through
-    return d.rounds[r].by === uid || isRoundDone(d, o, r) ? { kind: 'play', r } : null;
+    // the starter by position, not rounds[r].by: a seat handed to a Google account keeps its position, not that field
+    return getStarter(d, r) === uid || isRoundDone(d, o, r) ? { kind: 'play', r } : null;
   }
   return null;
 }
@@ -143,6 +144,28 @@ export const saveGuess = (id: string, uid: string, r: number, idx: number, g: Gu
   if (gs.length !== idx || getNextAction(d, uid)?.r !== r) return null;
   return { results: { ...d.results, [uid]: { ...d.results[uid], [`r${r}`]: [...gs, g] } } };
 });
+
+// A guest's seat in each of its duels moves to its Google account (account.ts). A duel between the two stays
+// with the guest: it would turn into a duel against yourself.
+export async function transferSeats(from: string, to: string) {
+  const mine = await getDocsFromServer(query(collection(db, 'duels'), where('players', 'array-contains', from)));
+  await Promise.all(mine.docs.map(s => moveSeat(s.id, from, to)));
+}
+
+function moveSeat(id: string, from: string, to: string) {
+  const ref = doc(db, 'duels', id);
+  return runTransaction(db, async tx => {
+    const s = await tx.get(ref);
+    const d = s.data() as Duel | undefined;
+    if (!d || !d.players.includes(from) || d.players.includes(to)) return;
+    const swap = (u: string) => u === from ? to : u;
+    const rekey = <V,>(m: Record<string, V>) => Object.fromEntries(Object.entries(m).map(([k, v]) => [swap(k), v]));
+    tx.update(ref, {
+      players: d.players.map(swap), names: rekey(d.names), results: rekey(d.results), createdBy: swap(d.createdBy),
+      turn: swap(d.turn), updatedAt: serverTimestamp(),
+    });
+  });
+}
 
 // ---------- reads ----------
 

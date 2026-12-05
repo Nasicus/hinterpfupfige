@@ -1,35 +1,24 @@
-import type { OAuthCredential } from 'firebase/auth';
 import { useState } from 'react';
-import { getName, linkGoogle, signOutGoogle, switchToGoogle } from '../firebase';
+import { signInWithGoogle } from '../account';
+import { getName, signOutGoogle } from '../firebase';
 import { useT } from '../i18n';
 
-// guest → Google keeps the duels; a Google account with duels of its own asks first, if this guest has duels to lose
-export function AccountBox({ email, guestDuels }: { email: string | null; guestDuels: number }) {
+// a guest's duels come along when signing in, also into a Google account that already plays elsewhere (account.ts)
+export function AccountBox({ email }: { email: string | null }) {
   const t = useT();
-  const [busy, setBusy] = useState(false);
-  const [pendingSwitch, setPendingSwitch] = useState<OAuthCredential | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [merging, setMerging] = useState(false);
   const name = getName();
 
   if (email !== null) {
     return <p className="worth">{t.signedInAs(email)} <button className="linkbtn" onClick={signOutGoogle}>{t.signOut}</button></p>;
   }
-  if (pendingSwitch) {
-    return (
-      <div className="card account">
-        <p className="worth">{t.switchPrompt}</p>
-        <div className="actions">
-          <button className="btn primary" onClick={() => handleSwitch(pendingSwitch)} disabled={busy}>{t.switchAccount}</button>
-          <button className="btn ghost" onClick={() => setPendingSwitch(null)}>{t.cancel}</button>
-        </div>
-      </div>
-    );
-  }
   return (
     <div className="account">
       <p className="worth">{t.accountGuest(name)} {t.accountPitch}</p>
       {/* not disabled while busy: closing the popup only rejects after ~8 s, and a second click cancels the first popup */}
-      <button className="btn" onClick={handleSignIn}><GoogleG />{t.signInGoogle}</button>
+      <button className="btn" onClick={handleSignIn} disabled={merging}><GoogleG />{t.signInGoogle}</button>
+      {merging && <p className="worth">{t.merging}</p>}
       {error && <p className="worth bad">{t.googleFailed(error)}</p>}
     </div>
   );
@@ -37,24 +26,12 @@ export function AccountBox({ email, guestDuels }: { email: string | null; guestD
   async function handleSignIn() {
     setError(null);
     try {
-      const existing = await linkGoogle();
-      if (existing && guestDuels === 0) await switchToGoogle(existing);
-      else if (existing) setPendingSwitch(existing);
+      await signInWithGoogle(() => setMerging(true));
     } catch (e) {
       const code = (e as { code?: string }).code;
       if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') setError(code ?? String(e));
-    }
-  }
-
-  async function handleSwitch(cred: OAuthCredential) {
-    setBusy(true);
-    try {
-      await switchToGoogle(cred);
-    } catch (e) {
-      setError((e as { code?: string }).code ?? String(e));
     } finally {
-      setPendingSwitch(null);
-      setBusy(false);
+      setMerging(false);
     }
   }
 }
