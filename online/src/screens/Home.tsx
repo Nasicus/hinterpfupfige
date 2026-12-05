@@ -1,7 +1,6 @@
 import { AccountBox } from '../components/AccountBox';
 import { Landing } from '../components/Landing';
 import { getOpponent, getScoreboard, useMyDuels, getWinner, type Duel } from '../duel';
-import { formatNumber } from '../geo';
 import { useT, type Dict } from '../i18n';
 import { Link, useTitle } from '../router';
 
@@ -48,7 +47,7 @@ function DuelList({ title, duels, uid }: { title: string; duels: Duel[]; uid: st
             <li key={d.id}>
               <Link to={`/d/${d.id}`} className="duelrow">
                 <span className="who">{o ? d.names[o] : <i>{t.nobodyYet}</i>}<small>{getStatus(d, uid, t)}</small></span>
-                <span className="score">{formatNumber(sb.me)} : {formatNumber(sb.them)}</span>
+                <span className="score">{sb.me} : {sb.them}</span>
               </Link>
             </li>
           );

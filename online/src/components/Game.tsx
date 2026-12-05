@@ -254,11 +254,13 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
 
   function renderDone() {
     const oppTotal = opp?.reduce((a, r) => a + r.pts, 0);
+    const roundWon = oppTotal != null && total > oppTotal;
+    const roundLost = oppTotal != null && total < oppTotal;
     return <>
       <div className="final">
         <div className="eyebrow">{t.roundComplete}</div>
         <div className="big">{formatNumber(total)}<span> / {formatNumber(towns.length * 1000)}</span></div>
-        {oppTotal != null && <div className={'best' + (total > oppTotal ? ' new' : '')}>{opponent!.name}: {formatNumber(oppTotal)}{' · '}{total > oppTotal ? t.roundYours : total < oppTotal ? t.roundTheirs : t.roundTied}</div>}
+        {oppTotal != null && <div className={'best' + (roundWon ? ' new' : '')}>{opponent!.name}: {formatNumber(oppTotal)}{' · '}{roundWon ? t.roundYours : roundLost ? t.roundTheirs : t.roundTied}</div>}
         <div className="best">{t.timeAvg(formatClock(totalMs), formatSecs(totalMs / towns.length))}</div>
       </div>
       <div className="actions">{doneActions}</div>

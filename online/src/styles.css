@@ -367,3 +367,6 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 .clock.low { color: var(--bad); }
 .custom-time { align-items: center; gap: 8px; color: var(--muted); }
 .custom-time input { max-width: 110px; }
+.vs .side small { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.rv.rwin { font-weight: 700; color: var(--good); }
+.vs .colon { margin-bottom: 22px; } /* .vs aligns to the bottom: lift it past the points line, whatever the name's length */

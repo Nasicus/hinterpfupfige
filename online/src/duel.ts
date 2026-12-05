@@ -65,16 +65,32 @@ export function getTotals(d: Duel, uid: string) {
   return { pts, ms };
 }
 
-// only rounds both have finished, so you never see their score for a round you haven't played
+type Tally = { pts: number; ms: number };
+// more points, then less time: > 0 means a is better, 0 exactly equal
+const compareTallies = (a: Tally, b: Tally) => a.pts !== b.pts ? a.pts - b.pts : b.ms - a.ms;
+
+// Each round is worth one win, however big the margin, so a bad round can be made up. Equal points: nobody's round
+// (time would hand a 0:0 round to whoever gave up faster). '' = not both done, or a draw.
+export function getRoundWinner(d: Duel, r: number) {
+  const [a, b] = d.players;
+  if (!b || !isRoundDone(d, a, r) || !isRoundDone(d, b, r)) return '';
+  const pa = sumPts(getGuesses(d, a, r)), pb = sumPts(getGuesses(d, b, r));
+  return pa > pb ? a : pb > pa ? b : '';
+}
+
+// rounds won and points, over the rounds both have finished: you never see their score for a round you haven't played
 export function getScoreboard(d: Duel, uid: string) {
   const o = getOpponent(d, uid);
-  let me = 0, them = 0;
+  const sb = { me: 0, them: 0, mePts: 0, themPts: 0 };
   for (let r = 0; r < d.rounds.length; r++) {
     if (!o || !isRoundDone(d, uid, r) || !isRoundDone(d, o, r)) continue;
-    me += sumPts(getGuesses(d, uid, r));
-    them += sumPts(getGuesses(d, o, r));
+    sb.mePts += sumPts(getGuesses(d, uid, r));
+    sb.themPts += sumPts(getGuesses(d, o, r));
+    const w = getRoundWinner(d, r);
+    if (w === uid) sb.me++;
+    else if (w === o) sb.them++;
   }
-  return { me, them };
+  return sb;
 }
 
 export function describe(s: Settings, t: Dict) {
@@ -83,12 +99,13 @@ export function describe(s: Settings, t: Dict) {
   return `${t.describe(s.rounds, s.perRound, t.levels[s.level], region)} · ${time}`;
 }
 
-// points, then less time; '' = draw
+// more rounds won; level on rounds: total points, then less time; '' = draw
 export function getWinner(d: Duel) {
   const [a, b] = d.players;
-  const ta = getTotals(d, a), tb = getTotals(d, b);
-  if (ta.pts !== tb.pts) return ta.pts > tb.pts ? a : b;
-  return ta.ms === tb.ms ? '' : ta.ms < tb.ms ? a : b;
+  const sb = getScoreboard(d, a);
+  if (sb.me !== sb.them) return sb.me > sb.them ? a : b;
+  const c = compareTallies(getTotals(d, a), getTotals(d, b));
+  return c > 0 ? a : c < 0 ? b : '';
 }
 
 // ---------- writes ----------

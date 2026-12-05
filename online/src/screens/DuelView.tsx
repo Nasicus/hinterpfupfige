@@ -6,7 +6,7 @@ import { NameGate, Page } from '../components/Page';
 import { ShareButton } from '../components/ShareButton';
 import { CODES } from '../data';
 import {
-  createDuel, describe, startRound, getGuesses, joinDuel, getNextAction, getOpponent, isRoundDone, getScoreboard, sumPts, getTotals, useDuel, getWinner, type Duel,
+  createDuel, describe, startRound, getGuesses, getRoundWinner, joinDuel, getNextAction, getOpponent, isRoundDone, getScoreboard, sumPts, getTotals, useDuel, getWinner, type Duel,
 } from '../duel';
 import { db, getName } from '../firebase';
 import { formatSecs, formatNumber, formatKm, getTone } from '../geo';
@@ -34,9 +34,9 @@ export function DuelView({ id, uid, email }: { id: string; uid: string; email: s
   return (
     <Page>
       <div className="vs">
-        <div className="side"><span>{d.names[uid]}</span><b>{formatNumber(sb.me)}</b></div>
+        <div className="side"><span>{d.names[uid]}</span><b>{sb.me}</b><small>{formatNumber(sb.mePts)} {t.pts}</small></div>
         <div className="colon">:</div>
-        <div className="side them"><span>{oName ?? '?'}</span><b>{formatNumber(sb.them)}</b></div>
+        <div className="side them"><span>{oName ?? '?'}</span><b>{sb.them}</b><small>{formatNumber(sb.themPts)} {t.pts}</small></div>
       </div>
       <p className="status">{getStatusText(d, uid, t)}</p>
       <div className="actions">
@@ -85,11 +85,17 @@ function getStatusText(d: Duel, uid: string, t: Dict) {
   const o = getOpponent(d, uid);
   if (d.status === 'done') {
     const w = getWinner(d);
-    const me = getTotals(d, uid), them = getTotals(d, o!);
-    const byTime = me.pts === them.pts;
     if (!w) return t.statusDraw;
-    if (w === uid) return byTime ? t.statusWonFaster(formatSecs(me.ms), formatSecs(them.ms)) : t.statusWon;
-    return byTime ? t.statusLostSlower(d.names[w], formatSecs(them.ms), formatSecs(me.ms)) : t.statusLost(d.names[w]);
+    const sb = getScoreboard(d, uid);
+    const me = getTotals(d, uid), them = getTotals(d, o!);
+    // how it was decided: rounds, then points, then time
+    if (w === uid) {
+      if (sb.me !== sb.them) return t.statusWon;
+      return me.pts !== them.pts ? t.statusWonOnPoints(formatNumber(me.pts), formatNumber(them.pts)) : t.statusWonFaster(formatSecs(me.ms), formatSecs(them.ms));
+    }
+    if (sb.me !== sb.them) return t.statusLost(d.names[w]);
+    return me.pts !== them.pts ? t.statusLostOnPoints(d.names[w], formatNumber(them.pts), formatNumber(me.pts))
+      : t.statusLostSlower(d.names[w], formatSecs(them.ms), formatSecs(me.ms));
   }
   if (d.turn === uid) return t.statusYourTurn;
   if (!o) return d.rounds.length ? t.statusWaitingAccept : t.statusPlayFirst;
@@ -106,11 +112,12 @@ function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
         const mine = isRoundDone(d, uid, r), theirs = isRoundDone(d, o, r);
         const both = mine && theirs;
         const me = getGuesses(d, uid, r), them = o ? getGuesses(d, o, r) : [];
+        const won = getRoundWinner(d, r);
         const head = (
           <>
             <span className="rl">{t.roundN(r + 1)}</span>
-            <span className="rv">{mine ? formatNumber(sumPts(me)) : me.length ? '…' : '–'}</span>
-            <span className="rv">{both ? formatNumber(sumPts(them)) : theirs ? <span title={t.playedHidden}>✓</span> : '–'}</span>
+            <span className={'rv' + (both && won === uid ? ' rwin' : '')}>{mine ? formatNumber(sumPts(me)) : me.length ? '…' : '–'}</span>
+            <span className={'rv' + (both && won === o ? ' rwin' : '')}>{both ? formatNumber(sumPts(them)) : theirs ? <span title={t.playedHidden}>✓</span> : '–'}</span>
           </>
         );
         if (!both) return <li key={r}><div className="rhead">{head}</div></li>;

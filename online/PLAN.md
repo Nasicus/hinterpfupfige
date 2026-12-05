@@ -12,7 +12,8 @@ Ideas not built yet: [BACKLOG.md](BACKLOG.md).
 - **No Cloud Functions on Spark**, so scoring runs client-side, unverified. The rules only keep players out of each other's results.
   There's no push either: you invite people and nudge them by sharing a link.
 - **Town names stay visible on the map**, same as now. People could google anyway (same as Quizduell and GeoGuessr).
-- **Scoring is the same as solo** (distance × hint multiplier). Total time is the tiebreak.
+- **Scoring is the same as solo** (distance × hint multiplier) per Gemeinde. Each round won counts one, however big the margin,
+  so a bad round can be made up; equal points in a round count for nobody. Level on rounds: total points, then time.
 - **Google tiles only through the official Map Tiles API** (Google logo and the API's copyright line are required). The unofficial tile URL isn't a documented API and skips keys and billing. The key lives in its own billed Cloud project, so Firebase stays on the free Spark plan.
 - **Self-hosted fonts:** unlike the map, Google Fonts would send players' IPs to Google for no gain.
 
