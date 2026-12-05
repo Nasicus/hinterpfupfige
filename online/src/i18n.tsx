@@ -55,6 +55,11 @@ const en = {
   // new duel
   rounds: 'Rounds',
   perRound: 'Gemeinden per round',
+  timeLimit: 'Time per Gemeinde',
+  timeCustom: 'Custom',
+  timePerTown: (l: string) => `${l} per Gemeinde`,
+  unlimitedTime: 'no time limit',
+  timeUpShort: 'too late',
   whichTowns: 'Which towns',
   canton: 'Canton',
   allOfSwitzerland: 'All of Switzerland',
@@ -153,7 +158,7 @@ const en = {
   map: 'Map',
   mapStyle: 'Map style',
   language: 'Language',
-  verdicts: { skipped: 'Now you know', hammer: 'Spot on!', veryGood: 'Very good', notBad: 'Not bad', roughly: 'Roughly…', lost: 'Where are you?!' },
+  verdicts: { timeUp: "Time's up!", skipped: 'Now you know', hammer: 'Spot on!', veryGood: 'Very good', notBad: 'Not bad', roughly: 'Roughly…', lost: 'Where are you?!' },
 };
 
 export type Dict = typeof en;
@@ -208,6 +213,11 @@ const de: Dict = {
 
   rounds: 'Runden',
   perRound: 'Gemeinden pro Runde',
+  timeLimit: 'Zeit pro Gemeinde',
+  timeCustom: 'Eigene',
+  timePerTown: l => `${l} pro Gemeinde`,
+  unlimitedTime: 'ohne Zeitlimit',
+  timeUpShort: 'zu spät',
   whichTowns: 'Welche Gemeinden',
   canton: 'Kanton',
   allOfSwitzerland: 'Ganze Schweiz',
@@ -302,7 +312,7 @@ const de: Dict = {
   map: 'Karte',
   mapStyle: 'Kartenstil',
   language: 'Sprache',
-  verdicts: { skipped: 'Jetzt weisst du es', hammer: 'Volltreffer!', veryGood: 'Sehr gut', notBad: 'Nicht schlecht', roughly: 'Ungefähr…', lost: 'Wo bist du?!' },
+  verdicts: { timeUp: 'Zeit abgelaufen!', skipped: 'Jetzt weisst du es', hammer: 'Volltreffer!', veryGood: 'Sehr gut', notBad: 'Nicht schlecht', roughly: 'Ungefähr…', lost: 'Wo bist du?!' },
 };
 
 const gsw: Dict = {
@@ -354,6 +364,11 @@ const gsw: Dict = {
 
   rounds: 'Rundene',
   perRound: 'Gmeinde pro Rundi',
+  timeLimit: 'Ziit pro Gmeind',
+  timeCustom: 'Eigeti',
+  timePerTown: l => `${l} pro Gmeind`,
+  unlimitedTime: 'ohni Ziitlimit',
+  timeUpShort: 'z spat',
   whichTowns: 'Weli Gmeinde',
   canton: 'Kanton',
   allOfSwitzerland: 'Ganzi Schwiiz',
@@ -448,7 +463,7 @@ const gsw: Dict = {
   map: 'Chartä',
   mapStyle: 'Chartä-Stil',
   language: 'Sprach',
-  verdicts: { skipped: 'Jetzt weisch es', hammer: 'Hammer!', veryGood: 'Sehr guet', notBad: 'Nöd schlecht', roughly: 'Ungfähr…', lost: 'Wo bisch du?!' },
+  verdicts: { timeUp: 'Ziit abgloffe!', skipped: 'Jetzt weisch es', hammer: 'Hammer!', veryGood: 'Sehr guet', notBad: 'Nöd schlecht', roughly: 'Ungfähr…', lost: 'Wo bisch du?!' },
 };
 
 export type Lang = 'en' | 'de' | 'gsw';

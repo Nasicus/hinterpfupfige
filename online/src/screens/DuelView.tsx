@@ -137,10 +137,10 @@ function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
   );
 }
 
-function Cell({ g }: { g?: { pts: number; d: number | null } }) {
+function Cell({ g }: { g?: { pts: number; d: number | null; timedOut?: true } }) {
   const t = useT();
   if (!g) return <td />;
-  return <td className="rv"><b className={getTone(g.pts)}>{g.pts}</b><small>{g.d != null ? formatKm(g.d) : t.skipped}</small></td>;
+  return <td className="rv"><b className={getTone(g.pts)}>{g.pts}</b><small>{g.d != null ? formatKm(g.d) : g.timedOut ? t.timeUpShort : t.skipped}</small></td>;
 }
 
 function JoinView({ d, uid, email }: { d: Duel; uid: string; email: string | null }) {

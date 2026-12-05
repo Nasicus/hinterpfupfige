@@ -19,7 +19,7 @@ const BASE_KEY = 'hp:basemap'; // only an explicit pick; 'hp:base' was written o
 const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
 
 // One round: a fixed list of towns. `saved` resumes a half-played round at the first unplayed town.
-export function Game({ towns, saved, onGuess, opponent, heading, canton, doneActions, settings, fairPlay }: {
+export function Game({ towns, saved, onGuess, opponent, heading, canton, doneActions, settings, fairPlay, timeLimit = 0, timerKey }: {
   towns: Snap[];
   saved: Guess[];
   onGuess?: (g: Guess, idx: number) => Promise<unknown>;
@@ -29,15 +29,19 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
   doneActions: ReactNode;
   settings?: ReactNode; // above the map style picker
   fairPlay?: boolean; // duels: remind that googling is off limits
+  timeLimit?: number; // seconds per town, 0 = none
+  timerKey?: string; // duels: per-town progress a reload must not reset (hints; the start time when there's a limit)
 }) {
   useTitle(`${heading} · Hinterpfupfige`);
   const [results, setResults] = useState<Guess[]>(saved);
   const [i, setI] = useState(Math.min(saved.length, towns.length - 1));
   const [phase, setPhase] = useState<Phase>(saved.length >= towns.length ? 'done' : 'ask');
-  const [hint, setHint] = useState(0);
+  const [hint, setHint] = useState(() => saved.length < towns.length ? getSavedHint(timerKey, saved.length) : 0);
   const [pending, setPending] = useState<Pt | null>(null);
   const pendingAt = useRef(0);
-  const [qStart, setQStart] = useState(() => Date.now());
+  // without a limit the clock is only the tiebreak: a tab reopened next day must not count the night
+  const startKey = timeLimit ? timerKey : undefined;
+  const [qStart, setQStart] = useState(() => saved.length < towns.length ? getQuestionStart(startKey, saved.length) : Date.now());
   const [now, setNow] = useState(() => Date.now());
   const [save, setSave] = useState<'idle' | 'saving' | 'error'>('idle');
   const [base, setBaseId] = useState(() => BASEMAPS.find(b => b.id === localStorage.getItem(BASE_KEY))?.id ?? BASEMAPS[0].id);
@@ -131,6 +135,13 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
     return () => clearInterval(id);
   }, [phase]);
 
+  // out of time: a dropped but unconfirmed pin still counts, otherwise 0 points
+  const limitMs = timeLimit * 1000;
+  const timeLeft = limitMs - (now - qStart);
+  useEffect(() => {
+    if (phase === 'ask' && limitMs && timeLeft <= 0) guess(pending, !pending);
+  }, [now, phase]);
+
   useEffect(() => {
     if (phase === 'ask') setToast({ name: town.name, nbs: [] });
     else setToast(null);
@@ -150,7 +161,8 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
   }, []);
 
   // ---------- render ----------
-  const clockText = phase === 'ask' ? formatClock(now - qStart) : phase === 'reveal' ? formatSecs(last.ms) : formatClock(totalMs);
+  const clockText = phase !== 'ask' ? (phase === 'reveal' ? formatSecs(last.ms) : formatClock(totalMs))
+    : limitMs ? formatClock(Math.max(0, timeLeft) + 999) : formatClock(now - qStart);
 
   return (
     <div className="app">
@@ -172,7 +184,7 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
             </div>
             <div className="tally">
               <span>{t.townOf(Math.min(i + 1, towns.length), towns.length)}</span>
-              <span className="clock" title={t.time}>{clockText}</span>
+              <span className={'clock' + (phase === 'ask' && limitMs && timeLeft <= 10_000 ? ' low' : '')} title={t.time}>{clockText}</span>
               <span><b>{formatNumber(total)}</b> {t.pts}</span>
             </div>
           </div>
@@ -222,10 +234,10 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
     return <>
       <div className={'result ' + getTone(r.pts)}>
         <div className="pts">{r.pts ? '+' + formatNumber(r.pts) : '0'}</div>
-        <div className="verdict"><b>{t.verdicts[getVerdict(r)]}</b><span>{r.g ? t.kmOff(formatKm(r.d!)) : t.skippedCap}{r.hint > 0 && ` · ${t.hintsUsed(r.hint)}`}</span></div>
+        <div className="verdict"><b>{t.verdicts[getVerdict(r)]}</b><span>{[r.g ? t.kmOff(formatKm(r.d!)) : r.timedOut ? '' : t.skippedCap, r.hint > 0 ? t.hintsUsed(r.hint) : ''].filter(Boolean).join(' · ')}</span></div>
       </div>
       {o && <p className="oppline"><i className="lg-o" />{opponent!.name}: <b className={getTone(o.pts)}>{o.pts ? '+' + formatNumber(o.pts) : '0'}</b>
-        <span>{o.g ? t.kmOff(formatKm(o.d!)) : t.skipped} · {formatSecs(o.ms)}{o.hint > 0 && ` · ${t.hintsUsed(o.hint)}`}</span></p>}
+        <span>{o.g ? t.kmOff(formatKm(o.d!)) : o.timedOut ? t.timeUpShort : t.skipped} · {formatSecs(o.ms)}{o.hint > 0 && ` · ${t.hintsUsed(o.hint)}`}</span></p>}
       <div className="actions">
         <button className="btn primary" onClick={advance} disabled={save !== 'idle'}>{isLast ? t.seeSummary : t.nextTown} <kbd>N</kbd></button>
       </div>
@@ -256,7 +268,7 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
           if (!r) return null;
           return <li key={j}><button onClick={() => mapRef.current?.flyTo(toLatLng(x), 11, { duration: reduced ? 0 : 0.7 })}>
             <span className="rn">{x.name}<small>{CODES[x.c]}</small></span>
-            <span className="rk">{r.g ? formatKm(r.d!) : t.skipped}</span>
+            <span className="rk">{r.g ? formatKm(r.d!) : r.timedOut ? t.timeUpShort : t.skipped}</span>
             <span className="rt">{formatSecs(r.ms)}</span>
             <span className={'rp ' + getTone(r.pts)}>{r.pts}</span>
             {opp && <span className={'rp ' + getTone(opp[j]?.pts ?? 0)}>{opp[j]?.pts ?? '–'}</span>}
@@ -302,9 +314,11 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
     } else if (k === 'h' || k === 'H') giveHint();
   }
 
-  function guess(p: Pt | null) {
+  function guess(p: Pt | null, timedOut = false) {
     if (phase !== 'ask') return;
-    const r = scoreGuess(town, p, hint, Date.now() - qStart);
+    const elapsed = Date.now() - qStart;
+    const r = scoreGuess(town, p, hint, limitMs ? Math.min(elapsed, limitMs) : elapsed, timedOut);
+    clearTownProgress(timerKey, i);
     setResults(rs => [...rs.slice(0, i), r]);
     setPending(null);
     setPhase('reveal');
@@ -322,6 +336,7 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
     if (phase !== 'ask' || hint >= town.nb.length || Date.now() - qStart < DOUBLE_TAP_MS) return;
     const h = hint + 1;
     setHint(h);
+    if (timerKey) localStorage.setItem(`hp:qh:${timerKey}:${i}`, String(h));
     setToast({ name: town.name, nbs: town.nb.slice(0, h).map(n => n.name) });
   }
 
@@ -329,8 +344,8 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
     if (phase !== 'reveal' || save !== 'idle') return;
     if (i >= towns.length - 1) { setPhase('done'); return; }
     setI(i + 1);
-    setHint(0);
-    setQStart(Date.now());
+    setHint(getSavedHint(timerKey, i + 1));
+    setQStart(getQuestionStart(startKey, i + 1));
     setNow(Date.now());
     setPhase('ask');
   }
@@ -343,6 +358,25 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
     if (reduced) map.fitBounds(bounds, o);
     else map.flyToBounds(bounds, { ...o, duration: 0.7 });
   }
+}
+
+// a reload must not restart the clock on a town that was already on screen, nor drop its hints
+function getQuestionStart(timerKey: string | undefined, idx: number) {
+  if (!timerKey) return Date.now();
+  const key = `hp:qs:${timerKey}:${idx}`;
+  const stored = Number(localStorage.getItem(key));
+  if (stored) return stored;
+  const now = Date.now();
+  localStorage.setItem(key, String(now));
+  return now;
+}
+
+const getSavedHint = (timerKey: string | undefined, idx: number) => timerKey ? Number(localStorage.getItem(`hp:qh:${timerKey}:${idx}`)) || 0 : 0;
+
+function clearTownProgress(timerKey: string | undefined, idx: number) {
+  if (!timerKey) return;
+  localStorage.removeItem(`hp:qs:${timerKey}:${idx}`);
+  localStorage.removeItem(`hp:qh:${timerKey}:${idx}`);
 }
 
 function getHomeBounds(canton: string) {

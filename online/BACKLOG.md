@@ -25,9 +25,6 @@ Open:
 ## Region pick per round
 The player starting a round picks its region from 3 random cantons or regions, so you can play your home turf.
 
-## Time limit per town
-Optional duel setting.
-
 ## E-mail login
 For people without a Google account (mainly iPhone users). Guests can be linked the same way as with Google. Passwordless e-mail links would be nicer, but Firebase Spark sends only 5 of those a day.
 

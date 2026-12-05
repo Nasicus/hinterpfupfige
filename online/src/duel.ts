@@ -4,10 +4,11 @@ import {
 import { useEffect, useState } from 'react';
 import { CNAMES, CODES, getPool, type LevelId } from './data';
 import type { Dict } from './i18n';
-import { sample, toSnap, type Guess, type Snap } from './geo';
+import { formatLimit, sample, toSnap, type Guess, type Snap } from './geo';
 import { db } from './firebase';
 
-export type Settings = { rounds: number; perRound: number; level: LevelId; canton: string };
+// timeLimit: seconds per Gemeinde, 0 = none; missing in duels from before it existed
+export type Settings = { rounds: number; perRound: number; level: LevelId; canton: string; timeLimit?: number };
 export type Round = { by: string; towns: Snap[] };
 export type Duel = {
   id: string;
@@ -23,7 +24,7 @@ export type Duel = {
   updatedAt: Timestamp | null;
 };
 
-export const DEFAULT_SETTINGS: Settings = { rounds: 5, perRound: 3, level: 'towns', canton: '' };
+export const DEFAULT_SETTINGS: Settings = { rounds: 5, perRound: 3, level: 'towns', canton: '', timeLimit: 60 };
 
 // ---------- turn logic (Quizduell order: A starts R1, B plays R1 + starts R2, A plays R2 + starts R3, …) ----------
 
@@ -77,7 +78,8 @@ export function getScoreboard(d: Duel, uid: string) {
 
 export function describe(s: Settings, t: Dict) {
   const region = s.canton ? CNAMES[CODES.indexOf(s.canton)] : t.allOfSwitzerlandLower;
-  return t.describe(s.rounds, s.perRound, t.levels[s.level], region);
+  const time = s.timeLimit ? t.timePerTown(formatLimit(s.timeLimit)) : t.unlimitedTime;
+  return `${t.describe(s.rounds, s.perRound, t.levels[s.level], region)} · ${time}`;
 }
 
 // points, then less time; '' = draw

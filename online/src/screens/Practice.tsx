@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Game } from '../components/Game';
+import { TimeLimitPicker } from '../components/TimeLimitPicker';
 import { TownsPicker } from '../components/TownsPicker';
 import { getPool, type LevelId } from '../data';
 import { sample, toSnap } from '../geo';
@@ -8,11 +9,12 @@ import { Link, useTitle } from '../router';
 
 const KEY = 'hp:practice';
 const ROUND = 10;
+type PracticeSettings = { level: LevelId; canton: string; timeLimit: number };
 
 export function Practice() {
   const t = useT();
   useTitle(`${t.practice} · Hinterpfupfige`);
-  const [s, setS] = useState<{ level: LevelId; canton: string }>(() => ({ level: 'towns', canton: '', ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }));
+  const [s, setS] = useState<PracticeSettings>(() => ({ level: 'towns', canton: '', timeLimit: 60, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }));
   const [game, setGame] = useState(() => ({ n: 0, towns: pickTowns(s.level, s.canton) }));
 
   return (
@@ -22,9 +24,12 @@ export function Practice() {
       saved={[]}
       heading={t.practiceHeading(ROUND)}
       canton={s.canton}
+      timeLimit={s.timeLimit}
       settings={<>
         <div className="eyebrow">{t.whichTowns}</div>
-        <TownsPicker level={s.level} canton={s.canton} onChange={handleSettings} />
+        <TownsPicker level={s.level} canton={s.canton} onChange={v => handleSettings({ ...s, ...v })} />
+        <div className="eyebrow">{t.timeLimit}</div>
+        <TimeLimitPicker value={s.timeLimit} onChange={timeLimit => handleSettings({ ...s, timeLimit })} />
       </>}
       doneActions={<>
         <button className="btn primary" onClick={() => restart(s)}>{t.playAgain}</button>
@@ -33,13 +38,13 @@ export function Practice() {
     />
   );
 
-  function handleSettings(v: { level: LevelId; canton: string }) {
+  function handleSettings(v: PracticeSettings) {
     setS(v);
     localStorage.setItem(KEY, JSON.stringify(v));
     restart(v);
   }
 
-  function restart(v: { level: LevelId; canton: string }) {
+  function restart(v: PracticeSettings) {
     setGame(g => ({ n: g.n + 1, towns: pickTowns(v.level, v.canton) }));
   }
 }

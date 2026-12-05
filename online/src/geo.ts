@@ -3,7 +3,7 @@ import { T, type Town } from './data';
 export type Pt = { lat: number; lon: number };
 // a town as frozen into a duel: survives data rebuilds and yearly Gemeinde mergers
 export type Snap = { name: string; c: number; lat: number; lon: number; pop: number; nb: { name: string; lat: number; lon: number }[] };
-export type Guess = { g: Pt | null; d: number | null; pts: number; hint: number; ms: number };
+export type Guess = { g: Pt | null; d: number | null; pts: number; hint: number; ms: number; timedOut?: true };
 
 const rad = Math.PI / 180;
 export function getDistance(a: Pt, b: Pt) {
@@ -17,6 +17,7 @@ export const getPoints = (d: number) => d <= 0.5 ? 1000 : Math.round(1000 * Math
 export const HINT_MULT = [1, 0.7, 0.5, 0.35, 0.25]; // index = neighbours revealed
 export const getTone = (p: number) => p >= 700 ? 'good' : p >= 300 ? 'mid' : 'bad';
 export function getVerdict(r: Guess) {
+  if (r.timedOut) return 'timeUp';
   if (!r.g || r.d == null) return 'skipped';
   if (r.d <= 2) return 'hammer';
   if (r.d <= 7) return 'veryGood';
@@ -29,6 +30,8 @@ const nf = new Intl.NumberFormat('de-CH');
 export const formatNumber = (n: number) => nf.format(n);
 export const formatKm = (d: number) => (d < 10 ? d.toFixed(1) : String(Math.round(d))) + ' km';
 export const formatClock = (ms: number) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+// a time limit: 30 s, 1 min, 90 s, 2 min
+export const formatLimit = (s: number) => s >= 60 && s % 60 === 0 ? `${s / 60} min` : `${s} s`;
 export const formatSecs = (ms: number) => ms < 60000 ? (ms / 1000).toFixed(1) + ' s' : formatClock(ms);
 
 export function sample<X>(p: X[], n: number): X[] {
@@ -73,8 +76,8 @@ export const toSnap = (t: Town): Snap => ({
   nb: findNeighbors(t).map(n => ({ name: n.name, lat: n.lat, lon: n.lon })),
 });
 
-export function scoreGuess(t: Snap, g: Pt | null, hint: number, ms: number): Guess {
-  if (!g) return { g: null, d: null, pts: 0, hint, ms: Math.round(ms) };
+export function scoreGuess(t: Snap, g: Pt | null, hint: number, ms: number, timedOut = false): Guess {
+  if (!g) return { g: null, d: null, pts: 0, hint, ms: Math.round(ms), ...(timedOut && { timedOut: true as const }) };
   const d = getDistance(g, t);
   const round5 = (x: number) => Math.round(x * 1e5) / 1e5;
   return { g: { lat: round5(g.lat), lon: round5(g.lon) }, d: Math.round(d * 100) / 100, pts: Math.round(getPoints(d) * HINT_MULT[hint]), hint, ms: Math.round(ms) };

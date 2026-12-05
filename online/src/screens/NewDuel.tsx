@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { NameGate, Page, Segmented } from '../components/Page';
+import { TimeLimitPicker } from '../components/TimeLimitPicker';
 import { TownsPicker } from '../components/TownsPicker';
 import { getPool } from '../data';
 import { createDuel, DEFAULT_SETTINGS, type Settings } from '../duel';
@@ -30,6 +31,8 @@ export function NewDuel({ uid }: { uid: string }) {
           <div className="eyebrow">{t.perRound}</div>
           <Segmented label={t.perRound} value={s.perRound} onChange={perRound => setS({ ...s, perRound })}
             options={[1, 3, 5, 10].map(v => ({ value: v, label: v }))} />
+          <div className="eyebrow">{t.timeLimit}</div>
+          <TimeLimitPicker value={s.timeLimit ?? 0} onChange={timeLimit => setS({ ...s, timeLimit })} />
           <div className="eyebrow">{t.whichTowns}</div>
           <TownsPicker level={s.level} canton={s.canton} onChange={v => setS({ ...s, ...v })} />
           <p className="worth">

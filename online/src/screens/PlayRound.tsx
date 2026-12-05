@@ -45,6 +45,8 @@ export function PlayRound({ id, uid }: { id: string; uid: string }) {
       opponent={o && isRoundDone(d, o, r) ? { name: oName!, guesses: getGuesses(d, o, r) } : undefined}
       heading={t.roundOf(r + 1, d.settings.rounds, oName ?? '?')}
       canton={d.settings.canton}
+      timeLimit={d.settings.timeLimit ?? 0}
+      timerKey={`${id}:${r}`}
       fairPlay
       doneActions={<>
         {after?.kind === 'start'
