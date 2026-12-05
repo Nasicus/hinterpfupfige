@@ -10,7 +10,7 @@ export type Opponent = { name: string; guesses: Guess[] };
 
 const CH = L.latLngBounds([45.82, 5.95], [47.81, 10.5]);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BASE_KEY = 'hp:base';
+const BASE_KEY = 'hp:basemap'; // only an explicit pick; 'hp:base' was written on every visit
 const escapeHtml = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
 
@@ -70,7 +70,6 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
   useEffect(() => {
     const b = BASEMAPS.find(x => x.id === base)!;
     const layer = L.tileLayer(b.url, b.o).addTo(mapRef.current!);
-    localStorage.setItem(BASE_KEY, base);
     return () => { layer.remove(); };
   }, [base]);
 
@@ -176,7 +175,7 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
         <section className="settings" aria-label={t.settings}>
           {settings}
           <div className="eyebrow">{t.map}</div>
-          <Segmented label={t.mapStyle} value={base} onChange={setBaseId} options={BASEMAPS.map(b => ({ value: b.id, label: b.label }))} />
+          <Segmented label={t.mapStyle} value={base} onChange={handleBaseChange} options={BASEMAPS.map(b => ({ value: b.id, label: b.label }))} />
           <LangSelect />
         </section>
       </aside>
@@ -263,6 +262,11 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
   }
 
   // ---------- actions ----------
+  function handleBaseChange(id: string) {
+    localStorage.setItem(BASE_KEY, id);
+    setBaseId(id);
+  }
+
   function handleMapClick(p: Pt) {
     if (phase !== 'ask') return;
     if (touchRef.current) setPending(p); // touch: drop a pin first, confirm with the button
