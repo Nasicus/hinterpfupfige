@@ -224,7 +224,7 @@ kbd { font: 500 11px var(--f-ui); padding: 2px 5px; border-radius: 3px; border: 
   padding: 8px 4px; background: none; border: 0; border-bottom: 1px solid var(--rule);
   text-align: left; cursor: pointer; font-variant-numeric: tabular-nums;
 }
-.recap.vs button { grid-template-columns: minmax(0, 1fr) auto 46px 40px 40px; }
+.recap.has-opp button { grid-template-columns: minmax(0, 1fr) auto 46px 40px 40px; }
 .recap button:hover { background: var(--chip); }
 .recap .rn { overflow-wrap: anywhere; }
 .recap small { color: var(--muted); font-size: 11px; margin-left: 4px; }

@@ -241,7 +241,7 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
         {oppTotal != null && <div className={'best' + (total > oppTotal ? ' new' : '')}>{opponent!.name}: {formatNumber(oppTotal)}{' · '}{total > oppTotal ? t.roundYours : total < oppTotal ? t.roundTheirs : t.roundTied}</div>}
         <div className="best">{t.timeAvg(formatClock(totalMs), formatSecs(totalMs / towns.length))}</div>
       </div>
-      <ol className={'recap' + (opp ? ' vs' : '')}>
+      <ol className={'recap' + (opp ? ' has-opp' : '')}>
         {towns.map((x, j) => {
           const r = results[j];
           if (!r) return null;
