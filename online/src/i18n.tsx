@@ -5,6 +5,8 @@ const pluralize = (n: number, one: string, many: string) => (n === 1 ? one : man
 
 const en = {
   brandSub: 'Swiss Gemeinde duels',
+  seoTitle: 'Hinterpfupfige · the Swiss Gemeinde map duel',
+  seoDescription: 'Wo isch das Kaff? Find Swiss Gemeinden on the map and challenge friends to a duel with the same towns. Free, in the browser.',
   loading: 'Loading…',
   signInFailed: (e: string) => `Couldn't sign in: ${e}`,
   home: 'Home',
@@ -149,6 +151,8 @@ export type Dict = typeof en;
 // Swiss Standard German: "ss", never "ß"
 const de: Dict = {
   brandSub: 'Gemeinde-Duelle',
+  seoTitle: 'Hinterpfupfige · das Gemeinde-Duell auf der Schweizer Karte',
+  seoDescription: 'Wo isch das Kaff? Finde Schweizer Gemeinden auf der Karte und fordere Freunde zum Duell heraus: dieselben Gemeinden für beide. Gratis im Browser.',
   loading: 'Lädt…',
   signInFailed: e => `Anmeldung fehlgeschlagen: ${e}`,
   home: 'Startseite',
@@ -283,6 +287,8 @@ const de: Dict = {
 
 const gsw: Dict = {
   brandSub: 'Gmeind-Duell',
+  seoTitle: 'Hinterpfupfige · s Gmeind-Duell uf de Schwiizer Chartä',
+  seoDescription: 'Wo isch das Kaff? Find Schwiizer Gmeinde uf de Chartä und forder dini Fründe zum Duell use: di gliiche Gmeinde für beidi. Gratis im Browser.',
   loading: 'Am Lade…',
   signInFailed: e => `Amälde hät nöd klappt: ${e}`,
   home: 'Startsite',
@@ -424,8 +430,18 @@ export const LANGS: { id: Lang; label: string }[] = [
 ];
 const KEY = 'hp:lang';
 
-// de-CH browsers get Swiss German: it's a game among Swiss friends
-function detectLang(): Lang {
+// start page per language, prerendered for search engines; '/' forwards to one of them (scripts/prerender.mjs)
+export const LANG_PATHS: Record<Lang, string> = { gsw: '/ch', de: '/de', en: '/en' };
+export const getPathLang = (path: string) => (Object.keys(LANG_PATHS) as Lang[]).find(l => LANG_PATHS[l] === path.replace(/\/$/, ''));
+
+// a language URL wins and sticks; otherwise de-CH browsers get Swiss German: it's a game among Swiss friends.
+// Keep in sync with the redirect script for '/' in scripts/prerender.mjs.
+function getInitialLang(): Lang {
+  const fromPath = getPathLang(location.pathname);
+  if (fromPath) {
+    localStorage.setItem(KEY, fromPath);
+    return fromPath;
+  }
   const saved = localStorage.getItem(KEY);
   if (saved === 'en' || saved === 'de' || saved === 'gsw') return saved;
   for (const l of navigator.languages) {
@@ -438,8 +454,9 @@ function detectLang(): Lang {
 
 const LangContext = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: 'en', setLang: () => {} });
 
-export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState(detectLang);
+// `initial` skips detection, for prerendering where there's no browser
+export function LangProvider({ children, initial }: { children: ReactNode; initial?: Lang }) {
+  const [lang, setLangState] = useState(() => initial ?? getInitialLang());
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   return <LangContext.Provider value={{ lang, setLang }}>{children}</LangContext.Provider>;
 
@@ -450,13 +467,20 @@ export function LangProvider({ children }: { children: ReactNode }) {
 }
 
 export const useT = () => DICTS[useContext(LangContext).lang];
+export const getDict = (l: Lang) => DICTS[l];
 
 export function LangSelect() {
   const { lang, setLang } = useContext(LangContext);
   const t = useT();
   return (
-    <select aria-label={t.language} value={lang} onChange={e => setLang(e.target.value as Lang)}>
+    <select aria-label={t.language} value={lang} onChange={e => handleChange(e.target.value as Lang)}>
       {LANGS.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}
     </select>
   );
+
+  // on a language's start page the URL follows, or a reload would switch back; same page, so no navigation
+  function handleChange(l: Lang) {
+    setLang(l);
+    if (getPathLang(location.pathname)) history.replaceState(null, '', LANG_PATHS[l]);
+  }
 }

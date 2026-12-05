@@ -328,7 +328,7 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 .landing-sign { position: absolute; inset: 0; display: grid; place-content: center; justify-items: stretch; gap: 10px; padding: 0 6%; }
 .landing-sign .eyebrow { justify-self: center; }
 .landing-sign .sign { min-width: min(560px, 86vw); padding: 26px 30px; box-shadow: 0 10px 30px rgb(0 0 0 / .18); }
-.landing-sign .sign-name { margin: 0; font-size: clamp(30px, 6.2vw, 58px); line-height: 1.05; }
+.landing-sign .sign-name { animation: none; margin: 0; font-size: clamp(30px, 6.2vw, 58px); line-height: 1.05; }
 .landing-sign .facts { margin-top: 0; padding: 0 4px; }
 .landing-body { max-width: 560px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
 .landing-body .lead { color: var(--ink); font-size: 17px; }

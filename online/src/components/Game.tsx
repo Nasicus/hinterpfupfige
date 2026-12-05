@@ -1,9 +1,11 @@
 import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { attachBasemap, escapeHtml } from '../basemap';
 import { BASEMAPS, CNAMES, CODES, T } from '../data';
 import { formatClock, formatNumber, HINT_MULT, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getDistance, type Guess, type Pt, type Snap } from '../geo';
 import { LangSelect, useT } from '../i18n';
+import { useTitle } from '../router';
 import { Brand, Segmented } from './Page';
 
 type Phase = 'ask' | 'reveal' | 'done';
@@ -25,6 +27,7 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
   doneActions: ReactNode;
   settings?: ReactNode; // above the map style picker
 }) {
+  useTitle(`${heading} · Hinterpfupfige`);
   const [results, setResults] = useState<Guess[]>(saved);
   const [i, setI] = useState(Math.min(saved.length, towns.length - 1));
   const [phase, setPhase] = useState<Phase>(saved.length >= towns.length ? 'done' : 'ask');

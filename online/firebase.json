@@ -11,8 +11,16 @@
     ],
     "rewrites": [
       {
-        "source": "**",
-        "destination": "/index.html"
+        "source": "/d/**",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/new",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/practice",
+        "destination": "/app.html"
       }
     ],
     "headers": [
@@ -34,7 +42,9 @@
           }
         ]
       }
-    ]
+    ],
+    "cleanUrls": true,
+    "trailingSlash": false
   },
   "emulators": {
     "auth": {

@@ -33,5 +33,5 @@ export function useUid() {
 }
 
 const NAME_KEY = 'hp:name';
-export const getName = () => localStorage.getItem(NAME_KEY) ?? '';
+export const getName = () => globalThis.localStorage?.getItem(NAME_KEY) ?? ''; // also runs when prerendering, without a browser
 export const setName = (n: string) => localStorage.setItem(NAME_KEY, n.trim());

@@ -10,11 +10,14 @@ import {
 import { db, getName } from '../firebase';
 import { formatSecs, formatNumber, formatKm, getTone } from '../geo';
 import { useT, type Dict } from '../i18n';
-import { go, Link } from '../router';
+import { go, Link, useTitle } from '../router';
 
 export function DuelView({ id, uid }: { id: string; uid: string }) {
   const t = useT();
   const { duel: d, error, loading } = useDuel(id);
+  useTitle(!d ? 'Hinterpfupfige'
+    : d.players.includes(uid) ? `${d.players.map(p => d.names[p]).join(' vs ')} · Hinterpfupfige`
+    : `${t.challengesYou(d.names[d.players[0]])} · Hinterpfupfige`);
   const [busy, setBusy] = useState(false);
   const [armed, setArmed] = useState(false);
 

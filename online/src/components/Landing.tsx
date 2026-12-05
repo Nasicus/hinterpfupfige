@@ -1,18 +1,22 @@
 import { useMemo, type ReactNode } from 'react';
 import { T } from '../data';
-import { formatNumber, sample } from '../geo';
+import { formatNumber } from '../geo';
 import { LangSelect, useT } from '../i18n';
 import { Link } from '../router';
 
 // equirectangular, squashed by cos(46.8°) so Switzerland keeps its shape
 const W = 5.95, N = 47.81, KX = Math.cos(46.8 * Math.PI / 180);
-const toXY = (lat: number, lon: number) => [(lon - W) * KX * 100, (N - lat) * 100];
+const round1 = (v: number) => Math.round(v * 10) / 10; // keeps the prerendered HTML small
+const toXY = (lat: number, lon: number) => [round1((lon - W) * KX * 100), round1((N - lat) * 100)];
 const VIEW = `0 0 ${(10.5 - W) * KX * 100} ${(N - 45.82) * 100}`;
 
 // every Gemeinde as a dot: Switzerland's outline without showing a map
 function DotMap() {
-  // north of ~47.2° stays clear of the sign; small towns only
-  const pins = useMemo(() => sample(T.slice(200).filter(t => t.lat > 47.2), 3), []);
+  // north of ~47.2° stays clear of the sign; fixed picks, so the prerendered page and the app show the same pins
+  const pins = useMemo(() => {
+    const north = T.slice(200).filter(t => t.lat > 47.2).sort((a, b) => a.lon - b.lon);
+    return [1, 3, 5].map(k => north[Math.floor(north.length * k / 6)]);
+  }, []);
   return (
     <div className="dotmap">
       <svg viewBox={VIEW} aria-hidden="true">

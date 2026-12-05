@@ -6,12 +6,13 @@ import { createDuel, DEFAULT_SETTINGS, type Settings } from '../duel';
 import { getName } from '../firebase';
 import { formatNumber } from '../geo';
 import { useT } from '../i18n';
-import { go } from '../router';
+import { go, useTitle } from '../router';
 
 const LAST_KEY = 'hp:lastSettings';
 
 export function NewDuel({ uid }: { uid: string }) {
   const t = useT();
+  useTitle(`${t.newDuel} · Hinterpfupfige`);
   const [s, setS] = useState<Settings>(() => ({ ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(LAST_KEY) ?? '{}') }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

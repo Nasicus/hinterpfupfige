@@ -7,7 +7,7 @@
     "predev": "npm run towns",
     "dev": "vite",
     "prebuild": "npm run towns",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build --ssr src/prerender.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "preview": "vite preview",
     "emulators": "firebase emulators:start --only auth,firestore",
     "deploy": "npm run build && firebase deploy --only hosting,firestore"

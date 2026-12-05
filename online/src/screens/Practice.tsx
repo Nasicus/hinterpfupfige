@@ -4,13 +4,14 @@ import { TownsPicker } from '../components/TownsPicker';
 import { getPool, type LevelId } from '../data';
 import { sample, toSnap } from '../geo';
 import { useT } from '../i18n';
-import { Link } from '../router';
+import { Link, useTitle } from '../router';
 
 const KEY = 'hp:practice';
 const ROUND = 10;
 
 export function Practice() {
   const t = useT();
+  useTitle(`${t.practice} · Hinterpfupfige`);
   const [s, setS] = useState<{ level: LevelId; canton: string }>(() => ({ level: 'towns', canton: '', ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }));
   const [game, setGame] = useState(() => ({ n: 0, towns: pickTowns(s.level, s.canton) }));
 

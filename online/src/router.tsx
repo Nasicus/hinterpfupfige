@@ -26,3 +26,7 @@ export function Link({ to, className, children }: { to: string; className?: stri
     go(to);
   }
 }
+
+export function useTitle(title: string) {
+  useEffect(() => { document.title = title; }, [title]);
+}

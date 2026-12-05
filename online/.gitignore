@@ -3,3 +3,4 @@ dist
 src/data/towns.json
 .firebase
 *-debug.log
+dist-ssr
