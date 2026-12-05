@@ -1,0 +1,441 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import type { LevelId } from './data';
+
+const pluralize = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
+const en = {
+  brandSub: 'Swiss Gemeinde duels',
+  loading: 'Loading…',
+  signInFailed: (e: string) => `Couldn't sign in: ${e}`,
+  home: 'Home',
+  ok: 'OK',
+
+  // home
+  lead: 'Wo isch das Kaff? Challenge a friend to a Gemeinde duel: same towns for both, closest pin wins.',
+  newDuel: 'New duel',
+  practice: 'Practice',
+  loadingDuels: 'Loading your duels…',
+  noDuels: 'No duels yet. Start one and send the link to someone.',
+  listYourTurn: 'Your turn',
+  listWaiting: 'Waiting',
+  listFinished: 'Finished',
+  playingAs: (name: string) => <>Playing as <b>{name}</b> on this device.</>,
+  nobodyYet: 'Nobody yet',
+  rowRound: (r: number, n: number) => `Round ${r}/${n}`,
+  rowYourTurn: 'your turn',
+  rowWaitingAccept: 'waiting for someone to accept',
+  rowWaitingFor: (name: string) => `waiting for ${name}`,
+  youWon: 'You won',
+  theyWon: (name: string) => `${name} won`,
+  draw: 'Draw',
+
+  // nickname
+  nickPrompt: 'What should your opponents call you?',
+  nickPlaceholder: 'Nickname',
+
+  // new duel
+  rounds: 'Rounds',
+  perRound: 'Gemeinden per round',
+  whichTowns: 'Which towns',
+  canton: 'Canton',
+  allOfSwitzerland: 'All of Switzerland',
+  levels: { cities: 'Cities', towns: 'Towns', villages: 'Villages', all: 'All', classics: 'Classics' } satisfies Record<LevelId, string>,
+  poolInfo: (total: number, pool: string) => <><b>{total}</b> {pluralize(total, 'Gemeinde', 'Gemeinden')} per player, picked from {pool}.</>,
+  poolTooSmall: ' Not enough for all rounds, some will repeat.',
+  create: 'Create and play round 1',
+  createFailed: (e: string) => `Couldn't create the duel: ${e}`,
+  howTurnsWork: "You play the first round, then send the link. Rounds alternate: whoever's turn it is plays the open round and starts the next one.",
+  describe: (rounds: number, perRound: number, level: string, region: string) =>
+    `${rounds} ${pluralize(rounds, 'round', 'rounds')} × ${perRound} ${pluralize(perRound, 'Gemeinde', 'Gemeinden')} · ${level} · ${region}`,
+  allOfSwitzerlandLower: 'all of Switzerland',
+
+  // duel
+  loadingDuel: 'Loading duel…',
+  duelNotFound: 'Duel not found.',
+  playRound: (r: number) => `Play round ${r}`,
+  startRound: (r: number) => `Start round ${r}`,
+  rematch: 'Rematch',
+  shareHint: 'Send the link to whoever you want to play. The first person to open it takes the duel.',
+  deleteDuel: 'Delete duel',
+  sureClickAgain: 'Sure? Click again',
+  statusWon: 'Gwunne! You won.',
+  statusWonFaster: (me: string, them: string) => `Gwunne! Same points, but you were faster (${me} vs ${them}).`,
+  statusLost: (name: string) => `${name} won. Revanche?`,
+  statusLostSlower: (name: string, them: string, me: string) => `${name} won: same points, but faster (${them} vs ${me}). Revanche?`,
+  statusDraw: 'Draw. Exactly the same, unbelievable.',
+  statusYourTurn: 'Your turn.',
+  statusWaitingAccept: 'Waiting for someone to accept.',
+  statusPlayFirst: 'Play round 1, then send the link.',
+  statusWaitingFor: (name: string) => `Waiting for ${name}.`,
+  roundN: (r: number) => `Round ${r}`,
+  playedHidden: "Played. You'll see it after your round.",
+  skipped: 'skipped',
+  duelFull: 'This duel already has two players.',
+  startYourOwn: 'Start your own',
+  challengesYou: (name: string) => `${name} challenges you`,
+  joinLead: 'Same Gemeinden for both of you, closest pin wins.',
+  joinNickPrompt: 'Pick a nickname to accept',
+  acceptDuel: 'Accept duel',
+  joinFailed: "Couldn't join the duel. Someone else might have been faster.",
+
+  // share
+  sendChallenge: 'Send challenge link',
+  remind: (name: string) => `Remind ${name}`,
+  linkCopied: 'Link copied',
+  someone: 'Someone',
+  shareChallenge: (name: string) => `${name} challenges you to a Gemeinde duel. Wo isch das Kaff?`,
+  shareNudge: (name: string) => `${name} is waiting for you in our Gemeinde duel. Your turn!`,
+
+  // play
+  roundOf: (r: number, n: number, opp: string) => `Round ${r} of ${n} · vs ${opp}`,
+  pickingTowns: 'Picking Gemeinden…',
+  startFailed: (e: string) => `Couldn't start the round: ${e}`,
+  backToDuel: 'Back to duel',
+  practiceHeading: (n: number) => `Practice · ${n} towns, nothing saved`,
+  playAgain: 'Play again',
+  duelSomeone: 'Duel someone',
+
+  // game
+  townOf: (i: number, n: number) => <>Town <b>{i}</b> of {n}</>,
+  pts: 'pts',
+  time: 'Time',
+  inhabitants: (n: string) => `${n} inhabitants`,
+  cantonUnknown: 'Kanton ?',
+  cantonName: (name: string) => `Kanton ${name}`,
+  promptPending: 'Pin dropped. Confirm it, or tap somewhere else.',
+  promptTouch: 'Tap the map where it is.',
+  promptMouse: 'Click the map where it is.',
+  subTouch: 'Pinch to zoom.',
+  subMouse: 'Scroll to zoom, drag to pan.',
+  near: 'Near',
+  nearInline: 'near',
+  guessHere: 'Guess here',
+  giveHint: 'Give hint',
+  anotherHint: (left: number) => `Another hint (${left} left)`,
+  justShowMe: 'Just show me',
+  worthUpTo: (pts: string, hints: number) => <>Worth up to <b>{pts}</b> pts{hints > 0 && ` after ${hints} ${pluralize(hints, 'hint', 'hints')}`}.</>,
+  hintsUsed: (n: number) => `${n} ${pluralize(n, 'hint', 'hints')}`,
+  kmOff: (km: string) => `${km} off`,
+  skippedCap: 'Skipped',
+  yourPin: 'your pin',
+  neighbours: 'Neighbours',
+  nextTown: 'Next town',
+  seeSummary: 'See round summary',
+  saving: 'Saving…',
+  saveFailed: "Couldn't save your guess.",
+  retry: 'Retry',
+  roundComplete: 'Round complete',
+  roundYours: 'round is yours',
+  roundTheirs: 'round goes to them',
+  roundTied: 'tied',
+  timeAvg: (total: string, avg: string) => `Time ${total} · avg ${avg} per town`,
+  settings: 'Settings',
+  map: 'Map',
+  mapStyle: 'Map style',
+  noNames: 'No names',
+  language: 'Language',
+  verdicts: { skipped: 'Now you know', hammer: 'Spot on!', veryGood: 'Very good', notBad: 'Not bad', roughly: 'Roughly…', lost: 'Where are you?!' },
+};
+
+export type Dict = typeof en;
+
+// Swiss Standard German: "ss", never "ß"
+const de: Dict = {
+  brandSub: 'Gemeinde-Duelle',
+  loading: 'Lädt…',
+  signInFailed: e => `Anmeldung fehlgeschlagen: ${e}`,
+  home: 'Startseite',
+  ok: 'OK',
+
+  lead: 'Wo isch das Kaff? Fordere jemanden zum Gemeinde-Duell heraus: dieselben Gemeinden für beide, wer näher dran ist, gewinnt.',
+  newDuel: 'Neues Duell',
+  practice: 'Üben',
+  loadingDuels: 'Deine Duelle werden geladen…',
+  noDuels: 'Noch keine Duelle. Starte eines und schick jemandem den Link.',
+  listYourTurn: 'Du bist dran',
+  listWaiting: 'Warten',
+  listFinished: 'Beendet',
+  playingAs: name => <>Du spielst als <b>{name}</b> auf diesem Gerät.</>,
+  nobodyYet: 'Noch niemand',
+  rowRound: (r, n) => `Runde ${r}/${n}`,
+  rowYourTurn: 'du bist dran',
+  rowWaitingAccept: 'warten, bis jemand annimmt',
+  rowWaitingFor: name => `${name} ist dran`,
+  youWon: 'Gewonnen',
+  theyWon: name => `${name} hat gewonnen`,
+  draw: 'Unentschieden',
+
+  nickPrompt: 'Wie sollen dich deine Gegner nennen?',
+  nickPlaceholder: 'Spitzname',
+
+  rounds: 'Runden',
+  perRound: 'Gemeinden pro Runde',
+  whichTowns: 'Welche Gemeinden',
+  canton: 'Kanton',
+  allOfSwitzerland: 'Ganze Schweiz',
+  levels: { cities: 'Städte', towns: 'Kleinstädte', villages: 'Dörfer', all: 'Alle', classics: 'Klassiker' },
+  poolInfo: (total, pool) => <><b>{total}</b> {pluralize(total, 'Gemeinde', 'Gemeinden')} pro Spieler, ausgewählt aus {pool}.</>,
+  poolTooSmall: ' Zu wenige für alle Runden, einige kommen mehrmals vor.',
+  create: 'Erstellen und Runde 1 spielen',
+  createFailed: e => `Duell konnte nicht erstellt werden: ${e}`,
+  howTurnsWork: 'Du spielst die erste Runde und schickst dann den Link. Danach abwechselnd: Wer dran ist, spielt die offene Runde und startet die nächste.',
+  describe: (rounds, perRound, level, region) =>
+    `${rounds} ${pluralize(rounds, 'Runde', 'Runden')} × ${perRound} ${pluralize(perRound, 'Gemeinde', 'Gemeinden')} · ${level} · ${region}`,
+  allOfSwitzerlandLower: 'ganze Schweiz',
+
+  loadingDuel: 'Duell wird geladen…',
+  duelNotFound: 'Duell nicht gefunden.',
+  playRound: r => `Runde ${r} spielen`,
+  startRound: r => `Runde ${r} starten`,
+  rematch: 'Revanche',
+  shareHint: 'Schick den Link, wem du willst. Wer ihn zuerst öffnet, ist dein Gegner.',
+  deleteDuel: 'Duell löschen',
+  sureClickAgain: 'Sicher? Nochmals klicken',
+  statusWon: 'Gewonnen!',
+  statusWonFaster: (me, them) => `Gewonnen! Gleich viele Punkte, aber du warst schneller (${me} gegen ${them}).`,
+  statusLost: name => `${name} hat gewonnen. Revanche?`,
+  statusLostSlower: (name, them, me) => `${name} hat gewonnen: gleich viele Punkte, aber schneller (${them} gegen ${me}). Revanche?`,
+  statusDraw: 'Unentschieden. Exakt gleich, unglaublich.',
+  statusYourTurn: 'Du bist dran.',
+  statusWaitingAccept: 'Warten, bis jemand annimmt.',
+  statusPlayFirst: 'Spiel Runde 1, dann schick den Link.',
+  statusWaitingFor: name => `${name} ist dran.`,
+  roundN: r => `Runde ${r}`,
+  playedHidden: 'Gespielt. Du siehst es nach deiner Runde.',
+  skipped: 'übersprungen',
+  duelFull: 'Dieses Duell hat schon zwei Spieler.',
+  startYourOwn: 'Eigenes starten',
+  challengesYou: name => `${name} fordert dich heraus`,
+  joinLead: 'Dieselben Gemeinden für euch beide, wer näher dran ist, gewinnt.',
+  joinNickPrompt: 'Wähle einen Spitznamen, um anzunehmen',
+  acceptDuel: 'Duell annehmen',
+  joinFailed: 'Beitritt fehlgeschlagen. Vielleicht war jemand schneller.',
+
+  sendChallenge: 'Link schicken',
+  remind: name => `${name} erinnern`,
+  linkCopied: 'Link kopiert',
+  someone: 'Jemand',
+  shareChallenge: name => `${name} fordert dich zum Gemeinde-Duell heraus. Wo isch das Kaff?`,
+  shareNudge: name => `${name} wartet im Gemeinde-Duell auf dich. Du bist dran!`,
+
+  roundOf: (r, n, opp) => `Runde ${r} von ${n} · gegen ${opp}`,
+  pickingTowns: 'Gemeinden werden ausgewählt…',
+  startFailed: e => `Runde konnte nicht gestartet werden: ${e}`,
+  backToDuel: 'Zurück zum Duell',
+  practiceHeading: n => `Üben · ${n} Gemeinden, nichts wird gespeichert`,
+  playAgain: 'Nochmals',
+  duelSomeone: 'Jemanden herausfordern',
+
+  townOf: (i, n) => <>Gemeinde <b>{i}</b> von {n}</>,
+  pts: 'Pkt.',
+  time: 'Zeit',
+  inhabitants: n => `${n} Einwohner`,
+  cantonUnknown: 'Kanton ?',
+  cantonName: name => `Kanton ${name}`,
+  promptPending: 'Pin gesetzt. Bestätige oder tippe woanders hin.',
+  promptTouch: 'Tippe auf die Karte, wo es liegt.',
+  promptMouse: 'Klicke auf die Karte, wo es liegt.',
+  subTouch: 'Mit zwei Fingern zoomen.',
+  subMouse: 'Mausrad zum Zoomen, ziehen zum Verschieben.',
+  near: 'In der Nähe',
+  nearInline: 'bei',
+  guessHere: 'Hier ist es',
+  giveHint: 'Tipp geben',
+  anotherHint: left => `Noch ein Tipp (${left} übrig)`,
+  justShowMe: 'Zeig es mir einfach',
+  worthUpTo: (pts, hints) => <>Bis zu <b>{pts}</b> Punkte{hints > 0 && ` nach ${hints} ${pluralize(hints, 'Tipp', 'Tipps')}`}.</>,
+  hintsUsed: n => `${n} ${pluralize(n, 'Tipp', 'Tipps')}`,
+  kmOff: km => `${km} daneben`,
+  skippedCap: 'Übersprungen',
+  yourPin: 'dein Pin',
+  neighbours: 'Nachbarn',
+  nextTown: 'Nächste Gemeinde',
+  seeSummary: 'Zur Rundenübersicht',
+  saving: 'Wird gespeichert…',
+  saveFailed: 'Deine Antwort konnte nicht gespeichert werden.',
+  retry: 'Nochmals versuchen',
+  roundComplete: 'Runde beendet',
+  roundYours: 'Runde geht an dich',
+  roundTheirs: 'Runde verloren',
+  roundTied: 'unentschieden',
+  timeAvg: (total, avg) => `Zeit ${total} · Schnitt ${avg} pro Gemeinde`,
+  settings: 'Einstellungen',
+  map: 'Karte',
+  mapStyle: 'Kartenstil',
+  noNames: 'Ohne Namen',
+  language: 'Sprache',
+  verdicts: { skipped: 'Jetzt weisst du es', hammer: 'Volltreffer!', veryGood: 'Sehr gut', notBad: 'Nicht schlecht', roughly: 'Ungefähr…', lost: 'Wo bist du?!' },
+};
+
+const gsw: Dict = {
+  brandSub: 'Gmeinde-Duell',
+  loading: 'Am Lade…',
+  signInFailed: e => `Aamälde hät nöd klappt: ${e}`,
+  home: 'Startsiite',
+  ok: 'OK',
+
+  lead: 'Wo isch das Kaff? Forder öpper zum Gmeinde-Duell use: di gliiche Gmeinde für beidi, wer nöcher dra isch, gwünnt.',
+  newDuel: 'Neus Duell',
+  practice: 'Üebe',
+  loadingDuels: 'Dini Duell wärded glade…',
+  noDuels: 'No kei Duell. Start eis und schick öpperem de Link.',
+  listYourTurn: 'Du bisch dra',
+  listWaiting: 'Am Warte',
+  listFinished: 'Fertig',
+  playingAs: name => <>Du spilsch als <b>{name}</b> uf däm Grät.</>,
+  nobodyYet: 'No niemer',
+  rowRound: (r, n) => `Rundi ${r}/${n}`,
+  rowYourTurn: 'du bisch dra',
+  rowWaitingAccept: 'am Warte, bis öpper aanimmt',
+  rowWaitingFor: name => `${name} isch dra`,
+  youWon: 'Gwunne',
+  theyWon: name => `${name} hät gwunne`,
+  draw: 'Unentschiede',
+
+  nickPrompt: 'Wie söled dir dini Gegner säge?',
+  nickPlaceholder: 'Übername',
+
+  rounds: 'Runde',
+  perRound: 'Gmeinde pro Rundi',
+  whichTowns: 'Weli Gmeinde',
+  canton: 'Kanton',
+  allOfSwitzerland: 'Ganzi Schwiiz',
+  levels: { cities: 'Städt', towns: 'Städtli', villages: 'Dörfer', all: 'Alli', classics: 'Klassiker' },
+  poolInfo: (total, pool) => <><b>{total}</b> {pluralize(total, 'Gmeind', 'Gmeinde')} pro Spiler, usgwählt us {pool}.</>,
+  poolTooSmall: ' Z wenig für alli Runde, es paar chömed doppelt.',
+  create: 'Erstelle und Rundi 1 spile',
+  createFailed: e => `Duell erstelle hät nöd klappt: ${e}`,
+  howTurnsWork: 'Du spilsch di erscht Rundi und schicksch dänn de Link. Dänn abwächsligswiis: Wer dra isch, spilt di offeni Rundi und startet di nöchscht.',
+  describe: (rounds, perRound, level, region) =>
+    `${rounds} ${pluralize(rounds, 'Rundi', 'Runde')} × ${perRound} ${pluralize(perRound, 'Gmeind', 'Gmeinde')} · ${level} · ${region}`,
+  allOfSwitzerlandLower: 'ganzi Schwiiz',
+
+  loadingDuel: 'Duell wird glade…',
+  duelNotFound: 'Duell nöd gfunde.',
+  playRound: r => `Rundi ${r} spile`,
+  startRound: r => `Rundi ${r} starte`,
+  rematch: 'Revanche',
+  shareHint: 'Schick de Link, wem du wotsch. Wer en zerscht uftuet, isch din Gegner.',
+  deleteDuel: 'Duell lösche',
+  sureClickAgain: 'Sicher? Nomal klicke',
+  statusWon: 'Gwunne!',
+  statusWonFaster: (me, them) => `Gwunne! Gliich vill Pünkt, aber du bisch schnäller gsi (${me} gäge ${them}).`,
+  statusLost: name => `${name} hät gwunne. Revanche?`,
+  statusLostSlower: (name, them, me) => `${name} hät gwunne: gliich vill Pünkt, aber schnäller (${them} gäge ${me}). Revanche?`,
+  statusDraw: 'Unentschiede. Exakt gliich, unglaublich.',
+  statusYourTurn: 'Du bisch dra.',
+  statusWaitingAccept: 'Am Warte, bis öpper aanimmt.',
+  statusPlayFirst: 'Spil Rundi 1, dänn schick de Link.',
+  statusWaitingFor: name => `${name} isch dra.`,
+  roundN: r => `Rundi ${r}`,
+  playedHidden: 'Gspilt. Du gsehsch es nach dinere Rundi.',
+  skipped: 'übersprunge',
+  duelFull: 'Das Duell hät scho zwei Spiler.',
+  startYourOwn: 'Eigets starte',
+  challengesYou: name => `${name} fordert di use`,
+  joinLead: 'Di gliiche Gmeinde für eu beidi, wer nöcher dra isch, gwünnt.',
+  joinNickPrompt: 'Wähl en Übername zum Aanäh',
+  acceptDuel: 'Duell aanäh',
+  joinFailed: 'Biiträte hät nöd klappt. Villicht isch öpper schnäller gsi.',
+
+  sendChallenge: 'Link schicke',
+  remind: name => `${name} stupfe`,
+  linkCopied: 'Link kopiert',
+  someone: 'Öpper',
+  shareChallenge: name => `${name} fordert di zum Gmeinde-Duell use. Wo isch das Kaff?`,
+  shareNudge: name => `${name} wartet im Gmeinde-Duell uf di. Du bisch dra!`,
+
+  roundOf: (r, n, opp) => `Rundi ${r} vo ${n} · gäge ${opp}`,
+  pickingTowns: 'Gmeinde wärded usgsuecht…',
+  startFailed: e => `Rundi starte hät nöd klappt: ${e}`,
+  backToDuel: 'Zrugg zum Duell',
+  practiceHeading: n => `Üebe · ${n} Gmeinde, nüt wird gspeicheret`,
+  playAgain: 'Nomal',
+  duelSomeone: 'Öpper usefordere',
+
+  townOf: (i, n) => <>Gmeind <b>{i}</b> vo {n}</>,
+  pts: 'Pkt.',
+  time: 'Ziit',
+  inhabitants: n => `${n} Iiwohner`,
+  cantonUnknown: 'Kanton ?',
+  cantonName: name => `Kanton ${name}`,
+  promptPending: 'Pin gsetzt. Bestätig oder tipp nöimet anders ane.',
+  promptTouch: 'Tipp uf d Charte, wo s isch.',
+  promptMouse: 'Klick uf d Charte, wo s isch.',
+  subTouch: 'Mit zwei Finger zoome.',
+  subMouse: 'Mit em Muusrad zoome, zie zum Verschiebe.',
+  near: 'I de Nöchi',
+  nearInline: 'bi',
+  guessHere: 'Da isch es',
+  giveHint: 'Tipp gäh',
+  anotherHint: left => `No en Tipp (no ${left})`,
+  justShowMe: 'Zeig mer s eifach',
+  worthUpTo: (pts, hints) => <>Bis zu <b>{pts}</b> Pünkt{hints > 0 && ` nach ${hints} ${pluralize(hints, 'Tipp', 'Tipps')}`}.</>,
+  hintsUsed: n => `${n} ${pluralize(n, 'Tipp', 'Tipps')}`,
+  kmOff: km => `${km} dernäbe`,
+  skippedCap: 'Übersprunge',
+  yourPin: 'din Pin',
+  neighbours: 'Nachbere',
+  nextTown: 'Nöchschti Gmeind',
+  seeSummary: 'Zur Rundi-Übersicht',
+  saving: 'Wird gspeicheret…',
+  saveFailed: 'Speichere hät nöd klappt.',
+  retry: 'Nomal probiere',
+  roundComplete: 'Rundi fertig',
+  roundYours: 'Rundi ghört dir',
+  roundTheirs: 'Rundi verlore',
+  roundTied: 'unentschiede',
+  timeAvg: (total, avg) => `Ziit ${total} · Schnitt ${avg} pro Gmeind`,
+  settings: 'Iistellige',
+  map: 'Charte',
+  mapStyle: 'Charte-Stil',
+  noNames: 'Ohni Näme',
+  language: 'Sprach',
+  verdicts: { skipped: 'Jetzt weisch es', hammer: 'Hammer!', veryGood: 'Sehr guet', notBad: 'Nöd schlecht', roughly: 'Ungefähr…', lost: 'Wo bisch du?!' },
+};
+
+export type Lang = 'en' | 'de' | 'gsw';
+const DICTS: Record<Lang, Dict> = { en, de, gsw };
+export const LANGS: { id: Lang; label: string }[] = [
+  { id: 'gsw', label: 'Schwiizerdütsch' },
+  { id: 'de', label: 'Deutsch' },
+  { id: 'en', label: 'English' },
+];
+const KEY = 'hp:lang';
+
+// de-CH browsers get Swiss German: it's a game among Swiss friends
+function detectLang(): Lang {
+  const saved = localStorage.getItem(KEY);
+  if (saved === 'en' || saved === 'de' || saved === 'gsw') return saved;
+  for (const l of navigator.languages) {
+    if (/^(gsw|de-CH|de-LI)/i.test(l)) return 'gsw';
+    if (/^de/i.test(l)) return 'de';
+    if (/^en/i.test(l)) return 'en';
+  }
+  return 'en';
+}
+
+const LangContext = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: 'en', setLang: () => {} });
+
+export function LangProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState(detectLang);
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  return <LangContext.Provider value={{ lang, setLang }}>{children}</LangContext.Provider>;
+
+  function setLang(l: Lang) {
+    localStorage.setItem(KEY, l);
+    setLangState(l);
+  }
+}
+
+export const useT = () => DICTS[useContext(LangContext).lang];
+
+export function LangSelect() {
+  const { lang, setLang } = useContext(LangContext);
+  const t = useT();
+  return (
+    <select aria-label={t.language} value={lang} onChange={e => setLang(e.target.value as Lang)}>
+      {LANGS.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}
+    </select>
+  );
+}

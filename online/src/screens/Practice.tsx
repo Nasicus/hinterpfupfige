@@ -3,12 +3,14 @@ import { Game } from '../components/Game';
 import { TownsPicker } from '../components/TownsPicker';
 import { getPool, type LevelId } from '../data';
 import { sample, toSnap } from '../geo';
+import { useT } from '../i18n';
 import { Link } from '../router';
 
 const KEY = 'hp:practice';
 const ROUND = 10;
 
 export function Practice() {
+  const t = useT();
   const [s, setS] = useState<{ level: LevelId; canton: string }>(() => ({ level: 'towns', canton: '', ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }));
   const [game, setGame] = useState(() => ({ n: 0, towns: pickTowns(s.level, s.canton) }));
 
@@ -17,15 +19,15 @@ export function Practice() {
       key={game.n}
       towns={game.towns}
       saved={[]}
-      heading={`Practice · ${ROUND} towns, nothing saved`}
+      heading={t.practiceHeading(ROUND)}
       canton={s.canton}
       settings={<>
-        <div className="eyebrow">Which towns</div>
+        <div className="eyebrow">{t.whichTowns}</div>
         <TownsPicker level={s.level} canton={s.canton} onChange={handleSettings} />
       </>}
       doneActions={<>
-        <button className="btn primary" onClick={() => restart(s)}>Play again</button>
-        <Link to="/new" className="btn">Duel someone</Link>
+        <button className="btn primary" onClick={() => restart(s)}>{t.playAgain}</button>
+        <Link to="/new" className="btn">{t.duelSomeone}</Link>
       </>}
     />
   );

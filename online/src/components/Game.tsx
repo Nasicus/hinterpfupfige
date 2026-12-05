@@ -2,6 +2,7 @@ import L from 'leaflet';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { BASEMAPS, CNAMES, CODES, T } from '../data';
 import { formatClock, formatNumber, HINT_MULT, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getDistance, type Guess, type Pt, type Snap } from '../geo';
+import { LangSelect, useT } from '../i18n';
 import { Brand, Segmented } from './Page';
 
 type Phase = 'ask' | 'reveal' | 'done';
@@ -37,16 +38,17 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
   const [touch, setTouch] = useState(false);
   const touchRef = useRef(false); // read in the click right after pointerdown, before a re-render
 
+  const t = useT();
   const mapEl = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const overlayRef = useRef<L.LayerGroup | null>(null);
 
-  const t = towns[i];
+  const town = towns[i];
   const last = results[i];
   const opp = opponent?.guesses;
   const total = results.reduce((a, r) => a + r.pts, 0);
   const totalMs = results.reduce((a, r) => a + r.ms, 0);
-  const hintsLeft = t.nb.length - hint;
+  const hintsLeft = town.nb.length - hint;
 
   // ---------- map ----------
   useEffect(() => {
@@ -80,7 +82,7 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
   useEffect(() => {
     if (phase === 'ask') fly(getHomeBounds(canton), 13, 12, 0);
     else if (phase === 'reveal') {
-      const pts = [toLatLng(t), ...t.nb.map(toLatLng)];
+      const pts = [toLatLng(town), ...town.nb.map(toLatLng)];
       if (last?.g) pts.push(toLatLng(last.g));
       if (opp?.[i]?.g) pts.push(toLatLng(opp[i].g!));
       fly(L.latLngBounds(pts), 11, 50);
@@ -107,15 +109,15 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
       if (pending) makeDot(pending, 9, 'm-pending').addTo(overlay);
       return;
     }
-    for (const n of t.nb) makeDot(n, 5, 'm-nb').bindTooltip(escapeHtml(n.name), makeTooltip('t-nb')).addTo(overlay);
+    for (const n of town.nb) makeDot(n, 5, 'm-nb').bindTooltip(escapeHtml(n.name), makeTooltip('t-nb')).addTo(overlay);
     const o = opp?.[i];
     if (o?.g) {
-      makeLine(o.g, t, 'opp').addTo(overlay);
+      makeLine(o.g, town, 'opp').addTo(overlay);
       makeDot(o.g, 7, 'm-opp').bindTooltip(escapeHtml(opponent!.name), makeTooltip('t-opp')).addTo(overlay);
     }
-    if (last?.g) { makeLine(last.g, t, '').addTo(overlay); makeDot(last.g, 7, 'm-guess').addTo(overlay); }
-    makeDot(t, 9, 'm-target').bindTooltip(escapeHtml(t.name), makeTooltip('t-target')).addTo(overlay);
-  }, [phase, i, pending, results, opp, t, towns, last, opponent]);
+    if (last?.g) { makeLine(last.g, town, '').addTo(overlay); makeDot(last.g, 7, 'm-guess').addTo(overlay); }
+    makeDot(town, 9, 'm-target').bindTooltip(escapeHtml(town.name), makeTooltip('t-target')).addTo(overlay);
+  }, [phase, i, pending, results, opp, town, towns, last, opponent]);
 
   // ---------- clock, toast, keys ----------
   useEffect(() => {
@@ -125,9 +127,9 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
   }, [phase]);
 
   useEffect(() => {
-    if (phase === 'ask') setToast({ name: t.name, nbs: [] });
+    if (phase === 'ask') setToast({ name: town.name, nbs: [] });
     else setToast(null);
-  }, [phase, i, t.name]);
+  }, [phase, i, town.name]);
   useEffect(() => {
     if (!toast) return;
     const id = setTimeout(() => setToast(null), 2500);
@@ -152,7 +154,7 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
         <div className={'toast' + (toast ? ' show' : '')} aria-hidden="true">
           {toast && <>
             <span className="t-name">{toast.name}</span>
-            {toast.nbs.length > 0 && <span className="t-hint"><small>near</small>{toast.nbs.map(n => <b key={n}>{n}</b>)}</span>}
+            {toast.nbs.length > 0 && <span className="t-hint"><small>{t.nearInline}</small>{toast.nbs.map(n => <b key={n}>{n}</b>)}</span>}
           </>}
         </div>
       </main>
@@ -164,17 +166,18 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
               {towns.map((_, j) => <i key={j} className={results[j] ? getTone(results[j].pts) : j === i && phase !== 'done' ? 'cur' : ''} />)}
             </div>
             <div className="tally">
-              <span>Town <b>{Math.min(i + 1, towns.length)}</b> of {towns.length}</span>
-              <span className="clock" title="Time">{clockText}</span>
-              <span><b>{formatNumber(total)}</b> pts</span>
+              <span>{t.townOf(Math.min(i + 1, towns.length), towns.length)}</span>
+              <span className="clock" title={t.time}>{clockText}</span>
+              <span><b>{formatNumber(total)}</b> {t.pts}</span>
             </div>
           </div>
           {phase === 'done' ? renderDone() : <>{renderSign()}{phase === 'ask' ? renderAsk() : renderReveal()}</>}
         </section>
-        <section className="settings" aria-label="Settings">
+        <section className="settings" aria-label={t.settings}>
           {settings}
-          <div className="eyebrow">Map</div>
-          <Segmented label="Map style" value={base} onChange={setBaseId} options={BASEMAPS.map(b => ({ value: b.id, label: b.label }))} />
+          <div className="eyebrow">{t.map}</div>
+          <Segmented label={t.mapStyle} value={base} onChange={setBaseId} options={BASEMAPS.map(b => ({ value: b.id, label: b.label ?? t.noNames }))} />
+          <LangSelect />
         </section>
       </aside>
     </div>
@@ -183,25 +186,25 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
   function renderSign() {
     const show = phase === 'reveal';
     return <>
-      <div className="sign"><div className="sign-name" lang="de" key={i}>{t.name}</div></div>
+      <div className="sign"><div className="sign-name" lang="de" key={i}>{town.name}</div></div>
       <div className="facts">
-        <span>{formatNumber(t.pop)} inhabitants</span>
-        <span className={'cant' + (show ? '' : ' unknown')} title={show ? CNAMES[t.c] : undefined}>{show ? 'Kanton ' + CNAMES[t.c] : 'Kanton ?'}</span>
+        <span>{t.inhabitants(formatNumber(town.pop))}</span>
+        <span className={'cant' + (show ? '' : ' unknown')} title={show ? CNAMES[town.c] : undefined}>{show ? t.cantonName(CNAMES[town.c]) : t.cantonUnknown}</span>
       </div>
     </>;
   }
 
   function renderAsk() {
-    const prompt = pending ? 'Pin dropped. Confirm it, or tap somewhere else.' : touch ? 'Tap the map where it is.' : 'Click the map where it is.';
+    const prompt = pending ? t.promptPending : touch ? t.promptTouch : t.promptMouse;
     return <>
-      <p className="prompt">{prompt}<small>{touch ? 'Pinch to zoom.' : 'Scroll to zoom, drag to pan.'}</small></p>
-      {hint > 0 && <div className="hint"><div className="eyebrow">Near</div>{renderChips(false, hint)}</div>}
+      <p className="prompt">{prompt}<small>{touch ? t.subTouch : t.subMouse}</small></p>
+      {hint > 0 && <div className="hint"><div className="eyebrow">{t.near}</div>{renderChips(false, hint)}</div>}
       <div className="actions">
-        {pending && <button className="btn primary" onClick={() => guess(pending)}>Guess here <kbd>↵</kbd></button>}
-        {hintsLeft > 0 && <button className="btn" onClick={giveHint}>{hint === 0 ? 'Give hint' : `Another hint (${hintsLeft} left)`} <kbd>N</kbd></button>}
-        <button className="btn ghost" onClick={() => guess(null)}>Just show me</button>
+        {pending && <button className="btn primary" onClick={() => guess(pending)}>{t.guessHere} <kbd>↵</kbd></button>}
+        {hintsLeft > 0 && <button className="btn" onClick={giveHint}>{hint === 0 ? t.giveHint : t.anotherHint(hintsLeft)} <kbd>N</kbd></button>}
+        <button className="btn ghost" onClick={() => guess(null)}>{t.justShowMe}</button>
       </div>
-      <p className="worth">Worth up to <b>{formatNumber(1000 * HINT_MULT[hint])}</b> pts{hint > 0 && ` after ${hint} hint${hint > 1 ? 's' : ''}`}.</p>
+      <p className="worth">{t.worthUpTo(formatNumber(1000 * HINT_MULT[hint]), hint)}</p>
     </>;
   }
 
@@ -211,21 +214,21 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
     return <>
       <div className={'result ' + getTone(r.pts)}>
         <div className="pts">{r.pts ? '+' + formatNumber(r.pts) : '0'}</div>
-        <div className="verdict" lang="gsw"><b>{getVerdict(r)}</b><span lang="en">{r.g ? `${formatKm(r.d!)} off` : 'Skipped'}{r.hint > 0 && ` · ${r.hint} hint${r.hint > 1 ? 's' : ''}`}</span></div>
+        <div className="verdict"><b>{t.verdicts[getVerdict(r)]}</b><span>{r.g ? t.kmOff(formatKm(r.d!)) : t.skippedCap}{r.hint > 0 && ` · ${t.hintsUsed(r.hint)}`}</span></div>
       </div>
       {o && <p className="oppline"><i className="lg-o" />{opponent!.name}: <b className={getTone(o.pts)}>{o.pts ? '+' + formatNumber(o.pts) : '0'}</b>
-        <span>{o.g ? `${formatKm(o.d!)} off` : 'skipped'} · {formatSecs(o.ms)}{o.hint > 0 && ` · ${o.hint} hint${o.hint > 1 ? 's' : ''}`}</span></p>}
+        <span>{o.g ? t.kmOff(formatKm(o.d!)) : t.skipped} · {formatSecs(o.ms)}{o.hint > 0 && ` · ${t.hintsUsed(o.hint)}`}</span></p>}
       <div className="legend">
-        {r.g && <span><i className="lg-g" />your pin</span>}
+        {r.g && <span><i className="lg-g" />{t.yourPin}</span>}
         {o?.g && <span><i className="lg-o" />{opponent!.name}</span>}
-        <span><i className="lg-t" />{t.name}</span>
+        <span><i className="lg-t" />{town.name}</span>
       </div>
-      <div className="hint"><div className="eyebrow">Neighbours</div>{renderChips(true)}</div>
+      <div className="hint"><div className="eyebrow">{t.neighbours}</div>{renderChips(true)}</div>
       <div className="actions">
-        <button className="btn primary" onClick={advance} disabled={save !== 'idle'}>{isLast ? 'See round summary' : 'Next town'} <kbd>N</kbd></button>
+        <button className="btn primary" onClick={advance} disabled={save !== 'idle'}>{isLast ? t.seeSummary : t.nextTown} <kbd>N</kbd></button>
       </div>
-      {save === 'saving' && <p className="worth">Saving…</p>}
-      {save === 'error' && <p className="worth bad">Couldn't save your guess. <button className="linkbtn" onClick={() => persist(results[i], i)}>Retry</button></p>}
+      {save === 'saving' && <p className="worth">{t.saving}</p>}
+      {save === 'error' && <p className="worth bad">{t.saveFailed} <button className="linkbtn" onClick={() => persist(results[i], i)}>{t.retry}</button></p>}
     </>;
   }
 
@@ -233,10 +236,10 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
     const oppTotal = opp?.reduce((a, r) => a + r.pts, 0);
     return <>
       <div className="final">
-        <div className="eyebrow">Round complete</div>
+        <div className="eyebrow">{t.roundComplete}</div>
         <div className="big">{formatNumber(total)}<span> / {formatNumber(towns.length * 1000)}</span></div>
-        {oppTotal != null && <div className={'best' + (total > oppTotal ? ' new' : '')}>{opponent!.name}: {formatNumber(oppTotal)}{total > oppTotal ? ' · round is yours' : total < oppTotal ? ' · round goes to them' : ' · tied'}</div>}
-        <div className="best">Time {formatClock(totalMs)} · avg {formatSecs(totalMs / towns.length)} per town</div>
+        {oppTotal != null && <div className={'best' + (total > oppTotal ? ' new' : '')}>{opponent!.name}: {formatNumber(oppTotal)}{' · '}{total > oppTotal ? t.roundYours : total < oppTotal ? t.roundTheirs : t.roundTied}</div>}
+        <div className="best">{t.timeAvg(formatClock(totalMs), formatSecs(totalMs / towns.length))}</div>
       </div>
       <ol className={'recap' + (opp ? ' vs' : '')}>
         {towns.map((x, j) => {
@@ -244,7 +247,7 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
           if (!r) return null;
           return <li key={j}><button onClick={() => mapRef.current?.flyTo(toLatLng(x), 11, { duration: reduced ? 0 : 0.7 })}>
             <span className="rn">{x.name}<small>{CODES[x.c]}</small></span>
-            <span className="rk">{r.g ? formatKm(r.d!) : 'skipped'}</span>
+            <span className="rk">{r.g ? formatKm(r.d!) : t.skipped}</span>
             <span className="rt">{formatSecs(r.ms)}</span>
             <span className={'rp ' + getTone(r.pts)}>{r.pts}</span>
             {opp && <span className={'rp ' + getTone(opp[j]?.pts ?? 0)}>{opp[j]?.pts ?? '–'}</span>}
@@ -256,7 +259,7 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
   }
 
   function renderChips(withKm: boolean, count = Infinity) {
-    return <ul className="chips">{t.nb.slice(0, count).map(n => <li key={n.name}>{n.name}{withKm && <span>{formatKm(getDistance(n, t))}</span>}</li>)}</ul>;
+    return <ul className="chips">{town.nb.slice(0, count).map(n => <li key={n.name}>{n.name}{withKm && <span>{formatKm(getDistance(n, town))}</span>}</li>)}</ul>;
   }
 
   // ---------- actions ----------
@@ -283,7 +286,7 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
 
   function guess(p: Pt | null) {
     if (phase !== 'ask') return;
-    const r = scoreGuess(t, p, hint, Date.now() - qStart);
+    const r = scoreGuess(town, p, hint, Date.now() - qStart);
     setResults(rs => [...rs.slice(0, i), r]);
     setPending(null);
     setPhase('reveal');
@@ -297,10 +300,10 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
   }
 
   function giveHint() {
-    if (phase !== 'ask' || hint >= t.nb.length) return;
+    if (phase !== 'ask' || hint >= town.nb.length) return;
     const h = hint + 1;
     setHint(h);
-    setToast({ name: t.name, nbs: t.nb.slice(0, h).map(n => n.name) });
+    setToast({ name: town.name, nbs: town.nb.slice(0, h).map(n => n.name) });
   }
 
   function advance() {

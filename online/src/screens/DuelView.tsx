@@ -8,15 +8,17 @@ import {
 } from '../duel';
 import { db, getName } from '../firebase';
 import { formatSecs, formatNumber, formatKm, getTone } from '../geo';
+import { useT, type Dict } from '../i18n';
 import { go, Link } from '../router';
 
 export function DuelView({ id, uid }: { id: string; uid: string }) {
+  const t = useT();
   const { duel: d, error, loading } = useDuel(id);
   const [busy, setBusy] = useState(false);
   const [armed, setArmed] = useState(false);
 
-  if (loading) return <Page><p className="notice">Loading duel…</p></Page>;
-  if (!d) return <Page><p className="notice bad">{error}</p><Link to="/" className="btn">Home</Link></Page>;
+  if (loading) return <Page><p className="notice">{t.loadingDuel}</p></Page>;
+  if (!d) return <Page><p className="notice bad">{error ?? t.duelNotFound}</p><Link to="/" className="btn">{t.home}</Link></Page>;
   if (!d.players.includes(uid)) return <JoinView d={d} uid={uid} />;
 
   const o = getOpponent(d, uid);
@@ -31,19 +33,19 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
         <div className="colon">:</div>
         <div className="side them"><span>{oName ?? '?'}</span><b>{formatNumber(sb.them)}</b></div>
       </div>
-      <p className="status">{getStatusText(d, uid)}</p>
+      <p className="status">{getStatusText(d, uid, t)}</p>
       <div className="actions">
-        {action?.kind === 'play' && <Link to={`/d/${id}/play`} className="btn primary">Play round {action.r + 1}</Link>}
-        {action?.kind === 'start' && <button className="btn primary" onClick={() => handleStart(action.r)} disabled={busy}>Start round {action.r + 1}</button>}
+        {action?.kind === 'play' && <Link to={`/d/${id}/play`} className="btn primary">{t.playRound(action.r + 1)}</Link>}
+        {action?.kind === 'start' && <button className="btn primary" onClick={() => handleStart(action.r)} disabled={busy}>{t.startRound(action.r + 1)}</button>}
         {d.status === 'open' && <ShareButton id={id} primary={!action} />}
         {d.status === 'active' && d.turn === o && <ShareButton id={id} nudge={oName!} />}
-        {d.status === 'done' && o && <button className="btn primary" onClick={handleRematch} disabled={busy}>Rematch</button>}
+        {d.status === 'done' && o && <button className="btn primary" onClick={handleRematch} disabled={busy}>{t.rematch}</button>}
       </div>
-      {d.status === 'open' && <p className="worth">Send the link to whoever you want to play. The first person to open it takes the duel.</p>}
+      {d.status === 'open' && <p className="worth">{t.shareHint}</p>}
       <RoundsTable d={d} uid={uid} />
-      <p className="worth">{describe(d.settings)}</p>
+      <p className="worth">{describe(d.settings, t)}</p>
       {d.status === 'open' && d.createdBy === uid &&
-        <p><button className="linkbtn" data-armed={armed || undefined} onClick={handleDelete}>{armed ? 'Sure? Click again' : 'Delete duel'}</button></p>}
+        <p><button className="linkbtn" data-armed={armed || undefined} onClick={handleDelete}>{armed ? t.sureClickAgain : t.deleteDuel}</button></p>}
     </Page>
   );
 
@@ -74,20 +76,23 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
   }
 }
 
-function getStatusText(d: Duel, uid: string) {
+function getStatusText(d: Duel, uid: string, t: Dict) {
   const o = getOpponent(d, uid);
   if (d.status === 'done') {
     const w = getWinner(d);
-    const t = getTotals(d, uid), ot = getTotals(d, o!);
-    const tie = t.pts === ot.pts ? ` (same points, ${w === uid ? 'you were' : 'they were'} faster: ${formatSecs(t.ms)} vs ${formatSecs(ot.ms)})` : '';
-    return w === uid ? `Gwonne! You won${tie}.` : w ? `${d.names[w]} won${tie}. Revanche?` : 'Draw. Exactly the same, unbelievable.';
+    const me = getTotals(d, uid), them = getTotals(d, o!);
+    const byTime = me.pts === them.pts;
+    if (!w) return t.statusDraw;
+    if (w === uid) return byTime ? t.statusWonFaster(formatSecs(me.ms), formatSecs(them.ms)) : t.statusWon;
+    return byTime ? t.statusLostSlower(d.names[w], formatSecs(them.ms), formatSecs(me.ms)) : t.statusLost(d.names[w]);
   }
-  if (d.turn === uid) return 'Your turn.';
-  if (!o) return d.rounds.length ? 'Waiting for someone to accept.' : 'Play round 1, then send the link.';
-  return `Waiting for ${d.names[o]}.`;
+  if (d.turn === uid) return t.statusYourTurn;
+  if (!o) return d.rounds.length ? t.statusWaitingAccept : t.statusPlayFirst;
+  return t.statusWaitingFor(d.names[o]);
 }
 
 function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
+  const t = useT();
   const o = getOpponent(d, uid);
   return (
     <ol className="rounds">
@@ -98,9 +103,9 @@ function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
         const me = getGuesses(d, uid, r), them = o ? getGuesses(d, o, r) : [];
         const head = (
           <>
-            <span className="rl">Round {r + 1}</span>
+            <span className="rl">{t.roundN(r + 1)}</span>
             <span className="rv">{mine ? formatNumber(sumPts(me)) : me.length ? '…' : '–'}</span>
-            <span className="rv">{both ? formatNumber(sumPts(them)) : theirs ? <span title="Played, you'll see it after your round">✓</span> : '–'}</span>
+            <span className="rv">{both ? formatNumber(sumPts(them)) : theirs ? <span title={t.playedHidden}>✓</span> : '–'}</span>
           </>
         );
         if (!both) return <li key={r}><div className="rhead">{head}</div></li>;
@@ -110,9 +115,9 @@ function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
               <summary className="rhead">{head}</summary>
               <table>
                 <tbody>
-                  {d.rounds[r].towns.map((t, j) => (
+                  {d.rounds[r].towns.map((town, j) => (
                     <tr key={j}>
-                      <td>{t.name}<small>{CODES[t.c]}</small></td>
+                      <td>{town.name}<small>{CODES[town.c]}</small></td>
                       <Cell g={me[j]} />
                       <Cell g={them[j]} />
                     </tr>
@@ -128,24 +133,26 @@ function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
 }
 
 function Cell({ g }: { g?: { pts: number; d: number | null } }) {
+  const t = useT();
   if (!g) return <td />;
-  return <td className="rv"><b className={getTone(g.pts)}>{g.pts}</b><small>{g.d != null ? formatKm(g.d) : 'skipped'}</small></td>;
+  return <td className="rv"><b className={getTone(g.pts)}>{g.pts}</b><small>{g.d != null ? formatKm(g.d) : t.skipped}</small></td>;
 }
 
 function JoinView({ d, uid }: { d: Duel; uid: string }) {
-  const [error, setError] = useState<string | null>(null);
+  const t = useT();
+  const [error, setError] = useState(false);
   const creator = d.names[d.players[0]];
   if (d.players.length > 1) {
-    return <Page><p className="notice">This duel already has two players.</p><Link to="/new" className="btn primary">Start your own</Link></Page>;
+    return <Page><p className="notice">{t.duelFull}</p><Link to="/new" className="btn primary">{t.startYourOwn}</Link></Page>;
   }
   return (
     <Page>
-      <h2>{creator} challenges you</h2>
-      <p className="lead">Same Gemeinden for both of you, closest pin wins. {describe(d.settings)}.</p>
-      <NameGate prompt="Pick a nickname to accept">
-        <div className="actions"><button className="btn primary" onClick={handleAccept}>Accept duel</button></div>
+      <h2>{t.challengesYou(creator)}</h2>
+      <p className="lead">{t.joinLead} {describe(d.settings, t)}.</p>
+      <NameGate prompt={t.joinNickPrompt}>
+        <div className="actions"><button className="btn primary" onClick={handleAccept}>{t.acceptDuel}</button></div>
       </NameGate>
-      {error && <p className="notice bad">{error}</p>}
+      {error && <p className="notice bad">{t.joinFailed}</p>}
     </Page>
   );
 
@@ -153,8 +160,8 @@ function JoinView({ d, uid }: { d: Duel; uid: string }) {
     try {
       const next = await joinDuel(d.id, uid, getName());
       if (getNextAction(next, uid)) go(`/d/${d.id}/play`);
-    } catch (e) {
-      setError((e as Error).message);
+    } catch {
+      setError(true);
     }
   }
 }

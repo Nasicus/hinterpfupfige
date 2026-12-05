@@ -305,3 +305,5 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
   .rail .brand { order: 3; }
 }
 .rounds > li.rcols { padding-block: 0 6px; font-size: 12px; color: var(--muted); font-weight: 600; overflow-wrap: anywhere; }
+.page-foot { margin-top: auto; max-width: 200px; }
+.hero { display: grid; gap: 14px; }

@@ -3,9 +3,11 @@ import { Game } from '../components/Game';
 import { Page } from '../components/Page';
 import { ShareButton } from '../components/ShareButton';
 import { getGuesses, getNextAction, getOpponent, isRoundDone, saveGuess, startRound, useDuel } from '../duel';
+import { useT } from '../i18n';
 import { go, Link } from '../router';
 
 export function PlayRound({ id, uid }: { id: string; uid: string }) {
+  const t = useT();
   const { duel: d, error, loading } = useDuel(id);
   // the round on screen; stays put after its last guess, when the duel has already moved on
   const [r, setR] = useState<number | null>(null);
@@ -25,10 +27,10 @@ export function PlayRound({ id, uid }: { id: string; uid: string }) {
       .finally(() => { starting.current = false; });
   }, [d, r, action?.kind, action?.r, id, uid]);
 
-  if (loading) return <Page><p className="notice">Loading duel…</p></Page>;
-  if (!d) return <Page><p className="notice bad">{error}</p><Link to="/" className="btn">Home</Link></Page>;
-  if (startError) return <Page><p className="notice bad">Couldn't start the round: {startError}</p><Link to={`/d/${id}`} className="btn">Back to duel</Link></Page>;
-  if (r === null || r >= d.rounds.length) return <Page><p className="notice">Picking Gemeinden…</p></Page>;
+  if (loading) return <Page><p className="notice">{t.loadingDuel}</p></Page>;
+  if (!d) return <Page><p className="notice bad">{error ?? t.duelNotFound}</p><Link to="/" className="btn">{t.home}</Link></Page>;
+  if (startError) return <Page><p className="notice bad">{t.startFailed(startError)}</p><Link to={`/d/${id}`} className="btn">{t.backToDuel}</Link></Page>;
+  if (r === null || r >= d.rounds.length) return <Page><p className="notice">{t.pickingTowns}</p></Page>;
 
   const o = getOpponent(d, uid);
   const oName = o ? d.names[o] : null;
@@ -41,12 +43,12 @@ export function PlayRound({ id, uid }: { id: string; uid: string }) {
       saved={getGuesses(d, uid, r)}
       onGuess={(g, idx) => saveGuess(id, uid, r, idx, g)}
       opponent={o && isRoundDone(d, o, r) ? { name: oName!, guesses: getGuesses(d, o, r) } : undefined}
-      heading={`Round ${r + 1} of ${d.settings.rounds} · vs ${oName ?? '?'}`}
+      heading={t.roundOf(r + 1, d.settings.rounds, oName ?? '?')}
       canton={d.settings.canton}
       doneActions={<>
         {after?.kind === 'start'
-          ? <button className="btn primary" onClick={() => handleStart(after.r)}>Start round {after.r + 1}</button>
-          : <Link to={`/d/${id}`} className={'btn' + (d.status === 'open' ? '' : ' primary')}>Back to duel</Link>}
+          ? <button className="btn primary" onClick={() => handleStart(after.r)}>{t.startRound(after.r + 1)}</button>
+          : <Link to={`/d/${id}`} className={'btn' + (d.status === 'open' ? '' : ' primary')}>{t.backToDuel}</Link>}
         {d.status === 'open' && <ShareButton id={id} primary />}
       </>}
     />

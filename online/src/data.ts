@@ -11,13 +11,13 @@ export const CODES: string[] = raw.codes;
 export const CNAMES: string[] = raw.cnames;
 
 export type LevelId = 'cities' | 'towns' | 'villages' | 'all' | 'classics';
-export type Level = { id: LevelId; label: string; n?: number; only?: Set<string> };
+export type Level = { id: LevelId; n?: number; only?: Set<string> };
 export const LEVELS: Level[] = [
-  { id: 'cities', label: 'Cities', n: 30 },
-  { id: 'towns', label: 'Towns', n: 120 },
-  { id: 'villages', label: 'Villages', n: 400 },
-  { id: 'all', label: 'All', n: Infinity },
-  { id: 'classics', label: 'Classics', only: new Set(raw.classics) },
+  { id: 'cities', n: 30 },
+  { id: 'towns', n: 120 },
+  { id: 'villages', n: 400 },
+  { id: 'all', n: Infinity },
+  { id: 'classics', only: new Set(raw.classics) },
 ];
 
 export function getPool(level: LevelId, canton: string): Town[] {
@@ -27,6 +27,7 @@ export function getPool(level: LevelId, canton: string): Town[] {
   return lv.only ? p.filter(t => lv.only!.has(t.name)) : p.slice(0, lv.n);
 }
 
+// German names in every language, like the town names
 export const CANTON_OPTIONS = CODES.map((code, j) => ({ code, name: CNAMES[j] })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
 export const BASEMAPS = [
@@ -34,6 +35,6 @@ export const BASEMAPS = [
     o: { maxZoom: 18, attribution: '© <a href="https://www.swisstopo.admin.ch">swisstopo</a>' } },
   { id: 'osm', label: 'OSM', url: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
     o: { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' } },
-  { id: 'blank', label: 'No names', url: 'https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',
+  { id: 'blank', url: 'https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',
     o: { subdomains: 'abcd', maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>' } },
 ];

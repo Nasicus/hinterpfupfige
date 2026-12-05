@@ -17,12 +17,12 @@ export const getPoints = (d: number) => d <= 0.5 ? 1000 : Math.round(1000 * Math
 export const HINT_MULT = [1, 0.7, 0.5, 0.35, 0.25]; // index = neighbours revealed
 export const getTone = (p: number) => p >= 700 ? 'good' : p >= 300 ? 'mid' : 'bad';
 export function getVerdict(r: Guess) {
-  if (!r.g || r.d == null) return 'Jetzt weisch es';
-  if (r.d <= 2) return 'Hammer!';
-  if (r.d <= 7) return 'Sehr guet';
-  if (r.d <= 20) return 'Nöd schlecht';
-  if (r.d <= 50) return 'Ungefähr…';
-  return 'Wo bisch du?!';
+  if (!r.g || r.d == null) return 'skipped';
+  if (r.d <= 2) return 'hammer';
+  if (r.d <= 7) return 'veryGood';
+  if (r.d <= 20) return 'notBad';
+  if (r.d <= 50) return 'roughly';
+  return 'lost';
 }
 
 const nf = new Intl.NumberFormat('de-CH');

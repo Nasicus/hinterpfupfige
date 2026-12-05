@@ -2,7 +2,8 @@ import {
   collection, doc, onSnapshot, query, runTransaction, serverTimestamp, setDoc, where, type Timestamp,
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
-import { CNAMES, CODES, LEVELS, getPool, type LevelId } from './data';
+import { CNAMES, CODES, getPool, type LevelId } from './data';
+import type { Dict } from './i18n';
 import { sample, toSnap, type Guess, type Snap } from './geo';
 import { db } from './firebase';
 
@@ -74,10 +75,9 @@ export function getScoreboard(d: Duel, uid: string) {
   return { me, them };
 }
 
-export function describe(s: Settings) {
-  const lv = LEVELS.find(l => l.id === s.level)?.label ?? s.level;
-  const region = s.canton ? CNAMES[CODES.indexOf(s.canton)] : 'all of Switzerland';
-  return `${s.rounds} round${s.rounds > 1 ? 's' : ''} × ${s.perRound} Gemeinde${s.perRound > 1 ? 'n' : ''} · ${lv} · ${region}`;
+export function describe(s: Settings, t: Dict) {
+  const region = s.canton ? CNAMES[CODES.indexOf(s.canton)] : t.allOfSwitzerlandLower;
+  return t.describe(s.rounds, s.perRound, t.levels[s.level], region);
 }
 
 // points, then less time; '' = draw
@@ -149,7 +149,7 @@ const fromSnap = (s: { id: string; data(): unknown }) => ({ ...(s.data() as obje
 export function useDuel(id: string) {
   const [state, setState] = useState<{ duel: Duel | null; error: string | null; loading: boolean }>({ duel: null, error: null, loading: true });
   useEffect(() => onSnapshot(doc(db, 'duels', id),
-    s => setState({ duel: s.exists() ? fromSnap(s) : null, error: s.exists() ? null : 'Duel not found', loading: false }),
+    s => setState({ duel: s.exists() ? fromSnap(s) : null, error: null, loading: false }), // missing doc: duel null, no error
     e => setState({ duel: null, error: e.message, loading: false })), [id]);
   return state;
 }

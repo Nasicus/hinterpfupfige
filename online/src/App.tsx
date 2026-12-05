@@ -1,5 +1,6 @@
 import { Page } from './components/Page';
 import { useUid } from './firebase';
+import { useT } from './i18n';
 import { usePath } from './router';
 import { DuelView } from './screens/DuelView';
 import { Home } from './screens/Home';
@@ -8,11 +9,12 @@ import { PlayRound } from './screens/PlayRound';
 import { Practice } from './screens/Practice';
 
 export function App() {
+  const t = useT();
   const path = usePath();
   const { uid, error } = useUid();
 
-  if (error) return <Page><p className="notice bad">Couldn't sign in: {error}</p></Page>;
-  if (!uid) return <Page><p className="notice">Loading…</p></Page>;
+  if (error) return <Page><p className="notice bad">{t.signInFailed(error)}</p></Page>;
+  if (!uid) return <Page><p className="notice">{t.loading}</p></Page>;
 
   const play = path.match(/^\/d\/([\w-]+)\/play\/?$/);
   if (play) return <PlayRound key={play[1]} id={play[1]} uid={uid} />;

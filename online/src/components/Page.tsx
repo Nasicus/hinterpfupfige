@@ -1,15 +1,17 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { getName, setName } from '../firebase';
+import { LangSelect, useT } from '../i18n';
 import { Link } from '../router';
 
-export function Brand({ sub = 'Swiss Gemeinde duels' }: { sub?: string }) {
+export function Brand({ sub }: { sub?: string }) {
+  const t = useT();
   return (
     <header className="brand">
       <Link to="/" className="brandlink">
         <div className="flag" aria-hidden="true" />
         <div>
           <h1>Hinterpfupfige</h1>
-          <p>{sub}</p>
+          <p>{sub ?? t.brandSub}</p>
         </div>
       </Link>
     </header>
@@ -21,21 +23,23 @@ export function Page({ children }: { children: ReactNode }) {
     <div className="page">
       <Brand />
       <main className="page-body">{children}</main>
+      <footer className="page-foot"><LangSelect /></footer>
     </div>
   );
 }
 
 // renders children once there's a nickname
-export function NameGate({ children, prompt = 'What should your opponents call you?' }: { children: ReactNode; prompt?: string }) {
+export function NameGate({ children, prompt }: { children: ReactNode; prompt?: string }) {
+  const t = useT();
   const [name, setLocal] = useState(getName());
   const [draft, setDraft] = useState('');
   if (name) return <>{children}</>;
   return (
     <form className="card namegate" onSubmit={handleSubmit}>
-      <label htmlFor="nick" className="eyebrow">{prompt}</label>
+      <label htmlFor="nick" className="eyebrow">{prompt ?? t.nickPrompt}</label>
       <div className="row">
-        <input id="nick" value={draft} onChange={e => setDraft(e.target.value)} maxLength={24} placeholder="Nickname" autoFocus autoComplete="nickname" />
-        <button className="btn primary" disabled={!draft.trim()}>OK</button>
+        <input id="nick" value={draft} onChange={e => setDraft(e.target.value)} maxLength={24} placeholder={t.nickPlaceholder} autoFocus autoComplete="nickname" />
+        <button className="btn primary" disabled={!draft.trim()}>{t.ok}</button>
       </div>
     </form>
   );
