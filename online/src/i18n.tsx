@@ -21,7 +21,7 @@ const en = {
   howTitle: 'How it works',
   noGoogling: <><b>No googling.</b> Honour code.</>,
   steps: [
-    'You get a Gemeinde, somewhere between Genf and Val Müstair.',
+    'You get a Gemeinde, somewhere between Genf and Romanshorn.',
     'Drop your pin on the map. Closer means more points; hints cost some.',
     'Challenge someone with a link. Same Gemeinden for both of you, round by round.',
   ] as [string, string, string],
@@ -183,7 +183,7 @@ const de: Dict = {
   howTitle: "So geht's",
   noGoogling: <><b>Googeln verboten.</b> Ehrensache.</>,
   steps: [
-    'Du bekommst eine Gemeinde, irgendwo zwischen Genf und Val Müstair.',
+    'Du bekommst eine Gemeinde, irgendwo zwischen Genf und Romanshorn.',
     'Setz deinen Pin auf die Karte. Je näher, desto mehr Punkte; Tipps kosten etwas.',
     'Fordere jemanden per Link heraus. Dieselben Gemeinden für euch beide, Runde um Runde.',
   ],
@@ -336,7 +336,7 @@ const gsw: Dict = {
   howTitle: 'So gaht s',
   noGoogling: <><b>Googlä isch verbote.</b> Ehresach.</>,
   steps: [
-    'Du überchunnsch e Gmeind, irgendwo zwüsche Genf und Val Müstair.',
+    'Du bechunnsch e Gmeind, irgendwo zwüsche Genf und Romanshorn.',
     'Setz din Pin uf d Chartä. Je nöcher, desto meh Pünkt; Tipps chostet echli.',
     'Forder öpper per Link use. Di gliiche Gmeinde für eu beidi, Rundi für Rundi.',
   ],
