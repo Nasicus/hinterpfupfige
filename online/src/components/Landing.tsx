@@ -1,0 +1,69 @@
+import { useMemo, type ReactNode } from 'react';
+import { T } from '../data';
+import { formatNumber, sample } from '../geo';
+import { LangSelect, useT } from '../i18n';
+import { Link } from '../router';
+
+// equirectangular, squashed by cos(46.8°) so Switzerland keeps its shape
+const W = 5.95, N = 47.81, KX = Math.cos(46.8 * Math.PI / 180);
+const toXY = (lat: number, lon: number) => [(lon - W) * KX * 100, (N - lat) * 100];
+const VIEW = `0 0 ${(10.5 - W) * KX * 100} ${(N - 45.82) * 100}`;
+
+// every Gemeinde as a dot: Switzerland's outline without showing a map
+function DotMap() {
+  // north of ~47.2° stays clear of the sign; small towns only
+  const pins = useMemo(() => sample(T.slice(200).filter(t => t.lat > 47.2), 3), []);
+  return (
+    <div className="dotmap">
+      <svg viewBox={VIEW} aria-hidden="true">
+        {T.map(t => {
+          const [x, y] = toXY(t.lat, t.lon);
+          return <circle key={t.i} cx={x} cy={y} r={1.1} />;
+        })}
+      </svg>
+      {/* own layer: the pulse would otherwise repaint all 2,110 dots each frame in some browsers */}
+      <svg viewBox={VIEW} aria-hidden="true" className="pins">
+        {pins.map((t, k) => {
+          const [x, y] = toXY(t.lat, t.lon);
+          return <g key={t.i} className="pin" style={{ animationDelay: `${k * 0.9}s` }}><circle cx={x} cy={y} r={7} className="ring" /><circle cx={x} cy={y} r={3} /></g>;
+        })}
+      </svg>
+    </div>
+  );
+}
+
+export function Landing({ eyebrow, sign, facts, brand, children }: {
+  eyebrow?: ReactNode;
+  sign: string;
+  facts: ReactNode;
+  brand?: boolean; // small wordmark on top, for when the sign doesn't say Hinterpfupfige
+  children: ReactNode;
+}) {
+  const t = useT();
+  return (
+    <div className="landing">
+      <header className="landing-top">
+        {brand
+          ? <Link to="/" className="brandlink"><div className="flag" aria-hidden="true" /><span className="wordmark">Hinterpfupfige</span></Link>
+          : <div className="flag" aria-hidden="true" />}
+      </header>
+      <section className="landing-hero">
+        <DotMap />
+        <div className="landing-sign">
+          {eyebrow && <div className="eyebrow">{eyebrow}</div>}
+          <div className="sign"><h1 className="sign-name">{sign}</h1></div>
+          <div className="facts">{facts}</div>
+        </div>
+      </section>
+      <main className="landing-body">{children}</main>
+      <section className="steps" aria-labelledby="how">
+        <h2 id="how" className="eyebrow">{t.howTitle}</h2>
+        <ol>{t.steps.map((s, k) => <li key={k}><span className="stepnum">{k + 1}</span>{s}</li>)}</ol>
+      </section>
+      <footer className="landing-foot">
+        <p className="namenote">{t.nameNote(formatNumber(T.length))}</p>
+        <LangSelect />
+      </footer>
+    </div>
+  );
+}

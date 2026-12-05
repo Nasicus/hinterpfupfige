@@ -306,6 +306,48 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 }
 .rounds > li.rcols { padding-block: 0 6px; font-size: 12px; color: var(--muted); font-weight: 600; overflow-wrap: anywhere; }
 .page-foot { margin-top: auto; max-width: 200px; }
-.hero { display: grid; gap: 14px; }
 /* Map Tiles policy: Google Maps logo on the map, 16–19 px high, unmodified */
 .leaflet-control.gmaps-logo { display: block; height: 18px; width: auto; margin-bottom: 4px; pointer-events: none; }
+
+/* ---------- start page and invite: station sign over a dot map of every Gemeinde ---------- */
+.landing {
+  max-width: 920px; margin: 0 auto; min-height: 100%;
+  padding: 22px max(20px, env(safe-area-inset-right, 0px)) 36px max(20px, env(safe-area-inset-left, 0px));
+  display: flex; flex-direction: column; gap: 28px;
+}
+.landing-top { display: flex; justify-content: space-between; align-items: center; }
+.wordmark { font: 800 18px/1 var(--f-sign); font-stretch: 112%; letter-spacing: -0.01em; }
+.landing-hero { position: relative; display: grid; place-items: center; min-height: 260px; }
+.dotmap { position: relative; width: 100%; }
+.dotmap svg { width: 100%; height: auto; max-height: 430px; display: block; }
+.dotmap .pins { position: absolute; inset: 0; height: 100%; }
+.dotmap circle { fill: var(--faint); opacity: .55; }
+.dotmap .pin circle { fill: var(--flag); opacity: 1; }
+.dotmap .pin .ring { fill: none; stroke: var(--flag); stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; animation: ping 2.7s ease-out infinite; animation-delay: inherit; }
+@keyframes ping { 0% { opacity: .9; transform: scale(.4); } 70%, 100% { opacity: 0; transform: scale(1.6); } }
+.landing-sign { position: absolute; inset: 0; display: grid; place-content: center; justify-items: stretch; gap: 10px; padding: 0 6%; }
+.landing-sign .eyebrow { justify-self: center; }
+.landing-sign .sign { min-width: min(560px, 86vw); padding: 26px 30px; box-shadow: 0 10px 30px rgb(0 0 0 / .18); }
+.landing-sign .sign-name { margin: 0; font-size: clamp(30px, 6.2vw, 58px); line-height: 1.05; }
+.landing-sign .facts { margin-top: 0; padding: 0 4px; }
+.landing-body { max-width: 560px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+.landing-body .lead { color: var(--ink); font-size: 17px; }
+.steps { max-width: 760px; width: 100%; margin: 0 auto; display: grid; gap: 12px; border-top: 1px solid var(--rule); padding-top: 22px; }
+.steps h2 { margin: 0; font-family: var(--f-ui); }
+.steps ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.steps li { display: grid; gap: 8px; align-content: start; color: var(--muted); }
+.stepnum { width: 28px; height: 28px; border-radius: 4px; background: var(--flag); color: #fff; display: grid; place-items: center; font: 800 15px/1 var(--f-sign); }
+.landing-foot { max-width: 760px; width: 100%; margin: 0 auto; display: flex; justify-content: space-between; align-items: end; gap: 20px; color: var(--muted); font-size: 12.5px; }
+.namenote { margin: 0; max-width: 46ch; }
+.namenote b { color: var(--ink); font-family: var(--f-sign); font-stretch: 100%; }
+.landing-foot select { width: auto; }
+@media (max-width: 640px) {
+  .landing-hero { min-height: 0; }
+  .landing-sign { position: relative; inset: auto; margin-top: -18%; padding: 0; }
+  .landing-sign .sign { min-width: 0; }
+  .steps ol { grid-template-columns: 1fr; }
+  .steps li { grid-template-columns: 28px 1fr; align-items: center; gap: 12px; }
+  .landing-foot { flex-direction: column; align-items: stretch; }
+}
+@media (prefers-reduced-motion: reduce) { .dotmap .pin .ring { animation: none; } }
+.landing-sign .facts span, .landing-sign .eyebrow { background: var(--bg); padding: 2px 7px; border-radius: 3px; }

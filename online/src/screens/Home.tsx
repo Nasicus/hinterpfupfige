@@ -1,4 +1,4 @@
-import { Page } from '../components/Page';
+import { Landing } from '../components/Landing';
 import { getOpponent, getScoreboard, useMyDuels, getWinner, type Duel } from '../duel';
 import { getName } from '../firebase';
 import { formatNumber } from '../geo';
@@ -13,22 +13,22 @@ export function Home({ uid }: { uid: string }) {
   const waiting = duels?.filter(d => d.status !== 'done' && d.turn !== uid) ?? [];
   const done = duels?.filter(d => d.status === 'done') ?? [];
 
+  // the sign's facts line, like in the game: the place doesn't exist
+  const facts = <><span>{t.inhabitants('0')}</span><span className="cant unknown">{t.cantonUnknown}</span></>;
   return (
-    <Page>
-      <section className="hero">
-        <p className="lead">{t.lead}</p>
-        <div className="actions">
-          <Link to="/new" className="btn primary">{t.newDuel}</Link>
-          <Link to="/practice" className="btn">{t.practice}</Link>
-        </div>
-      </section>
+    <Landing sign="Hinterpfupfige" facts={facts}>
+      <DuelList title={t.listYourTurn} duels={yourTurn} uid={uid} />
+      <p className="lead">{t.lead}</p>
+      <div className="actions">
+        <Link to="/new" className="btn primary">{t.newDuel}</Link>
+        <Link to="/practice" className="btn">{t.practice}</Link>
+      </div>
       {duels === null && <p className="notice">{t.loadingDuels}</p>}
       {duels?.length === 0 && <p className="notice">{t.noDuels}</p>}
-      <DuelList title={t.listYourTurn} duels={yourTurn} uid={uid} />
       <DuelList title={t.listWaiting} duels={waiting} uid={uid} />
       <DuelList title={t.listFinished} duels={done} uid={uid} />
       {name && <p className="worth">{t.playingAs(name)}</p>}
-    </Page>
+    </Landing>
   );
 }
 

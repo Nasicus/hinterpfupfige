@@ -1,5 +1,6 @@
 import { deleteDoc, doc } from 'firebase/firestore';
 import { useState } from 'react';
+import { Landing } from '../components/Landing';
 import { NameGate, Page } from '../components/Page';
 import { ShareButton } from '../components/ShareButton';
 import { CODES } from '../data';
@@ -146,14 +147,13 @@ function JoinView({ d, uid }: { d: Duel; uid: string }) {
     return <Page><p className="notice">{t.duelFull}</p><Link to="/new" className="btn primary">{t.startYourOwn}</Link></Page>;
   }
   return (
-    <Page>
-      <h2>{t.challengesYou(creator)}</h2>
-      <p className="lead">{t.joinLead} {describe(d.settings, t)}.</p>
+    <Landing brand eyebrow={t.inviteEyebrow} sign={t.challengesYou(creator)} facts={<span>{describe(d.settings, t)}</span>}>
+      <p className="lead">{t.joinLead}</p>
       <NameGate prompt={t.joinNickPrompt}>
         <div className="actions"><button className="btn primary" onClick={handleAccept}>{t.acceptDuel}</button></div>
       </NameGate>
       {error && <p className="notice bad">{t.joinFailed}</p>}
-    </Page>
+    </Landing>
   );
 
   async function handleAccept() {
