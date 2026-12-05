@@ -13,6 +13,8 @@ export type Opponent = { name: string; guesses: Guess[] };
 
 const CH = L.latLngBounds([45.82, 5.95], [47.81, 10.5]);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PIN_TAP_PX = 20; // about the pin itself: a tap beside it moves the pin
+const DOUBLE_TAP_MS = 400; // quicker than this is a double-tap or double-click, never a decision
 const BASE_KEY = 'hp:basemap'; // only an explicit pick; 'hp:base' was written on every visit
 const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
 
@@ -33,13 +35,14 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
   const [phase, setPhase] = useState<Phase>(saved.length >= towns.length ? 'done' : 'ask');
   const [hint, setHint] = useState(0);
   const [pending, setPending] = useState<Pt | null>(null);
+  const pendingAt = useRef(0);
   const [qStart, setQStart] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
   const [save, setSave] = useState<'idle' | 'saving' | 'error'>('idle');
   const [base, setBaseId] = useState(() => BASEMAPS.find(b => b.id === localStorage.getItem(BASE_KEY))?.id ?? BASEMAPS[0].id);
   const [toast, setToast] = useState<{ name: string; nbs: string[] } | null>(null);
-  const [touch, setTouch] = useState(false);
-  const touchRef = useRef(false); // read in the click right after pointerdown, before a re-render
+  const [touch, setTouch] = useState(() => matchMedia('(pointer: coarse)').matches);
+  const touchRef = useRef(touch); // read in the click right after pointerdown, before a re-render
 
   const t = useT();
   const mapEl = useRef<HTMLDivElement>(null);
@@ -66,14 +69,17 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
     mapRef.current = map;
     const handlePointerDown = (e: PointerEvent) => { touchRef.current = e.pointerType === 'touch'; setTouch(touchRef.current); };
     mapEl.current!.addEventListener('pointerdown', handlePointerDown, true);
-    map.on('click', e => clickRef.current({ lat: e.latlng.lat, lon: e.latlng.lng }));
-    return () => { map.remove(); mapRef.current = null; };
+    map.on('click', e => clickRef.current({ lat: e.latlng.lat, lon: e.latlng.lng }, e.containerPoint));
+    // the panel below changes height on phones; Leaflet only follows window resizes
+    const resize = new ResizeObserver(() => map.invalidateSize());
+    resize.observe(mapEl.current!);
+    return () => { resize.disconnect(); map.remove(); mapRef.current = null; };
   }, []);
 
   useEffect(() => attachBasemap(mapRef.current!, base), [base]);
 
   // Leaflet and document listeners are bound once; the refs point them at this render's handlers
-  const clickRef = useRef<(p: Pt) => void>(() => {});
+  const clickRef = useRef<(p: Pt, at: L.Point) => void>(() => {});
   clickRef.current = handleMapClick;
 
   // camera follows the phase
@@ -198,7 +204,9 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
       <p className="prompt">{prompt}<small>{touch ? t.subTouch : t.subMouse}</small></p>
       {hint > 0 && <div className="hint"><div className="eyebrow">{t.near}</div>{renderChips(false, hint)}</div>}
       <div className="actions">
-        {pending && <button className="btn primary" onClick={() => guess(pending)}>{t.guessHere} <kbd>↵</kbd></button>}
+        {(touch || pending) && <button className="btn primary guess" onClick={() => pending && guess(pending)} disabled={!pending}>
+          {pending ? t.guessHere : t.tapMapFirst}{!touch && <kbd>↵</kbd>}
+        </button>}
         {hintsLeft > 0 && <button className="btn" onClick={giveHint}>{hint === 0 ? t.giveHint : t.anotherHint(hintsLeft)} <kbd>N</kbd></button>}
         <button className="btn ghost" onClick={() => guess(null)}>{t.justShowMe}</button>
       </div>
@@ -216,17 +224,17 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
       </div>
       {o && <p className="oppline"><i className="lg-o" />{opponent!.name}: <b className={getTone(o.pts)}>{o.pts ? '+' + formatNumber(o.pts) : '0'}</b>
         <span>{o.g ? t.kmOff(formatKm(o.d!)) : t.skipped} · {formatSecs(o.ms)}{o.hint > 0 && ` · ${t.hintsUsed(o.hint)}`}</span></p>}
+      <div className="actions">
+        <button className="btn primary" onClick={advance} disabled={save !== 'idle'}>{isLast ? t.seeSummary : t.nextTown} <kbd>N</kbd></button>
+      </div>
+      {save === 'saving' && <p className="worth">{t.saving}</p>}
+      {save === 'error' && <p className="worth bad">{t.saveFailed} <button className="linkbtn" onClick={() => persist(results[i], i)}>{t.retry}</button></p>}
       <div className="legend">
         {r.g && <span><i className="lg-g" />{t.yourPin}</span>}
         {o?.g && <span><i className="lg-o" />{opponent!.name}</span>}
         <span><i className="lg-t" />{town.name}</span>
       </div>
       <div className="hint"><div className="eyebrow">{t.neighbours}</div>{renderChips(true)}</div>
-      <div className="actions">
-        <button className="btn primary" onClick={advance} disabled={save !== 'idle'}>{isLast ? t.seeSummary : t.nextTown} <kbd>N</kbd></button>
-      </div>
-      {save === 'saving' && <p className="worth">{t.saving}</p>}
-      {save === 'error' && <p className="worth bad">{t.saveFailed} <button className="linkbtn" onClick={() => persist(results[i], i)}>{t.retry}</button></p>}
     </>;
   }
 
@@ -239,6 +247,7 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
         {oppTotal != null && <div className={'best' + (total > oppTotal ? ' new' : '')}>{opponent!.name}: {formatNumber(oppTotal)}{' · '}{total > oppTotal ? t.roundYours : total < oppTotal ? t.roundTheirs : t.roundTied}</div>}
         <div className="best">{t.timeAvg(formatClock(totalMs), formatSecs(totalMs / towns.length))}</div>
       </div>
+      <div className="actions">{doneActions}</div>
       <ol className={'recap' + (opp ? ' has-opp' : '')}>
         {towns.map((x, j) => {
           const r = results[j];
@@ -252,7 +261,6 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
           </button></li>;
         })}
       </ol>
-      <div className="actions">{doneActions}</div>
     </>;
   }
 
@@ -266,10 +274,16 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
     setBaseId(id);
   }
 
-  function handleMapClick(p: Pt) {
+  // touch: a tap drops a pin; confirm with the button or by tapping the pin again (fingers are imprecise)
+  function handleMapClick(p: Pt, at: L.Point) {
     if (phase !== 'ask') return;
-    if (touchRef.current) setPending(p); // touch: drop a pin first, confirm with the button
-    else guess(p);
+    if (!touchRef.current) guess(p);
+    else if (pending && Date.now() - pendingAt.current > DOUBLE_TAP_MS
+      && at.distanceTo(mapRef.current!.latLngToContainerPoint(toLatLng(pending))) < PIN_TAP_PX) guess(pending);
+    else {
+      pendingAt.current = Date.now();
+      setPending(p);
+    }
   }
 
   function handleKey(e: KeyboardEvent) {
@@ -279,8 +293,7 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
     if (k === 'n' || k === 'N') {
       if (e.repeat) return;
       if (phase === 'reveal') advance();
-      // guard: a double-tapped N must not burn a hint on the fresh question
-      else if (phase === 'ask' && Date.now() - qStart > 400) giveHint();
+      else if (phase === 'ask') giveHint();
     } else if ((k === 'Enter' || k === ' ') && pending && !tgt?.closest('button')) {
       e.preventDefault();
       guess(pending);
@@ -303,7 +316,8 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
   }
 
   function giveHint() {
-    if (phase !== 'ask' || hint >= town.nb.length) return;
+    // "Next town" sits where the hint button lands: a double-click on it must not burn a hint
+    if (phase !== 'ask' || hint >= town.nb.length || Date.now() - qStart < DOUBLE_TAP_MS) return;
     const h = hint + 1;
     setHint(h);
     setToast({ name: town.name, nbs: town.nb.slice(0, h).map(n => n.name) });

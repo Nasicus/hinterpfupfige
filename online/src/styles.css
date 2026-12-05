@@ -295,14 +295,22 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
   .toast, .toast.show { transform: translateX(-50%); }
 }
 
-/* phones: map on top, play controls right under it */
+/* phones: map on top, a compact panel below. No page scroll during the game, so the buttons stay in reach. */
 @media (max-width: 860px) {
-  .app { height: auto; grid-template-columns: 1fr; }
-  .mapwrap { height: 58svh; min-height: 320px; }
-  .rail { border-left: 0; border-top: 1px solid var(--rule); overflow: visible; }
-  .play { order: 1; }
+  .app { height: 100vh; height: 100dvh; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+  .mapwrap { min-height: 0; }
+  .rail { border-left: 0; border-top: 1px solid var(--rule); max-height: 55vh; max-height: 55dvh; gap: 12px; padding-block: 12px; }
+  .play { order: 1; gap: 10px; }
   .settings { order: 2; margin-top: 0; }
   .rail .brand { order: 3; }
+  .rail .sign { min-height: 0; padding: 12px 16px; }
+  .rail .sign::after { inset: 4px; }
+  .rail .sign-name { font-size: 24px; }
+  .facts { margin-top: -4px; }
+  .prompt { display: none; }
+  .hint { padding-top: 8px; gap: 6px; }
+  .actions .btn.guess { flex: 1 1 100%; justify-content: center; padding-block: 15px; font-size: 16px; }
+  .result .pts { font-size: 34px; }
 }
 .rounds > li.rcols { padding-block: 0 6px; font-size: 12px; color: var(--muted); font-weight: 600; overflow-wrap: anywhere; }
 .page-foot { margin-top: auto; max-width: 200px; }
@@ -352,3 +360,4 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 @media (prefers-reduced-motion: reduce) { .dotmap .pin .ring { animation: none; } }
 .landing-sign .facts span, .landing-sign .eyebrow { background: var(--bg); padding: 2px 7px; border-radius: 3px; }
 .account { display: grid; gap: 10px; justify-items: start; }
+@media (pointer: coarse) { kbd { display: none; } }
