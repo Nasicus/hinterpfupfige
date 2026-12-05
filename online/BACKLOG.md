@@ -22,6 +22,12 @@ A duel setting that locks both players to a map without any names. A personal "n
 Open:
 - Which map? Google with all labels hidden via the session `styles` (small change in `basemap.ts`), or swisstopo relief only (terrain and lakes).
 
+## Calmer Google map
+Hide the mountain markers (Säntis, Pilatus …), street names and the small place names in capitals (hamlets, fields) via the session `styles` in `basemap.ts`. Town names, lakes and borders stay. Only works for Google: OSM and swisstopo are pre-rendered image tiles.
+
+## Vector map
+Replace the OSM image tiles with vector tiles (e.g. OpenFreeMap: OSM data, free, no API key), so that map can be styled ourselves, labels included. Would make hard mode a style switch. Needs MapLibre, which can run as a layer inside Leaflet (maplibre-gl-leaflet). Google and swisstopo stay image tiles.
+
 ## Region pick per round
 The player starting a round picks its region from 3 random cantons or regions, so you can play your home turf.
 
