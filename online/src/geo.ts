@@ -1,0 +1,81 @@
+import { T, type Town } from './data';
+
+export type Pt = { lat: number; lon: number };
+// a town as frozen into a duel: survives data rebuilds and yearly Gemeinde mergers
+export type Snap = { name: string; c: number; lat: number; lon: number; pop: number; nb: { name: string; lat: number; lon: number }[] };
+export type Guess = { g: Pt | null; d: number | null; pts: number; hint: number; ms: number };
+
+const rad = Math.PI / 180;
+export function getDistance(a: Pt, b: Pt) {
+  const h = Math.sin((b.lat - a.lat) * rad / 2) ** 2
+    + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin((b.lon - a.lon) * rad / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+
+// 1000 within 500 m, ~600 at 10 km, ~350 at 20 km, ~100 at 45 km
+export const getPoints = (d: number) => d <= 0.5 ? 1000 : Math.round(1000 * Math.exp(-(d - 0.5) / 20));
+export const HINT_MULT = [1, 0.7, 0.5, 0.35, 0.25]; // index = neighbours revealed
+export const getTone = (p: number) => p >= 700 ? 'good' : p >= 300 ? 'mid' : 'bad';
+export function getVerdict(r: Guess) {
+  if (!r.g || r.d == null) return 'Jetzt weisch es';
+  if (r.d <= 2) return 'Hammer!';
+  if (r.d <= 7) return 'Sehr guet';
+  if (r.d <= 20) return 'Nöd schlecht';
+  if (r.d <= 50) return 'Ungefähr…';
+  return 'Wo bisch du?!';
+}
+
+const nf = new Intl.NumberFormat('de-CH');
+export const formatNumber = (n: number) => nf.format(n);
+export const formatKm = (d: number) => (d < 10 ? d.toFixed(1) : String(Math.round(d))) + ' km';
+export const formatClock = (ms: number) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+export const formatSecs = (ms: number) => ms < 60000 ? (ms / 1000).toFixed(1) + ' s' : formatClock(ms);
+
+export function sample<X>(p: X[], n: number): X[] {
+  const items = [...p], out: X[] = [];
+  while (out.length < n && items.length) out.push(items.splice(Math.floor(Math.random() * items.length), 1)[0]);
+  return out;
+}
+
+// Hints: close towns spread around the target. Proximity wins over size, a far city is a useless hint.
+// Pop floors per hint, tried in order; nothing within NB_RADIUS falls back to anything (remote valleys).
+const NB_FLOORS = [[2000, 1000, 0], [1000, 0], [1000, 0], [1000, 0]];
+const NB_RADIUS = 20;   // km
+const NB_KM_COST = 6;   // degrees of angular spread traded per km further away
+const getBearing = (a: Pt, b: Pt) => Math.atan2((b.lon - a.lon) * Math.cos(a.lat * rad), b.lat - a.lat) / rad;
+const getAngleDiff = (a: number, b: number) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+
+export function findNeighbors(t: Town): Town[] {
+  type N = { o: Town; d: number; b: number };
+  const near: N[] = T.filter(o => o !== t).map(o => ({ o, d: getDistance(o, t), b: getBearing(t, o) }));
+  const out: N[] = [];
+  for (const floors of NB_FLOORS) {
+    const free = near.filter(x => !out.includes(x));
+    const cand = floors.map(f => free.filter(x => x.o.pop >= f && x.d <= NB_RADIUS)).find(c => c.length) ?? free;
+    out.push(out.length ? pickSpread(cand, out) : pickFirst(cand));
+  }
+  return out.map(x => x.o);
+
+  // nearest, but a much bigger town ≤2 km further wins (Riehen gets Basel, not Birsfelden)
+  function pickFirst(cand: N[]) {
+    const dMin = Math.min(...cand.map(x => x.d));
+    const getFame = (x: N) => x.o.pop / (x.d + 1);
+    return cand.filter(x => x.d <= dMin + 2).reduce((a, x) => getFame(x) > getFame(a) ? x : a);
+  }
+  function pickSpread(cand: N[], taken: N[]) {
+    const getSpread = (x: N) => Math.min(...taken.map(y => getAngleDiff(x.b, y.b))) - NB_KM_COST * x.d;
+    return cand.reduce((a, x) => getSpread(x) > getSpread(a) ? x : a);
+  }
+}
+
+export const toSnap = (t: Town): Snap => ({
+  name: t.name, c: t.c, lat: t.lat, lon: t.lon, pop: t.pop,
+  nb: findNeighbors(t).map(n => ({ name: n.name, lat: n.lat, lon: n.lon })),
+});
+
+export function scoreGuess(t: Snap, g: Pt | null, hint: number, ms: number): Guess {
+  if (!g) return { g: null, d: null, pts: 0, hint, ms: Math.round(ms) };
+  const d = getDistance(g, t);
+  const round5 = (x: number) => Math.round(x * 1e5) / 1e5;
+  return { g: { lat: round5(g.lat), lon: round5(g.lon) }, d: Math.round(d * 100) / 100, pts: Math.round(getPoints(d) * HINT_MULT[hint]), hint, ms: Math.round(ms) };
+}

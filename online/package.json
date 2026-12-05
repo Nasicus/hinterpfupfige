@@ -1,0 +1,32 @@
+{
+  "name": "hinterpfupfige",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "towns": "node scripts/extract-towns.mjs",
+    "predev": "npm run towns",
+    "dev": "vite",
+    "prebuild": "npm run towns",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "emulators": "firebase emulators:start --only auth,firestore",
+    "deploy": "npm run build && firebase deploy --only hosting,firestore"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.0",
+    "@fontsource-variable/inter": "^5.3.0",
+    "firebase": "^13.4.0",
+    "leaflet": "^1.9.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.23",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "firebase-tools": "^15.38.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

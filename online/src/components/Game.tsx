@@ -1,0 +1,333 @@
+import L from 'leaflet';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { BASEMAPS, CNAMES, CODES, T } from '../data';
+import { formatClock, formatNumber, HINT_MULT, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getDistance, type Guess, type Pt, type Snap } from '../geo';
+import { Brand, Segmented } from './Page';
+
+type Phase = 'ask' | 'reveal' | 'done';
+export type Opponent = { name: string; guesses: Guess[] };
+
+const CH = L.latLngBounds([45.82, 5.95], [47.81, 10.5]);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const BASE_KEY = 'hp:base';
+const escapeHtml = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
+
+// One round: a fixed list of towns. `saved` resumes a half-played round at the first unplayed town.
+export function Game({ towns, saved, onGuess, opponent, heading, canton, doneActions, settings }: {
+  towns: Snap[];
+  saved: Guess[];
+  onGuess?: (g: Guess, idx: number) => Promise<unknown>;
+  opponent?: Opponent; // only once they've played this round
+  heading: string;
+  canton: string;
+  doneActions: ReactNode;
+  settings?: ReactNode; // above the map style picker
+}) {
+  const [results, setResults] = useState<Guess[]>(saved);
+  const [i, setI] = useState(Math.min(saved.length, towns.length - 1));
+  const [phase, setPhase] = useState<Phase>(saved.length >= towns.length ? 'done' : 'ask');
+  const [hint, setHint] = useState(0);
+  const [pending, setPending] = useState<Pt | null>(null);
+  const [qStart, setQStart] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  const [save, setSave] = useState<'idle' | 'saving' | 'error'>('idle');
+  const [base, setBaseId] = useState(() => BASEMAPS.find(b => b.id === localStorage.getItem(BASE_KEY))?.id ?? BASEMAPS[0].id);
+  const [toast, setToast] = useState<{ name: string; nbs: string[] } | null>(null);
+  const [touch, setTouch] = useState(false);
+  const touchRef = useRef(false); // read in the click right after pointerdown, before a re-render
+
+  const mapEl = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const overlayRef = useRef<L.LayerGroup | null>(null);
+
+  const t = towns[i];
+  const last = results[i];
+  const opp = opponent?.guesses;
+  const total = results.reduce((a, r) => a + r.pts, 0);
+  const totalMs = results.reduce((a, r) => a + r.ms, 0);
+  const hintsLeft = t.nb.length - hint;
+
+  // ---------- map ----------
+  useEffect(() => {
+    const map = L.map(mapEl.current!, {
+      zoomSnap: 1, zoomDelta: 1, wheelPxPerZoomLevel: 90, // fractional zoom leaves seams between tiles
+      minZoom: 7, maxBounds: CH.pad(0.3), maxBoundsViscosity: 0.7,
+      doubleClickZoom: false, boxZoom: false,
+    });
+    map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+    map.fitBounds(CH, { padding: [12, 12] });
+    overlayRef.current = L.layerGroup().addTo(map);
+    mapRef.current = map;
+    const handlePointerDown = (e: PointerEvent) => { touchRef.current = e.pointerType === 'touch'; setTouch(touchRef.current); };
+    mapEl.current!.addEventListener('pointerdown', handlePointerDown, true);
+    map.on('click', e => clickRef.current({ lat: e.latlng.lat, lon: e.latlng.lng }));
+    return () => { map.remove(); mapRef.current = null; };
+  }, []);
+
+  useEffect(() => {
+    const b = BASEMAPS.find(x => x.id === base)!;
+    const layer = L.tileLayer(b.url, b.o).addTo(mapRef.current!);
+    localStorage.setItem(BASE_KEY, base);
+    return () => { layer.remove(); };
+  }, [base]);
+
+  // Leaflet and document listeners are bound once; the refs point them at this render's handlers
+  const clickRef = useRef<(p: Pt) => void>(() => {});
+  clickRef.current = handleMapClick;
+
+  // camera follows the phase
+  useEffect(() => {
+    if (phase === 'ask') fly(getHomeBounds(canton), 13, 12, 0);
+    else if (phase === 'reveal') {
+      const pts = [toLatLng(t), ...t.nb.map(toLatLng)];
+      if (last?.g) pts.push(toLatLng(last.g));
+      if (opp?.[i]?.g) pts.push(toLatLng(opp[i].g!));
+      fly(L.latLngBounds(pts), 11, 50);
+    } else {
+      const pts = towns.flatMap((x, j) => [toLatLng(x), ...(results[j]?.g ? [toLatLng(results[j].g!)] : [])]);
+      fly(L.latLngBounds(pts), 10, 30);
+    }
+  }, [phase, i]);
+
+  useEffect(() => {
+    const overlay = overlayRef.current!;
+    overlay.clearLayers();
+    mapEl.current!.classList.toggle('asking', phase === 'ask');
+    if (phase === 'done') {
+      towns.forEach((x, j) => {
+        const r = results[j];
+        if (!r) return;
+        if (r.g) { makeLine(r.g, x, getTone(r.pts)).addTo(overlay); makeDot(r.g, 4, 'm-guess').addTo(overlay); }
+        makeDot(x, 6, 'm-done ' + getTone(r.pts)).bindTooltip(`${escapeHtml(x.name)}<b>${r.pts}</b>`, makeTooltip('t-done')).addTo(overlay);
+      });
+      return;
+    }
+    if (phase === 'ask') {
+      if (pending) makeDot(pending, 9, 'm-pending').addTo(overlay);
+      return;
+    }
+    for (const n of t.nb) makeDot(n, 5, 'm-nb').bindTooltip(escapeHtml(n.name), makeTooltip('t-nb')).addTo(overlay);
+    const o = opp?.[i];
+    if (o?.g) {
+      makeLine(o.g, t, 'opp').addTo(overlay);
+      makeDot(o.g, 7, 'm-opp').bindTooltip(escapeHtml(opponent!.name), makeTooltip('t-opp')).addTo(overlay);
+    }
+    if (last?.g) { makeLine(last.g, t, '').addTo(overlay); makeDot(last.g, 7, 'm-guess').addTo(overlay); }
+    makeDot(t, 9, 'm-target').bindTooltip(escapeHtml(t.name), makeTooltip('t-target')).addTo(overlay);
+  }, [phase, i, pending, results, opp, t, towns, last, opponent]);
+
+  // ---------- clock, toast, keys ----------
+  useEffect(() => {
+    if (phase !== 'ask') return;
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase === 'ask') setToast({ name: t.name, nbs: [] });
+    else setToast(null);
+  }, [phase, i, t.name]);
+  useEffect(() => {
+    if (!toast) return;
+    const id = setTimeout(() => setToast(null), 2500);
+    return () => clearTimeout(id);
+  }, [toast]);
+
+  const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  keyRef.current = handleKey;
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => keyRef.current(e);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  // ---------- render ----------
+  const clockText = phase === 'ask' ? formatClock(now - qStart) : phase === 'reveal' ? formatSecs(last.ms) : formatClock(totalMs);
+
+  return (
+    <div className="app">
+      <main className="mapwrap">
+        <div ref={mapEl} className="map asking" />
+        <div className={'toast' + (toast ? ' show' : '')} aria-hidden="true">
+          {toast && <>
+            <span className="t-name">{toast.name}</span>
+            {toast.nbs.length > 0 && <span className="t-hint"><small>near</small>{toast.nbs.map(n => <b key={n}>{n}</b>)}</span>}
+          </>}
+        </div>
+      </main>
+      <aside className="rail">
+        <Brand sub={heading} />
+        <section className="play" aria-live="polite">
+          <div className="prog">
+            <div className="bar" style={{ '--n': towns.length } as CSSProperties}>
+              {towns.map((_, j) => <i key={j} className={results[j] ? getTone(results[j].pts) : j === i && phase !== 'done' ? 'cur' : ''} />)}
+            </div>
+            <div className="tally">
+              <span>Town <b>{Math.min(i + 1, towns.length)}</b> of {towns.length}</span>
+              <span className="clock" title="Time">{clockText}</span>
+              <span><b>{formatNumber(total)}</b> pts</span>
+            </div>
+          </div>
+          {phase === 'done' ? renderDone() : <>{renderSign()}{phase === 'ask' ? renderAsk() : renderReveal()}</>}
+        </section>
+        <section className="settings" aria-label="Settings">
+          {settings}
+          <div className="eyebrow">Map</div>
+          <Segmented label="Map style" value={base} onChange={setBaseId} options={BASEMAPS.map(b => ({ value: b.id, label: b.label }))} />
+        </section>
+      </aside>
+    </div>
+  );
+
+  function renderSign() {
+    const show = phase === 'reveal';
+    return <>
+      <div className="sign"><div className="sign-name" lang="de" key={i}>{t.name}</div></div>
+      <div className="facts">
+        <span>{formatNumber(t.pop)} inhabitants</span>
+        <span className={'cant' + (show ? '' : ' unknown')} title={show ? CNAMES[t.c] : undefined}>{show ? 'Kanton ' + CNAMES[t.c] : 'Kanton ?'}</span>
+      </div>
+    </>;
+  }
+
+  function renderAsk() {
+    const prompt = pending ? 'Pin dropped. Confirm it, or tap somewhere else.' : touch ? 'Tap the map where it is.' : 'Click the map where it is.';
+    return <>
+      <p className="prompt">{prompt}<small>{touch ? 'Pinch to zoom.' : 'Scroll to zoom, drag to pan.'}</small></p>
+      {hint > 0 && <div className="hint"><div className="eyebrow">Near</div>{renderChips(false, hint)}</div>}
+      <div className="actions">
+        {pending && <button className="btn primary" onClick={() => guess(pending)}>Guess here <kbd>↵</kbd></button>}
+        {hintsLeft > 0 && <button className="btn" onClick={giveHint}>{hint === 0 ? 'Give hint' : `Another hint (${hintsLeft} left)`} <kbd>N</kbd></button>}
+        <button className="btn ghost" onClick={() => guess(null)}>Just show me</button>
+      </div>
+      <p className="worth">Worth up to <b>{formatNumber(1000 * HINT_MULT[hint])}</b> pts{hint > 0 && ` after ${hint} hint${hint > 1 ? 's' : ''}`}.</p>
+    </>;
+  }
+
+  function renderReveal() {
+    const r = last, o = opp?.[i];
+    const isLast = i === towns.length - 1;
+    return <>
+      <div className={'result ' + getTone(r.pts)}>
+        <div className="pts">{r.pts ? '+' + formatNumber(r.pts) : '0'}</div>
+        <div className="verdict" lang="gsw"><b>{getVerdict(r)}</b><span lang="en">{r.g ? `${formatKm(r.d!)} off` : 'Skipped'}{r.hint > 0 && ` · ${r.hint} hint${r.hint > 1 ? 's' : ''}`}</span></div>
+      </div>
+      {o && <p className="oppline"><i className="lg-o" />{opponent!.name}: <b className={getTone(o.pts)}>{o.pts ? '+' + formatNumber(o.pts) : '0'}</b>
+        <span>{o.g ? `${formatKm(o.d!)} off` : 'skipped'} · {formatSecs(o.ms)}{o.hint > 0 && ` · ${o.hint} hint${o.hint > 1 ? 's' : ''}`}</span></p>}
+      <div className="legend">
+        {r.g && <span><i className="lg-g" />your pin</span>}
+        {o?.g && <span><i className="lg-o" />{opponent!.name}</span>}
+        <span><i className="lg-t" />{t.name}</span>
+      </div>
+      <div className="hint"><div className="eyebrow">Neighbours</div>{renderChips(true)}</div>
+      <div className="actions">
+        <button className="btn primary" onClick={advance} disabled={save !== 'idle'}>{isLast ? 'See round summary' : 'Next town'} <kbd>N</kbd></button>
+      </div>
+      {save === 'saving' && <p className="worth">Saving…</p>}
+      {save === 'error' && <p className="worth bad">Couldn't save your guess. <button className="linkbtn" onClick={() => persist(results[i], i)}>Retry</button></p>}
+    </>;
+  }
+
+  function renderDone() {
+    const oppTotal = opp?.reduce((a, r) => a + r.pts, 0);
+    return <>
+      <div className="final">
+        <div className="eyebrow">Round complete</div>
+        <div className="big">{formatNumber(total)}<span> / {formatNumber(towns.length * 1000)}</span></div>
+        {oppTotal != null && <div className={'best' + (total > oppTotal ? ' new' : '')}>{opponent!.name}: {formatNumber(oppTotal)}{total > oppTotal ? ' · round is yours' : total < oppTotal ? ' · round goes to them' : ' · tied'}</div>}
+        <div className="best">Time {formatClock(totalMs)} · avg {formatSecs(totalMs / towns.length)} per town</div>
+      </div>
+      <ol className={'recap' + (opp ? ' vs' : '')}>
+        {towns.map((x, j) => {
+          const r = results[j];
+          if (!r) return null;
+          return <li key={j}><button onClick={() => mapRef.current?.flyTo(toLatLng(x), 11, { duration: reduced ? 0 : 0.7 })}>
+            <span className="rn">{x.name}<small>{CODES[x.c]}</small></span>
+            <span className="rk">{r.g ? formatKm(r.d!) : 'skipped'}</span>
+            <span className="rt">{formatSecs(r.ms)}</span>
+            <span className={'rp ' + getTone(r.pts)}>{r.pts}</span>
+            {opp && <span className={'rp ' + getTone(opp[j]?.pts ?? 0)}>{opp[j]?.pts ?? '–'}</span>}
+          </button></li>;
+        })}
+      </ol>
+      <div className="actions">{doneActions}</div>
+    </>;
+  }
+
+  function renderChips(withKm: boolean, count = Infinity) {
+    return <ul className="chips">{t.nb.slice(0, count).map(n => <li key={n.name}>{n.name}{withKm && <span>{formatKm(getDistance(n, t))}</span>}</li>)}</ul>;
+  }
+
+  // ---------- actions ----------
+  function handleMapClick(p: Pt) {
+    if (phase !== 'ask') return;
+    if (touchRef.current) setPending(p); // touch: drop a pin first, confirm with the button
+    else guess(p);
+  }
+
+  function handleKey(e: KeyboardEvent) {
+    const tgt = e.target instanceof Element ? e.target : null;
+    if (tgt?.closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key;
+    if (k === 'n' || k === 'N') {
+      if (e.repeat) return;
+      if (phase === 'reveal') advance();
+      // guard: a double-tapped N must not burn a hint on the fresh question
+      else if (phase === 'ask' && Date.now() - qStart > 400) giveHint();
+    } else if ((k === 'Enter' || k === ' ') && pending && !tgt?.closest('button')) {
+      e.preventDefault();
+      guess(pending);
+    } else if (k === 'h' || k === 'H') giveHint();
+  }
+
+  function guess(p: Pt | null) {
+    if (phase !== 'ask') return;
+    const r = scoreGuess(t, p, hint, Date.now() - qStart);
+    setResults(rs => [...rs.slice(0, i), r]);
+    setPending(null);
+    setPhase('reveal');
+    persist(r, i);
+  }
+
+  function persist(r: Guess, idx: number) {
+    if (!onGuess) return;
+    setSave('saving');
+    onGuess(r, idx).then(() => setSave('idle'), () => setSave('error'));
+  }
+
+  function giveHint() {
+    if (phase !== 'ask' || hint >= t.nb.length) return;
+    const h = hint + 1;
+    setHint(h);
+    setToast({ name: t.name, nbs: t.nb.slice(0, h).map(n => n.name) });
+  }
+
+  function advance() {
+    if (phase !== 'reveal' || save !== 'idle') return;
+    if (i >= towns.length - 1) { setPhase('done'); return; }
+    setI(i + 1);
+    setHint(0);
+    setQStart(Date.now());
+    setNow(Date.now());
+    setPhase('ask');
+  }
+
+  // labels hang off to the right of markers, so leave room for them there
+  function fly(bounds: L.LatLngBounds, maxZoom: number, padding = 40, labelRoom = 130) {
+    const map = mapRef.current;
+    if (!map) return;
+    const o = { paddingTopLeft: L.point(padding, padding), paddingBottomRight: L.point(padding + labelRoom, padding), maxZoom };
+    if (reduced) map.fitBounds(bounds, o);
+    else map.flyToBounds(bounds, { ...o, duration: 0.7 });
+  }
+}
+
+function getHomeBounds(canton: string) {
+  const c = CODES.indexOf(canton);
+  return c < 0 ? CH : L.latLngBounds(T.filter(t => t.c === c).map(toLatLng)).pad(0.12);
+}
+
+const makeTooltip = (cls: string): L.TooltipOptions => ({ permanent: true, direction: 'right', offset: [11, 0], className: 'tt ' + cls, interactive: false });
+const makeDot = (p: Pt, radius: number, cls: string) => L.circleMarker(toLatLng(p), { radius, className: cls, interactive: false });
+const makeLine = (a: Pt, b: Pt, cls: string) => L.polyline([toLatLng(a), toLatLng(b)], { className: 'm-line ' + cls, interactive: false });
