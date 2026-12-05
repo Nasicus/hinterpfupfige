@@ -361,3 +361,6 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 .landing-sign .facts span, .landing-sign .eyebrow { background: var(--bg); padding: 2px 7px; border-radius: 3px; }
 .account { display: grid; gap: 10px; justify-items: start; }
 @media (pointer: coarse) { kbd { display: none; } }
+.fairplay { margin: 0; color: var(--muted); font-size: 13px; }
+.fairplay b { color: var(--bad); }
+.worth.fairplay { font-size: 12px; margin-top: -8px; }

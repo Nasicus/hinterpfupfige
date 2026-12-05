@@ -19,6 +19,7 @@ const en = {
   loadingDuels: 'Loading your duels…',
   noDuels: 'No duels yet. Start one and send the link to someone.',
   howTitle: 'How it works',
+  noGoogling: <><b>No googling.</b> Honour code.</>,
   steps: [
     'You get a Gemeinde, somewhere between Genf and Val Müstair.',
     'Drop your pin on the map. Closer means more points; hints cost some.',
@@ -173,6 +174,7 @@ const de: Dict = {
   loadingDuels: 'Deine Duelle werden geladen…',
   noDuels: 'Noch keine Duelle. Starte eines und schick jemandem den Link.',
   howTitle: "So geht's",
+  noGoogling: <><b>Googeln verboten.</b> Ehrensache.</>,
   steps: [
     'Du bekommst eine Gemeinde, irgendwo zwischen Genf und Val Müstair.',
     'Setz deinen Pin auf die Karte. Je näher, desto mehr Punkte; Tipps kosten etwas.',
@@ -318,6 +320,7 @@ const gsw: Dict = {
   loadingDuels: 'Dini Duell wärded glade…',
   noDuels: 'No kei Duell. Start eis und schick öpperem de Link.',
   howTitle: 'So gaht s',
+  noGoogling: <><b>Googlä isch verbote.</b> Ehresach.</>,
   steps: [
     'Du überchunnsch e Gmeind, irgendwo zwüsche Genf und Val Müstair.',
     'Setz din Pin uf d Chartä. Je nöcher, desto meh Pünkt; Tipps chostet echli.',

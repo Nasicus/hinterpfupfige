@@ -19,7 +19,7 @@ const BASE_KEY = 'hp:basemap'; // only an explicit pick; 'hp:base' was written o
 const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
 
 // One round: a fixed list of towns. `saved` resumes a half-played round at the first unplayed town.
-export function Game({ towns, saved, onGuess, opponent, heading, canton, doneActions, settings }: {
+export function Game({ towns, saved, onGuess, opponent, heading, canton, doneActions, settings, fairPlay }: {
   towns: Snap[];
   saved: Guess[];
   onGuess?: (g: Guess, idx: number) => Promise<unknown>;
@@ -28,6 +28,7 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
   canton: string;
   doneActions: ReactNode;
   settings?: ReactNode; // above the map style picker
+  fairPlay?: boolean; // duels: remind that googling is off limits
 }) {
   useTitle(`${heading} · Hinterpfupfige`);
   const [results, setResults] = useState<Guess[]>(saved);
@@ -211,6 +212,7 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
         <button className="btn ghost" onClick={() => guess(null)}>{t.justShowMe}</button>
       </div>
       <p className="worth">{t.worthUpTo(formatNumber(1000 * HINT_MULT[hint]), hint)}</p>
+      {fairPlay && <p className="worth fairplay">{t.noGoogling}</p>}
     </>;
   }
 

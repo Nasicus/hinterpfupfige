@@ -63,6 +63,7 @@ export function Landing({ eyebrow, sign, facts, brand, children }: {
       <section className="steps" aria-labelledby="how">
         <h2 id="how" className="eyebrow">{t.howTitle}</h2>
         <ol>{t.steps.map((s, k) => <li key={k}><span className="stepnum">{k + 1}</span>{s}</li>)}</ol>
+        <p className="fairplay">{t.noGoogling}</p>
       </section>
       <footer className="landing-foot">
         <p className="namenote">{t.nameNote(formatNumber(T.length))}</p>
