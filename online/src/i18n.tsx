@@ -398,7 +398,7 @@ const gsw: Dict = {
   skipped: 'übersprunge',
   duelFull: 'Das Duell hät scho zwei Spiler.',
   startYourOwn: 'Es eignigs starte',
-  challengesYou: name => `${name} fordert di use`,
+  challengesYou: name => `${name} forderet dich use`,
   joinLead: 'Di gliiche Gmeinde für eu beidi, wer nöcher dra isch, günnt.',
   joinNickPrompt: 'Wähl en Namä zum aanäh',
   acceptDuel: 'Duell aanäh',
@@ -408,7 +408,7 @@ const gsw: Dict = {
   remind: name => `${name} stupfe`,
   linkCopied: 'Link kopiert',
   someone: 'Öpper',
-  shareChallenge: name => `${name} fordert di zum Gmeind-Duell use. Wo isch das Kaff?`,
+  shareChallenge: name => `${name} forderet dich zum Gmeind-Duell use. Wo isch das Kaff?`,
   shareNudge: name => `${name} wartet im Gmeind-Duell uf di. Du bisch dra!`,
 
   roundOf: (r, n, opp) => `Rundi ${r} vo ${n} · gäge ${opp}`,
