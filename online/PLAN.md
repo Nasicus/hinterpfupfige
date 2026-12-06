@@ -18,7 +18,7 @@ Ideas not built yet: [BACKLOG.md](BACKLOG.md).
 - **Self-hosted fonts:** unlike the map, Google Fonts would send players' IPs to Google for no gain.
 
 ## Duel flow
-- The creator picks the settings: rounds, Gemeinden per round, level and/or canton, time per Gemeinde (default 1 min).
+- The creator picks the settings: rounds, Gemeinden per round, minimum inhabitants (slider) and/or canton, time per Gemeinde (default 1 min).
   Defaults (5 × 3, Towns) make a challenge one tap.
 - Invite by link. The opponent joins with a nickname.
 - Both players get the same Gemeinden.

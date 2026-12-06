@@ -2,13 +2,14 @@ import {
   collection, doc, getDocsFromServer, onSnapshot, query, runTransaction, serverTimestamp, setDoc, where, type Timestamp,
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
-import { CNAMES, CODES, getPool, type LevelId } from './data';
+import { CNAMES, CODES, getLevelPool, getPool, isLevel, type LevelId } from './data';
 import type { Dict } from './i18n';
-import { formatLimit, sample, toSnap, type Guess, type Snap } from './geo';
+import { formatLimit, formatNumber, sample, toSnap, type Guess, type Snap } from './geo';
 import { db } from './firebase';
 
 // timeLimit: seconds per Gemeinde, 0 = none; missing in duels from before it existed
-export type Settings = { rounds: number; perRound: number; level: LevelId; canton: string; timeLimit?: number };
+// minPop: inhabitants a Gemeinde needs at least, 0 = all; duels from before the size slider have `level` instead
+export type Settings = { rounds: number; perRound: number; minPop?: number; level?: LevelId; canton: string; timeLimit?: number };
 export type Round = { by: string; towns: Snap[] };
 export type Duel = {
   id: string;
@@ -24,7 +25,9 @@ export type Duel = {
   updatedAt: Timestamp | null;
 };
 
-export const DEFAULT_SETTINGS: Settings = { rounds: 5, perRound: 3, level: 'towns', canton: '', timeLimit: 60 };
+export const DEFAULT_SETTINGS: Settings = { rounds: 5, perRound: 3, minPop: 10000, canton: '', timeLimit: 60 };
+
+export const getDuelPool = (s: Settings) => s.minPop != null ? getPool(s.minPop, s.canton) : getLevelPool(s.level ?? 'towns', s.canton);
 
 // ---------- turn logic (Quizduell order: A starts R1, B plays R1 + starts R2, A plays R2 + starts R3, …) ----------
 
@@ -96,7 +99,8 @@ export function getScoreboard(d: Duel, uid: string) {
 export function describe(s: Settings, t: Dict) {
   const region = s.canton ? CNAMES[CODES.indexOf(s.canton)] : t.allOfSwitzerlandLower;
   const time = s.timeLimit ? t.timePerTown(formatLimit(s.timeLimit)) : t.unlimitedTime;
-  return `${t.describe(s.rounds, s.perRound, t.levels[s.level], region)} · ${time}`;
+  const size = s.minPop == null ? t.levels[isLevel(s.level) ? s.level : 'towns'] : s.minPop ? t.fromPop(formatNumber(s.minPop)) : t.allSizes;
+  return `${t.describe(s.rounds, s.perRound, size, region)} · ${time}`;
 }
 
 // more rounds won; level on rounds: total points, then less time; '' = draw
@@ -147,8 +151,8 @@ export const joinDuel = (id: string, uid: string, name: string) => mutate(id, d 
 export const startRound = (id: string, uid: string, r: number) => mutate(id, d => {
   const a = getNextAction(d, uid);
   if (a?.kind !== 'start' || a.r !== r) return null;
-  const { level, canton, perRound } = d.settings;
-  const p = getPool(level, canton);
+  const { perRound } = d.settings;
+  const p = getDuelPool(d.settings);
   const used = new Set(d.rounds.flatMap(x => x.towns.map(t => t.name)));
   const fresh = p.filter(t => !used.has(t.name));
   const towns = sample(fresh.length >= perRound ? fresh : p, Math.min(perRound, p.length)).map(toSnap);

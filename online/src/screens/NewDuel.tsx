@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { NameGate, Page, Segmented } from '../components/Page';
 import { TimeLimitPicker } from '../components/TimeLimitPicker';
 import { TownsPicker } from '../components/TownsPicker';
-import { getPool, isLevel } from '../data';
+import { fitMinPop, getPool, toMinPop } from '../data';
 import { createDuel, DEFAULT_SETTINGS, type Settings } from '../duel';
 import { getName } from '../firebase';
 import { formatNumber } from '../geo';
@@ -14,13 +14,14 @@ const LAST_KEY = 'hp:lastSettings';
 export function NewDuel({ uid }: { uid: string }) {
   const t = useT();
   useTitle(`${t.newDuel} · Hinterpfupfige`);
-  const [s, setS] = useState<Settings>(() => {
-    const last = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(LAST_KEY) ?? '{}') };
-    return isLevel(last.level) ? last : { ...last, level: DEFAULT_SETTINGS.level };
+  const [s, setS] = useState<Settings & { minPop: number }>(() => {
+    const saved = JSON.parse(localStorage.getItem(LAST_KEY) ?? '{}');
+    const { level: _old, ...last } = { ...DEFAULT_SETTINGS, ...saved }; // no `level` in new duels (Firestore rejects undefined too)
+    return { ...last, minPop: fitMinPop(toMinPop(saved), last.canton) };
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const n = getPool(s.level, s.canton).length;
+  const n = getPool(s.minPop, s.canton).length;
   const total = s.rounds * s.perRound;
 
   return (
@@ -37,7 +38,7 @@ export function NewDuel({ uid }: { uid: string }) {
           <div className="eyebrow">{t.timeLimit}</div>
           <TimeLimitPicker value={s.timeLimit ?? 0} onChange={timeLimit => setS({ ...s, timeLimit })} />
           <div className="eyebrow">{t.whichTowns}</div>
-          <TownsPicker level={s.level} canton={s.canton} onChange={v => setS({ ...s, ...v })} />
+          <TownsPicker minPop={s.minPop} canton={s.canton} onChange={v => setS({ ...s, ...v })} />
           <p className="worth">
             {t.poolInfo(total, formatNumber(n))}
             {n < total && t.poolTooSmall}

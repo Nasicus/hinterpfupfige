@@ -1,24 +1,26 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Game } from '../components/Game';
 import { TimeLimitPicker } from '../components/TimeLimitPicker';
 import { TownsPicker } from '../components/TownsPicker';
-import { getPool, isLevel, type LevelId } from '../data';
+import { fitMinPop, getPool, toMinPop } from '../data';
 import { sample, toSnap } from '../geo';
 import { useT } from '../i18n';
 import { Link, useTitle } from '../router';
 
 const KEY = 'hp:practice';
 const ROUND = 10;
-type PracticeSettings = { level: LevelId; canton: string; timeLimit: number };
+type PracticeSettings = { minPop: number; canton: string; timeLimit: number };
 
 export function Practice() {
   const t = useT();
   useTitle(`${t.practice} · Hinterpfupfige`);
   const [s, setS] = useState<PracticeSettings>(() => {
-    const saved = { level: 'towns', canton: '', timeLimit: 60, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
-    return isLevel(saved.level) ? saved : { ...saved, level: 'towns' };
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    const canton = saved.canton ?? '';
+    return { canton, timeLimit: saved.timeLimit ?? 60, minPop: fitMinPop(toMinPop(saved), canton) };
   });
-  const [game, setGame] = useState(() => ({ n: 0, towns: pickTowns(s.level, s.canton) }));
+  const restartTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [game, setGame] = useState(() => ({ n: 0, towns: pickTowns(s.minPop, s.canton) }));
 
   return (
     <Game
@@ -30,7 +32,7 @@ export function Practice() {
       timeLimit={s.timeLimit}
       settings={<>
         <div className="eyebrow">{t.whichTowns}</div>
-        <TownsPicker level={s.level} canton={s.canton} onChange={v => handleSettings({ ...s, ...v })} />
+        <TownsPicker minPop={s.minPop} canton={s.canton} onChange={v => handleSettings({ ...s, ...v })} />
         <div className="eyebrow">{t.timeLimit}</div>
         <TimeLimitPicker value={s.timeLimit} onChange={timeLimit => handleSettings({ ...s, timeLimit })} />
       </>}
@@ -41,17 +43,19 @@ export function Practice() {
     />
   );
 
+  // a new game remounts the panel, slider included: restart only once the slider rests, not on every step of a drag
   function handleSettings(v: PracticeSettings) {
     setS(v);
     localStorage.setItem(KEY, JSON.stringify(v));
-    restart(v);
+    clearTimeout(restartTimer.current);
+    restartTimer.current = setTimeout(() => restart(v), 600);
   }
 
   function restart(v: PracticeSettings) {
-    setGame(g => ({ n: g.n + 1, towns: pickTowns(v.level, v.canton) }));
+    setGame(g => ({ n: g.n + 1, towns: pickTowns(v.minPop, v.canton) }));
   }
 }
 
-function pickTowns(level: LevelId, canton: string) {
-  return sample(getPool(level, canton), ROUND).map(toSnap);
+function pickTowns(minPop: number, canton: string) {
+  return sample(getPool(minPop, canton), ROUND).map(toSnap);
 }

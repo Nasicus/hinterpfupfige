@@ -370,3 +370,17 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 .vs .side small { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .rv.rwin { font-weight: 700; color: var(--good); }
 .vs .colon { margin-bottom: 22px; } /* .vs aligns to the bottom: lift it past the points line, whatever the name's length */
+
+/* size slider: minimum inhabitants, the old levels as marks underneath */
+.size { display: grid; gap: 4px; }
+.size-readout { margin: 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.size-readout b { color: var(--ink); }
+.size input[type="range"] { width: 100%; margin: 4px 0 0; padding: 0; border: 0; background: none; accent-color: var(--sign); } /* not the text-input box: the marks assume the bare track */
+.size-ticks { position: relative; height: 28px; }
+.size-ticks button {
+  position: absolute; top: 0; transform: translateX(-50%); border: 0; background: none; padding: 4px 3px 6px;
+  font: 500 11.5px/1.4 var(--f-ui); color: var(--muted); cursor: pointer; white-space: nowrap;
+}
+.size-ticks button:first-child { transform: translateX(-85%); }
+.size-ticks button:last-child { transform: translateX(-85%); }
+.size-ticks button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }

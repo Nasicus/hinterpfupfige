@@ -72,6 +72,9 @@ const en = {
   describe: (rounds: number, perRound: number, level: string, region: string) =>
     `${rounds} ${pluralize(rounds, 'round', 'rounds')} × ${perRound} ${pluralize(perRound, 'Gemeinde', 'Gemeinden')} · ${level} · ${region}`,
   allOfSwitzerlandLower: 'all of Switzerland',
+  fromPop: (n: string) => `from ${n} inhabitants`,
+  allSizes: 'every size',
+  townCount: (n: number, shown: string) => `${shown} ${pluralize(n, 'Gemeinde', 'Gemeinden')}`,
 
   // duel
   loadingDuel: 'Loading duel…',
@@ -232,6 +235,9 @@ const de: Dict = {
   describe: (rounds, perRound, level, region) =>
     `${rounds} ${pluralize(rounds, 'Runde', 'Runden')} × ${perRound} ${pluralize(perRound, 'Gemeinde', 'Gemeinden')} · ${level} · ${region}`,
   allOfSwitzerlandLower: 'ganze Schweiz',
+  fromPop: n => `ab ${n} Einwohnern`,
+  allSizes: 'jede Grösse',
+  townCount: (n, shown) => `${shown} ${pluralize(n, 'Gemeinde', 'Gemeinden')}`,
 
   loadingDuel: 'Duell wird geladen…',
   duelNotFound: 'Duell nicht gefunden.',
@@ -385,6 +391,9 @@ const gsw: Dict = {
   describe: (rounds, perRound, level, region) =>
     `${rounds} ${pluralize(rounds, 'Rundi', 'Rundene')} × ${perRound} ${pluralize(perRound, 'Gmeind', 'Gmeinde')} · ${level} · ${region}`,
   allOfSwitzerlandLower: 'ganzi Schwiiz',
+  fromPop: n => `ab ${n} Iiwohner`,
+  allSizes: 'jedi Grössi',
+  townCount: (n, shown) => `${shown} ${pluralize(n, 'Gmeind', 'Gmeinde')}`,
 
   loadingDuel: 'Duell wird glade…',
   duelNotFound: 'Duell nöd gfunde.',
