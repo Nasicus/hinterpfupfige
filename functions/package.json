@@ -4,7 +4,9 @@
   "license": "MIT",
   "type": "module",
   "main": "lib/index.js",
-  "engines": { "node": "22" },
+  "engines": {
+    "node": "22"
+  },
   "scripts": {
     "build": "tsc"
   },
@@ -13,6 +15,6 @@
     "firebase-functions": "^7.4.0"
   },
   "devDependencies": {
-    "typescript": "^5.9.0"
+    "typescript": "^7.0.2"
   }
 }
