@@ -43,3 +43,6 @@ Open:
 
 ## More map on phones
 Player feedback: on phones the map gets only about the top third, and the panel below takes the rest. Wanted: the map at full screen, with the town name, time and points as a small overlay at the top and "guess" and "hint" as floating buttons. The settings below the game (which towns, map style) don't matter during play and could move behind a button.
+
+## Place the pin first on desktop
+With a mouse, a click is the guess right away; only touch screens drop a pin first and confirm with a button (`Game.tsx`, `touch`). Wanted: a setting to work the touch way with a mouse too (click, move the pin, then confirm with the button or Enter), remembered across games like the map style.
