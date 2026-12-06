@@ -464,3 +464,13 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 .acct-sec:empty { display: none; }
 .acct-sec .btn { width: 100%; justify-content: flex-start; padding: 10px 12px; font-size: 13.5px; line-height: 1.25; text-align: left; }
 .actions > .worth { flex-basis: 100%; margin: 0; }
+
+/* privacy & imprint */
+.landing-foot { max-width: 760px; width: 100%; margin: 0 auto; font-size: 12px; }
+.landing-foot a { color: var(--faint); text-decoration: none; }
+.landing-foot a:hover { color: var(--muted); text-decoration: underline; }
+.legal { display: grid; gap: 12px; line-height: 1.5; }
+.legal h3 { margin-top: 10px; }
+.legal p, .legal ul { margin: 0; }
+.legal ul { padding-left: 20px; display: grid; gap: 6px; }
+.legal a { color: var(--ink); text-underline-offset: 2px; }

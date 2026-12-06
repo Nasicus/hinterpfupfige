@@ -33,10 +33,3 @@ The player starting a round picks its region from 3 random cantons or regions, s
 
 ## E-mail login
 For people without a Google account (mainly iPhone users). Guests can be linked the same way as with Google. Passwordless e-mail links would be nicer.
-
-## Privacy page
-Before sharing beyond friends: Google sign-in stores e-mail addresses, and the Google map (when picked) sends players' IPs to Google. Swiss data protection wants an operator and contact.
-
-## Own domain
-`hinterpfupfige.ch` was free on 2026-12-04 (so were `hinterpfupfigen.ch` and both `.com`s).
-When moving: add it to Firebase Auth's authorized domains and the OAuth client's redirect URIs, and the Maps key's allowed referrers (`hinterpfupfige-maps`), and change `authDomain` in `src/firebase.ts` and `SITE` in `scripts/prerender.mjs`.

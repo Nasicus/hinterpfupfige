@@ -36,6 +36,10 @@
         {
           "source": "/tour",
           "destination": "/app.html"
+        },
+        {
+          "source": "/privacy",
+          "destination": "/app.html"
         }
       ],
       "headers": [
@@ -67,7 +71,7 @@
       "redirects": [
         {
           "regex": "^/(.*)$",
-          "destination": "https://hinterpfupfige.web.app/:1",
+          "destination": "https://hinterpfupfige.ch/:1",
           "type": 301
         }
       ]

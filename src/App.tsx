@@ -8,6 +8,7 @@ import { usePath } from './router';
 import { DuelView } from './screens/DuelView';
 import { Home } from './screens/Home';
 import { NewDuel } from './screens/NewDuel';
+import { Privacy } from './screens/Privacy';
 
 // Leaflet and the game only load when someone plays
 const PlayRound = lazy(() => import('./screens/PlayRound').then(m => ({ default: m.PlayRound })));
@@ -25,6 +26,7 @@ export function App() {
 
   // the start page doesn't wait for sign-in: it's what search engines and first-time visitors see
   if (path === '/' || getPathLang(path)) return <Home uid={uid} />;
+  if (path === '/privacy') return <Privacy />;
   if (path === '/practice') return <Suspense fallback={loading}><Practice uid={uid} /></Suspense>;
   if (error) return <Page><p className="notice bad">{t.signInFailed(error)}</p></Page>;
   if (!uid) return loading;

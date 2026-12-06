@@ -1,0 +1,95 @@
+import { Page } from '../components/Page';
+import { useLang, useT } from '../i18n';
+import { useTitle } from '../router';
+
+const CONTACT = 'hallo@hinterpfupfige.ch';
+const mail = <a href={`mailto:${CONTACT}`}>{CONTACT}</a>;
+
+// Swiss German gets the German text: legal text reads best in Standard German
+export function Privacy() {
+  const t = useT();
+  const lang = useLang();
+  useTitle(`${t.privacy} · Hinterpfupfige`);
+  return <Page><article className="legal">{lang === 'en' ? <English /> : <German />}</article></Page>;
+}
+
+function German() {
+  return <>
+    <h2>Datenschutz & Impressum</h2>
+    <p className="worth">Stand: Dezember 2026</p>
+
+    <h3>Wer</h3>
+    <p>Hinterpfupfige ist ein privates, nicht kommerzielles Hobbyprojekt von Patrick Zenhäusern, Schweiz. Er ist verantwortlich für
+      die Bearbeitung deiner Daten im Sinn des Datenschutzgesetzes (DSG). Kontakt: {mail}</p>
+
+    <h3>Was gespeichert wird</h3>
+    <ul>
+      <li><b>Gastkonto:</b> Beim ersten Besuch bekommt dein Browser ein anonymes Konto mit einer zufälligen ID.</li>
+      <li><b>Spieldaten:</b> dein Nickname, deine Duelle (Gemeinden, Klicks, Punkte, Zeiten), dein Tour-Fortschritt und deine Bestwerte beim Üben.</li>
+      <li><b>Mit Google-Anmeldung:</b> E-Mail-Adresse, Name und Profilbild-Link deines Google-Kontos, damit dein Konto auf allen
+        Geräten dasselbe ist. Der Vorname wird als Nickname vorgeschlagen. Andere Spieler sehen deine E-Mail-Adresse nie; ich sehe sie
+        in der Firebase-Verwaltung, nutze sie aber für nichts.</li>
+      <li><b>Benachrichtigungen:</b> Wenn du sie einschaltest, ein Token für dein Gerät und deine Sprache, um dir zu melden, wenn du
+        dran bist. Zugestellt werden sie über Google und den Push-Dienst deines Browsers.</li>
+      <li><b>In deinem Browser:</b> deine Anmeldung, dein Nickname und Einstellungen wie Sprache, Karte und deine letzten
+        Spieleinstellungen. Löschst du die Browserdaten, ist ein Gastkonto weg.</li>
+    </ul>
+    <p>Dein Duell-Gegner sieht deinen Nickname und deine Ergebnisse in eurem Duell, solange es noch niemand angenommen hat auch jeder mit dem Link dazu.
+      Es gibt keine Werbung, kein Tracking und keine Analyse-Tools.</p>
+
+    <h3>Wo die Daten liegen</h3>
+    <p>Die Spieldaten liegen bei Google Firebase in Zürich. Die Konten (bei Google-Anmeldung samt E-Mail-Adresse, Name und
+      Profilbild-Link) speichert Google in den USA. Die Website und die Benachrichtigungen laufen über weltweit verteilte Server von
+      Google, die technische Zugriffsdaten wie IP-Adresse und Zeitpunkt protokollieren. Für die USA ist Google unter dem Swiss-U.S.
+      Data Privacy Framework zertifiziert, für andere Länder gelten Standardvertragsklauseln.</p>
+
+    <h3>Karten</h3>
+    <p>Die Kartenbilder lädt dein Browser direkt beim Kartenanbieter, der dabei deine IP-Adresse sieht: standardmässig OpenStreetMap
+      über den Server der FOSSGIS e.V. (Deutschland), sonst swisstopo (Bundesamt für Landestopografie) oder, nur wenn du sie wählst, Google Maps.
+      Die Schriften kommen von dieser Website selbst.</p>
+
+    <h3>Deine Rechte</h3>
+    <p>Die Daten bleiben gespeichert, bis du sie löschen lässt. Du kannst jederzeit Auskunft verlangen, sie berichtigen oder löschen
+      lassen: {mail}. Als Gast schick bitte den Link zu einem deiner Duelle mit, damit ich dein Konto finde.</p>
+  </>;
+}
+
+function English() {
+  return <>
+    <h2>Privacy & imprint</h2>
+    <p className="worth">As of December 2026</p>
+
+    <h3>Who</h3>
+    <p>Hinterpfupfige is a private, non-commercial hobby project by Patrick Zenhäusern, Switzerland, who is responsible for processing
+      your data under the Swiss Data Protection Act (FADP). Contact: {mail}</p>
+
+    <h3>What is stored</h3>
+    <ul>
+      <li><b>Guest account:</b> on your first visit, your browser gets an anonymous account with a random ID.</li>
+      <li><b>Game data:</b> your nickname, your duels (Gemeinden, clicks, points, times), your tour progress and your practice records.</li>
+      <li><b>With Google sign-in:</b> the email address, name and profile picture link of your Google account, so your account is the
+        same on every device. Your first name is suggested as nickname. Other players never see your email address; I can see it in
+        the Firebase console but don't use it for anything.</li>
+      <li><b>Notifications:</b> if you turn them on, a token for your device and your language, to tell you when it's your turn.
+        They are delivered via Google and your browser's push service.</li>
+      <li><b>In your browser:</b> your sign-in, your nickname and settings such as language, map and your last game settings. If you
+        clear your browser data, a guest account is gone.</li>
+    </ul>
+    <p>Your duel opponent sees your nickname and your results in your duel, and until someone accepts it, so does anyone with its link. There
+      are no ads, no tracking and no analytics tools.</p>
+
+    <h3>Where the data is</h3>
+    <p>Game data is stored with Google Firebase in Zurich. Accounts (with Google sign-in including email address, name and profile
+      picture link) are stored by Google in the USA. The website and notifications run on Google servers around the world, which log
+      technical access data such as IP address and time. For the USA, Google is certified under the Swiss-U.S. Data Privacy Framework;
+      for other countries, standard contractual clauses apply.</p>
+
+    <h3>Maps</h3>
+    <p>Your browser loads the map images directly from the map provider, who sees your IP address: by default OpenStreetMap via the
+      server of FOSSGIS e.V. (Germany), otherwise swisstopo (Federal Office of Topography) or, only if you pick it, Google Maps. Fonts come from this website itself.</p>
+
+    <h3>Your rights</h3>
+    <p>Data is kept until you ask for deletion. You can ask at any time what data is stored about you, and have it corrected or
+      deleted: {mail}. As a guest, please include the link to one of your duels so I can find your account.</p>
+  </>;
+}

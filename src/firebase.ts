@@ -6,7 +6,8 @@ import { useEffect, useState } from 'react';
 // not a secret: every Firebase web app ships this, firestore.rules do the protecting
 export const CONFIG = {
   apiKey: 'AIzaSyB_e8KP5GIOLwhWrBPOOqyluDwqCCuHr7k',
-  authDomain: 'hinterpfupfige.web.app', // the hosting domain: Safari drops redirect sign-ins across domains (account.ts)
+  // the address the page is on (both serve /__/auth/handler): Safari drops redirect sign-ins across domains (account.ts)
+  authDomain: globalThis.location?.hostname === 'hinterpfupfige.web.app' ? 'hinterpfupfige.web.app' : 'hinterpfupfige.ch',
   projectId: 'hinterpfupfige',
   storageBucket: 'hinterpfupfige.firebasestorage.app',
   messagingSenderId: '21376172044',

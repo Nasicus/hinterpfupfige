@@ -55,8 +55,8 @@ service cloud.firestore {
       function changes() { return after().diff(before()).affectedKeys(); }
       function onlyOwnResults() { return after().results.diff(before().results).affectedKeys().hasOnly([uid()]); }
 
-      // ids are unguessable, the link is the invite
-      allow get: if request.auth != null;
+      // ids are unguessable, the link is the invite: an open duel shows to anyone with it, a full one only to its players
+      allow get: if request.auth != null && (uid() in resource.data.players || resource.data.players.size() == 1);
       allow list: if request.auth != null && uid() in resource.data.players;
 
       function isName(n) { return n is string && n.size() <= 24; }

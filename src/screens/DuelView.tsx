@@ -15,7 +15,7 @@ import { go, Link, useTitle } from '../router';
 
 export function DuelView({ id, uid }: { id: string; uid: string }) {
   const t = useT();
-  const { duel: d, error, loading } = useDuel(id);
+  const { duel: d, error, loading } = useDuel(id, uid);
   useTitle(!d ? 'Hinterpfupfige'
     : d.players.includes(uid) ? `${d.players.map(p => d.names[p]).join(' vs ')} · Hinterpfupfige`
     : `${t.challengesYou(d.names[d.players[0]])} · Hinterpfupfige`);
@@ -23,7 +23,7 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
   const [armed, setArmed] = useState(false);
 
   if (loading) return <Page><p className="notice">{t.loadingDuel}</p></Page>;
-  if (!d) return <Page><p className="notice bad">{error ?? t.duelNotFound}</p><Link to="/" className="btn">{t.home}</Link></Page>;
+  if (!d) return <Page><p className="notice bad">{error === 'unavailable' ? t.duelUnavailable : error ?? t.duelNotFound}</p><Link to="/" className="btn">{t.home}</Link></Page>;
   if (!d.players.includes(uid)) return <JoinView d={d} uid={uid} />;
 
   const o = getOpponent(d, uid);

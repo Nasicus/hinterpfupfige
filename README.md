@@ -1,12 +1,12 @@
 <p align="center">
-  <a href="https://hinterpfupfige.web.app"><img src="public/og.png" alt="Hinterpfupfige: Wo isch das Kaff?" width="720"></a>
+  <a href="https://hinterpfupfige.ch"><img src="public/og.png" alt="Hinterpfupfige: Wo isch das Kaff?" width="720"></a>
 </p>
 
 # Hinterpfupfige
 
 **Wo isch das Kaff?** A Swiss Gemeinde map quiz: a town name comes up, you click where it is on the map. The closer, the more points.
 
-**Play:** [hinterpfupfige.web.app](https://hinterpfupfige.web.app) · [Schwiizerdütsch](https://hinterpfupfige.web.app/ch) · [Deutsch](https://hinterpfupfige.web.app/de) · [English](https://hinterpfupfige.web.app/en)
+**Play:** [hinterpfupfige.ch](https://hinterpfupfige.ch) · [Schwiizerdütsch](https://hinterpfupfige.ch/ch) · [Deutsch](https://hinterpfupfige.ch/de) · [English](https://hinterpfupfige.ch/en)
 
 ## Ways to play
 - **Duel:** challenge a friend with a link. Both get the same Gemeinden, rounds alternate Quizduell-style, and an optional push tells you when it's your turn.

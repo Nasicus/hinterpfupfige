@@ -53,6 +53,7 @@ const en = {
   changeName: 'change',
   chooseName: 'Choose a name',
   account: 'Account',
+  privacy: 'Privacy & imprint',
   pushEnable: "Notify me when it's my turn",
   notifications: 'Notifications',
   pushIsOn: 'Notifications on',
@@ -100,6 +101,7 @@ const en = {
   // duel
   loadingDuel: 'Loading duel…',
   duelNotFound: 'Duel not found.',
+  duelUnavailable: "This duel doesn't exist or is already full.",
   playRound: (r: number) => `Play round ${r}`,
   startRound: (r: number) => `Start round ${r}`,
   rematch: 'Rematch',
@@ -241,6 +243,7 @@ const de: Dict = {
   changeName: 'ändern',
   chooseName: 'Namen wählen',
   account: 'Konto',
+  privacy: 'Datenschutz & Impressum',
   pushEnable: 'Benachrichtige mich, wenn ich dran bin',
   notifications: 'Benachrichtigungen',
   pushIsOn: 'Benachrichtigungen an',
@@ -285,6 +288,7 @@ const de: Dict = {
 
   loadingDuel: 'Duell wird geladen…',
   duelNotFound: 'Duell nicht gefunden.',
+  duelUnavailable: 'Dieses Duell gibt es nicht oder es ist schon voll.',
   playRound: r => `Runde ${r} spielen`,
   startRound: r => `Runde ${r} starten`,
   rematch: 'Revanche',
@@ -420,6 +424,7 @@ const gsw: Dict = {
   changeName: 'ändere',
   chooseName: 'Namä wähle',
   account: 'Konto',
+  privacy: 'Datenschutz & Impressum',
   pushEnable: 'Benachrichtige mich, wänn ich dra bi',
   notifications: 'Benachrichtigunge',
   pushIsOn: 'Benachrichtigunge aa',
@@ -464,6 +469,7 @@ const gsw: Dict = {
 
   loadingDuel: 'Duell wird glade…',
   duelNotFound: 'Duell nöd gfunde.',
+  duelUnavailable: 'Das Duell gits nöd oder es isch scho voll.',
   playRound: r => `Rundi ${r} spile`,
   startRound: r => `Rundi ${r} starte`,
   rematch: 'Revanche',

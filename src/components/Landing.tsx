@@ -70,6 +70,7 @@ export function Landing({ eyebrow, tagline, sign, back, facts, brand, children }
         <ol>{t.steps.map((s, k) => <li key={k}><span className="stepnum">{k + 1}</span>{s}</li>)}</ol>
         <p className="fairplay">{t.noGoogling}</p>
       </section>
+      <footer className="landing-foot"><Link to="/privacy">{t.privacy}</Link></footer>
     </div>
   );
 }

@@ -193,11 +193,12 @@ function moveSeat(id: string, from: string, to: string) {
 
 const fromSnap = (s: { id: string; data(): unknown }) => ({ ...(s.data() as object), id: s.id }) as Duel;
 
-export function useDuel(id: string) {
+// per account too: moving a guest's seat to a Google account cuts the guest's listener off (firestore.rules, get)
+export function useDuel(id: string, uid: string) {
   const [state, setState] = useState<{ duel: Duel | null; error: string | null; loading: boolean }>({ duel: null, error: null, loading: true });
   useEffect(() => onSnapshot(doc(db, 'duels', id),
     s => setState({ duel: s.exists() ? fromSnap(s) : null, error: null, loading: false }), // missing doc: duel null, no error
-    e => setState({ duel: null, error: e.message, loading: false })), [id]);
+    e => setState({ duel: null, error: e.code === 'permission-denied' ? 'unavailable' : e.message, loading: false })), [id, uid]);
   return state;
 }
 

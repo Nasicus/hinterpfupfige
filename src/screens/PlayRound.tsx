@@ -8,7 +8,7 @@ import { go, Link } from '../router';
 
 export function PlayRound({ id, uid }: { id: string; uid: string }) {
   const t = useT();
-  const { duel: d, error, loading } = useDuel(id);
+  const { duel: d, error, loading } = useDuel(id, uid);
   // the round on screen; stays put after its last guess, when the duel has already moved on
   const [r, setR] = useState<number | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
@@ -28,7 +28,7 @@ export function PlayRound({ id, uid }: { id: string; uid: string }) {
   }, [d, r, action?.kind, action?.r, id, uid]);
 
   if (loading) return <Page><p className="notice">{t.loadingDuel}</p></Page>;
-  if (!d) return <Page><p className="notice bad">{error ?? t.duelNotFound}</p><Link to="/" className="btn">{t.home}</Link></Page>;
+  if (!d) return <Page><p className="notice bad">{error === 'unavailable' ? t.duelUnavailable : error ?? t.duelNotFound}</p><Link to="/" className="btn">{t.home}</Link></Page>;
   if (startError) return <Page><p className="notice bad">{t.startFailed(startError)}</p><Link to={`/d/${id}`} className="btn">{t.backToDuel}</Link></Page>;
   if (r === null || r >= d.rounds.length) return <Page><p className="notice">{t.pickingTowns}</p></Page>;
 
