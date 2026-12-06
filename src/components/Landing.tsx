@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { T } from '../data';
 import { formatNumber } from '../geo';
-import { LangSelect, useT } from '../i18n';
+import { useT } from '../i18n';
 import { Link } from '../router';
 import { AccountMenu } from './AccountMenu';
 
@@ -13,10 +13,11 @@ const VIEW = `0 0 ${(10.5 - W) * KX * 100} ${(N - 45.82) * 100}`;
 
 // every Gemeinde as a dot: Switzerland's outline without showing a map
 function DotMap() {
-  // north of ~47.2° stays clear of the sign; fixed picks, so the prerendered page and the app show the same pins
+  // two north of ~47.2°, above the sign, and Bettmeralp below it; fixed picks, so the prerendered page and the app
+  // show the same pins
   const pins = useMemo(() => {
     const north = T.slice(200).filter(t => t.lat > 47.2).sort((a, b) => a.lon - b.lon);
-    return [1, 3, 5].map(k => north[Math.floor(north.length * k / 6)]);
+    return [north[Math.floor(north.length / 6)], T.find(t => t.name === 'Bettmeralp')!, north[Math.floor(north.length * 5 / 6)]];
   }, []);
   return (
     <div className="dotmap">
@@ -37,10 +38,11 @@ function DotMap() {
   );
 }
 
-export function Landing({ eyebrow, sign, facts, brand, children }: {
+export function Landing({ eyebrow, tagline, sign, facts, brand, children }: {
   eyebrow?: ReactNode;
+  tagline?: string; // the start page's question above the sign, bigger than an eyebrow
   sign: string;
-  facts: ReactNode;
+  facts?: ReactNode;
   brand?: boolean; // small wordmark on top, for when the sign doesn't say Hinterpfupfige
   children: ReactNode;
 }) {
@@ -57,8 +59,9 @@ export function Landing({ eyebrow, sign, facts, brand, children }: {
         <DotMap />
         <div className="landing-sign">
           {eyebrow && <div className="eyebrow">{eyebrow}</div>}
+          {tagline && <p className="tagline">{tagline}</p>}
           <div className="sign"><h1 className="sign-name">{sign}</h1></div>
-          <div className="facts">{facts}</div>
+          {facts && <div className="facts">{facts}</div>}
         </div>
       </section>
       <main className="landing-body">{children}</main>
@@ -69,7 +72,6 @@ export function Landing({ eyebrow, sign, facts, brand, children }: {
       </section>
       <footer className="landing-foot">
         <p className="namenote">{t.nameNote(formatNumber(T.length))}</p>
-        <LangSelect />
       </footer>
     </div>
   );

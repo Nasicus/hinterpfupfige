@@ -3,10 +3,11 @@ import { signInWithGoogle } from '../account';
 import { removePush } from '../push';
 import { PushButton } from './PushButton';
 import { setName, signOutGoogle, useAccount, useName } from '../firebase';
-import { useT } from '../i18n';
+import { LangSelect, useT } from '../i18n';
 
-// Top right on every screen but the game: the name, and whether this is a guest or a Google account.
-// A guest's duels come along when signing in, also into a Google account that already plays elsewhere (account.ts).
+// The name, guest or Google account, push and language. Shown before sign-in too (and prerendered), so the language
+// is always reachable; the account parts wait for the uid. A guest's duels come along when signing in, also into a
+// Google account that already plays elsewhere (account.ts).
 export function AccountMenu() {
   const t = useT();
   const { uid, email } = useAccount();
@@ -29,9 +30,7 @@ export function AccountMenu() {
     };
   }, [open]);
 
-  if (!uid) return null; // until the guest account exists, and when prerendering
-
-  const nameRow = editing !== null
+  const head = editing !== null
     ? (
       <form className="row" onSubmit={handleSaveName}>
         <input value={editing} onChange={e => setEditing(e.target.value)} maxLength={24} aria-label={t.nickPlaceholder} autoFocus
@@ -39,9 +38,14 @@ export function AccountMenu() {
         <button className="btn" disabled={!editing.trim()}>{t.ok}</button>
       </form>
     )
-    : name
-      ? <p className="worth">{t.nameIs(name)} <button className="linkbtn" onClick={() => setEditing(name)}>{t.changeName}</button></p>
-      : <button className="linkbtn" onClick={() => setEditing('')}>{t.chooseName}</button>;
+    : (
+      <div className="acct-head">
+        {name
+          ? <span><b>{name}</b> <button className="linkbtn" onClick={() => setEditing(name)}>{t.changeName}</button></span>
+          : <button className="linkbtn" onClick={() => setEditing('')}>{t.chooseName}</button>}
+        {uid && <small>{email ?? t.guest}</small>}
+      </div>
+    );
 
   return (
     <div className="acct" ref={ref}>
@@ -50,17 +54,20 @@ export function AccountMenu() {
       </button>
       {open && (
         <div className="acct-panel">
-          {nameRow}
-          {email !== null
-            ? <p className="worth">{t.signedInAs(email)} <button className="linkbtn" onClick={handleSignOut}>{t.signOut}</button></p>
-            : <>
-              <p className="worth">{t.accountGuest} {t.accountPitch}</p>
-              {/* not disabled while busy: closing the popup only rejects after ~8 s, and a second click cancels the first popup */}
-              <button className="btn" onClick={handleSignIn} disabled={merging}><GoogleG />{t.signInGoogle}</button>
-              {merging && <p className="worth">{t.merging}</p>}
-              {error && <p className="worth bad">{t.googleFailed(error)}</p>}
-            </>}
-          <PushButton uid={uid} />
+          {head}
+          {uid && (
+            <div className="acct-sec">
+              {email === null && <>
+                {/* not disabled while busy: closing the popup only rejects after ~8 s, and a second click cancels the first popup */}
+                <button className="btn" onClick={handleSignIn} disabled={merging} title={t.accountPitch}><GoogleG />{t.signInGoogle}</button>
+                {merging && <p className="worth">{t.merging}</p>}
+                {error && <p className="worth bad">{t.googleFailed(error)}</p>}
+              </>}
+              <PushButton uid={uid} />
+            </div>
+          )}
+          <div className="acct-sec"><LangSelect /></div>
+          {email !== null && <div className="acct-sec"><button className="linkbtn" onClick={handleSignOut}>{t.signOut}</button></div>}
         </div>
       )}
     </div>

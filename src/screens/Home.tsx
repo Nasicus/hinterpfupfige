@@ -15,11 +15,8 @@ export function Home({ uid }: { uid: string | null }) {
   const waiting = duels?.filter(d => d.status !== 'done' && d.turn !== uid) ?? [];
   const done = duels?.filter(d => d.status === 'done') ?? [];
 
-  // the sign's facts line, like in the game: the place doesn't exist
-  const facts = <><span>{t.inhabitants('0')}</span><span className="cant unknown">{t.cantonUnknown}</span></>;
   return (
-    <Landing sign="Hinterpfupfige" facts={facts}>
-      <p className="lead">Wo isch das Kaff?</p>
+    <Landing sign="Hinterpfupfige" tagline="Wo isch das Kaff?">
       {/* the spaces between <b> and <span> keep the prerendered text readable for crawlers; flex drops them visually */}
       <section className="modes">
         <h2 className="group">{t.modesTogether}</h2>

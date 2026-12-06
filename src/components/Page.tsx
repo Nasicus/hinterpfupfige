@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { getGoogleFirstName, setName, useName } from '../firebase';
-import { LangSelect, useT } from '../i18n';
+import { useT } from '../i18n';
 import { Link } from '../router';
 import { AccountMenu } from './AccountMenu';
 
@@ -24,7 +24,6 @@ export function Page({ children }: { children: ReactNode }) {
     <div className="page">
       <div className="page-top"><Brand /><AccountMenu /></div>
       <main className="page-body">{children}</main>
-      <footer className="page-foot"><LangSelect /></footer>
     </div>
   );
 }
