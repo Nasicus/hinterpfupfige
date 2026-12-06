@@ -71,7 +71,11 @@ export function Landing({ eyebrow, tagline, sign, back, facts, brand, langLinks,
         <ol>{t.steps.map((s, k) => <li key={k}><span className="stepnum">{k + 1}</span>{s}</li>)}</ol>
         <p className="fairplay">{t.noGoogling}</p>
       </section>
-      <footer className="landing-foot">{langLinks && <LangLinks />}<Link to="/privacy">{t.privacy}</Link></footer>
+      <footer className="landing-foot">
+        {langLinks && <LangLinks />}
+        <Link to="/privacy">{t.privacy}</Link>
+        <a href={`https://github.com/Nasicus/hinterpfupfige/tree/${__COMMIT__}`} className="commit">{__COMMIT__}</a>
+      </footer>
     </div>
   );
 }

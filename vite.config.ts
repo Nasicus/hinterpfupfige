@@ -1,4 +1,8 @@
+import { execSync } from 'node:child_process';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig({ plugins: [react()] });
+// linked in the start page footer
+const commit = execSync('git rev-parse --short HEAD').toString().trim();
+
+export default defineConfig({ plugins: [react()], define: { __COMMIT__: JSON.stringify(commit) } });
