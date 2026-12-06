@@ -34,9 +34,10 @@ export function Tour({ uid }: { uid: string }) {
       canton={parseScope(play.scope).canton}
       timeLimit={play.timeLimit}
       onGuess={handleGuess}
+      onNext={() => startBatch(play.scope, play.timeLimit)}
       doneActions={<>
         {finished && <p className="tour-done">{t.tourDone(total, formatNumber(total))}</p>}
-        <button className="btn primary" onClick={() => startBatch(play.scope, play.timeLimit)}>{t.tourNext}</button>
+        <button className="btn primary" onClick={() => startBatch(play.scope, play.timeLimit)}>{t.tourNext} <kbd>N</kbd></button>
         <button className="btn" onClick={() => setPlay(null)}>{t.yourTours}</button>
       </>}
     />

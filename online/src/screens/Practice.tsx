@@ -38,8 +38,9 @@ export function Practice({ uid }: { uid: string | null }) {
         <div className="eyebrow">{t.timeLimit}</div>
         <TimeLimitPicker value={s.timeLimit} onChange={timeLimit => handleSettings({ ...s, timeLimit })} />
       </>}
+      onNext={() => restart(s)}
       doneActions={<>
-        <button className="btn primary" onClick={() => restart(s)}>{t.playAgain}</button>
+        <button className="btn primary" onClick={() => restart(s)}>{t.playAgain} <kbd>N</kbd></button>
         <Link to="/new" className="btn">{t.duelSomeone}</Link>
       </>}
     />

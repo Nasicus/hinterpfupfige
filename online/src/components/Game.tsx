@@ -19,7 +19,7 @@ const BASE_KEY = 'hp:basemap'; // only an explicit pick; 'hp:base' was written o
 const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
 
 // One round: a fixed list of towns. `saved` resumes a half-played round at the first unplayed town.
-export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton, doneActions, summaryNote, settings, fairPlay, timeLimit = 0, timerKey }: {
+export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton, doneActions, onNext, summaryNote, settings, fairPlay, timeLimit = 0, timerKey }: {
   towns: Snap[];
   saved: Guess[];
   onGuess?: (g: Guess, idx: number) => Promise<unknown>;
@@ -27,6 +27,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   heading: string;
   canton: string;
   doneActions: ReactNode;
+  onNext?: () => void; // N on the summary, like the next town: the doneActions button that carries on
   onDone?: (results: Guess[]) => void; // with the last town's guess, not when reopening a finished round
   summaryNote?: ReactNode; // under the round total
   settings?: ReactNode; // above the map style picker
@@ -41,6 +42,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   const [hint, setHint] = useState(() => saved.length < towns.length ? getSavedHint(timerKey, saved.length) : 0);
   const [pending, setPending] = useState<Pt | null>(null);
   const pendingAt = useRef(0);
+  const doneAt = useRef(0);
   // without a limit the clock is only the tiebreak: a tab reopened next day must not count the night
   const startKey = timeLimit ? timerKey : undefined;
   const [qStart, setQStart] = useState(() => saved.length < towns.length ? getQuestionStart(startKey, saved.length) : Date.now());
@@ -313,6 +315,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       if (e.repeat) return;
       if (phase === 'reveal') advance();
       else if (phase === 'ask') giveHint();
+      else if (Date.now() - doneAt.current > DOUBLE_TAP_MS) onNext?.(); // a double N doesn't skip the summary
     } else if ((k === 'Enter' || k === ' ') && pending && !tgt?.closest('button')) {
       e.preventDefault();
       guess(pending);
@@ -348,7 +351,11 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
 
   function advance() {
     if (phase !== 'reveal' || save !== 'idle') return;
-    if (i >= towns.length - 1) { setPhase('done'); return; }
+    if (i >= towns.length - 1) {
+      doneAt.current = Date.now();
+      setPhase('done');
+      return;
+    }
     setI(i + 1);
     setHint(getSavedHint(timerKey, i + 1));
     setQStart(getQuestionStart(startKey, i + 1));
