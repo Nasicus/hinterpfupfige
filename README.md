@@ -32,5 +32,9 @@ The town list (`src/data/towns.json`) is rebuilt with `python3 tools/build-data.
 Decisions are in [PLAN.md](PLAN.md), ideas in [BACKLOG.md](BACKLOG.md).
 
 ## Data
-- **Gemeinden:** the BFS list via [swiss-maps](https://github.com/interactivethings/swiss-maps); names, population and cantons from [Wikidata](https://www.wikidata.org); positions from swisstopo [swissNAMES3D](https://www.swisstopo.admin.ch/en/landscape-model-swissnames3d).
-- **Maps:** [OpenStreetMap](https://www.openstreetmap.org/copyright), Google Maps (Map Tiles API) and [swisstopo](https://www.swisstopo.admin.ch).
+- **Gemeinden:** the municipality list and boundaries via [swiss-maps](https://github.com/interactivethings/swiss-maps) (Bundesamt für Statistik (BFS), GEOSTAT); names, population and cantons from [Wikidata](https://www.wikidata.org) (CC0); positions © swisstopo ([swissNAMES3D](https://www.swisstopo.admin.ch/en/landscape-model-swissnames3d)).
+- **Maps:** [OpenStreetMap](https://www.openstreetmap.org/copyright), Google Maps (Map Tiles API) and [swisstopo](https://www.swisstopo.admin.ch), loaded at runtime; none of their data is in this repo.
+
+## License
+The code is [MIT](LICENSE). Not covered: `src/data/towns.json`, which keeps its sources' terms (see Data), and
+`public/google-maps-logo.svg`, Google's trademark, shown unmodified as the Map Tiles API requires.

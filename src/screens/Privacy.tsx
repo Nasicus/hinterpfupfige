@@ -48,6 +48,9 @@ function German() {
       über den Server der FOSSGIS e.V. (Deutschland), sonst swisstopo (Bundesamt für Landestopografie) oder, nur wenn du sie wählst, Google Maps.
       Die Schriften kommen von dieser Website selbst.</p>
 
+    <h3>Daten</h3>
+    <p>Gemeinde-Positionen © swisstopo, Namen und Einwohnerzahlen von Wikidata, die Gemeindeliste vom Bundesamt für Statistik (BFS).</p>
+
     <h3>Deine Rechte</h3>
     <p>Die Daten bleiben gespeichert, bis du sie löschen lässt. Du kannst jederzeit Auskunft verlangen, sie berichtigen oder löschen
       lassen: {mail}. Als Gast schick bitte den Link zu einem deiner Duelle mit, damit ich dein Konto finde.</p>
@@ -87,6 +90,9 @@ function English() {
     <h3>Maps</h3>
     <p>Your browser loads the map images directly from the map provider, who sees your IP address: by default OpenStreetMap via the
       server of FOSSGIS e.V. (Germany), otherwise swisstopo (Federal Office of Topography) or, only if you pick it, Google Maps. Fonts come from this website itself.</p>
+
+    <h3>Data</h3>
+    <p>Municipality positions © swisstopo, names and population from Wikidata, the list of municipalities from the Federal Statistical Office (FSO).</p>
 
     <h3>Your rights</h3>
     <p>Data is kept until you ask for deletion. You can ask at any time what data is stored about you, and have it corrected or
