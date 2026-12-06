@@ -69,7 +69,7 @@ export function Landing({ eyebrow, tagline, sign, back, facts, brand, children }
       </section>
       <footer className="landing-foot">
         <Link to="/privacy">{t.privacy}</Link>
-        <a href={`https://github.com/Nasicus/hinterpfupfige/tree/${__COMMIT__}`} className="commit">{__COMMIT__}</a>
+        <a href={`https://github.com/Nasicus/hinterpfupfige/commit/${__COMMIT__}`} className="commit">{__COMMIT__}</a>
       </footer>
     </div>
   );
