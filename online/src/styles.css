@@ -385,3 +385,24 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 .size-ticks button:last-child { transform: translateX(-85%); }
 .size-ticks button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
 .tour-done { flex-basis: 100%; margin: 0 0 4px; font-weight: 700; color: var(--good); }
+
+/* start page: the ways to play, as cards in two groups */
+.modes { display: grid; gap: 10px; }
+.modes .eyebrow { margin-top: 4px; }
+.mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mode {
+  display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 8px;
+  border: 1px solid var(--rule); background: var(--surface); color: inherit; text-decoration: none;
+}
+.mode:hover { border-color: var(--faint); }
+.mode:focus-visible { outline: 2px solid var(--sign); outline-offset: 2px; }
+.mode b { font: 800 19px/1.2 var(--f-sign); }
+.mode span { color: var(--muted); font-size: 13.5px; }
+.mode small { margin-top: auto; padding-top: 4px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.mode-duel { background: var(--sign); border-color: var(--sign); color: #fff; }
+.mode-duel span { color: rgb(255 255 255 / .82); }
+.mode-duel:hover { border-color: var(--sign); filter: brightness(1.08); }
+.meter { display: block; height: 6px; margin-top: 8px; border-radius: 3px; background: var(--chip); overflow: hidden; }
+.meter i { display: block; height: 100%; min-width: 4px; background: var(--good); } /* 10 of 2'110 would be a single pixel */
+.meter + small { margin-top: 0; padding-top: 2px; }
+@media (max-width: 640px) { .mode-row { grid-template-columns: 1fr; } }

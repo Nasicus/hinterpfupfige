@@ -3,6 +3,7 @@ import { Landing } from '../components/Landing';
 import { getOpponent, getScoreboard, useMyDuels, getWinner, type Duel } from '../duel';
 import { useT, type Dict } from '../i18n';
 import { Link, useTitle } from '../router';
+import { getPracticeSettings, useBest } from '../best';
 import { getSettingScope, getTourSettings, toTownKey, useTour } from '../tour';
 import { getPool } from '../data';
 import { formatNumber } from '../geo';
@@ -20,13 +21,17 @@ export function Home({ uid, email }: { uid: string | null; email: string | null 
   return (
     <Landing sign="Hinterpfupfige" facts={facts}>
       {uid && <DuelList title={t.listYourTurn} duels={yourTurn} uid={uid} />}
-      <p className="lead">{t.lead}</p>
-      <div className="actions">
-        <Link to="/new" className="btn primary">{t.newDuel}</Link>
-        <Link to="/practice" className="btn">{t.practice}</Link>
-        <Link to="/tour" className="btn">{t.tour}</Link>
-      </div>
-      {uid && <TourProgress uid={uid} />}
+      <p className="lead">Wo isch das Kaff?</p>
+      {/* the spaces between <b> and <span> keep the prerendered text readable for crawlers; flex drops them visually */}
+      <section className="modes">
+        <div className="eyebrow">{t.modesTogether}</div>
+        <Link to="/new" className="mode mode-duel"><b>{t.newDuel}</b> <span>{t.duelPitch}</span></Link>
+        <div className="eyebrow">{t.modesAlone}</div>
+        <div className="mode-row">
+          <Link to="/practice" className="mode"><b>{t.practice}</b> <span>{t.practicePitch}</span>{uid && <PracticeRecord uid={uid} />}</Link>
+          <Link to="/tour" className="mode"><b>{t.tour}</b> <span>{t.tourPitch}</span>{uid && <TourMeter uid={uid} />}</Link>
+        </div>
+      </section>
       {uid && duels === null && <p className="notice">{t.loadingDuels}</p>}
       {duels?.length === 0 && <p className="notice">{t.noDuels}</p>}
       {uid && <>
@@ -74,13 +79,24 @@ function getStatus(d: Duel, uid: string, t: Dict) {
   return `${r} · ${t.rowWaitingFor(d.names[o])}`;
 }
 
-// the tour's progress for the scope last played; nothing before the first town
-function TourProgress({ uid }: { uid: string }) {
+// the tour's progress for the scope last played, as a bar; nothing before the first town
+function TourMeter({ uid }: { uid: string }) {
   const t = useT();
   const { minPop, canton } = getTourSettings();
   const tour = useTour(uid, getSettingScope(minPop, canton));
   if (!tour || (!tour.seen.length && !tour.cycles)) return null;
   const pool = new Set(getPool(minPop, canton).map(toTownKey));
   const seen = tour.seen.filter(k => pool.has(k)).length;
-  return <p className="worth">{t.tour}: {t.tourStatus(formatNumber(seen), formatNumber(pool.size), tour.cycles)}</p>;
+  return <>
+    <i className="meter"><i style={{ width: `${seen / pool.size * 100}%` }} /></i>
+    <small>{t.tourStatus(formatNumber(seen), formatNumber(pool.size), tour.cycles)}</small>
+  </>;
+}
+
+// the best round for the practice setting last played; nothing before the first round
+function PracticeRecord({ uid }: { uid: string }) {
+  const t = useT();
+  const { minPop, canton } = getPracticeSettings();
+  const best = useBest(uid, getSettingScope(minPop, canton));
+  return best ? <small>{t.recordIs(formatNumber(best))}</small> : null;
 }
