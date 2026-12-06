@@ -21,6 +21,14 @@ service cloud.firestore {
         && request.resource.data.cycles is int;
     }
 
+    // best practice round per scope (src/best.ts): only its owner; a round has at most 10 towns
+    match /users/{uid}/bests/{scope} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['best', 'updatedAt'])
+        && request.resource.data.best is int && request.resource.data.best >= 0 && request.resource.data.best <= 10000;
+    }
+
     match /merges/{uid} {
       allow create, update: if request.auth != null && request.auth.uid == uid && request.resource.data.keys().hasOnly(['from', 'at']);
     }

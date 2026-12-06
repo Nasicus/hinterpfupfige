@@ -7,7 +7,7 @@ import { getPool } from '../data';
 import { formatNumber, sample, toSnap, type Snap } from '../geo';
 import { useT } from '../i18n';
 import { useTitle } from '../router';
-import { getTourScope, getTourSettings, markSeen, toTownKey, TOUR_KEY, useTour, type TourSettings } from '../tour';
+import { getSettingScope, getTourSettings, markSeen, toTownKey, TOUR_KEY, useTour, type TourSettings } from '../tour';
 
 const BATCH = 10;
 
@@ -18,7 +18,7 @@ export function Tour({ uid }: { uid: string }) {
   // the slider sits inside the game, which remounts per batch: apply settings only once the slider rests
   const [applied, setApplied] = useState(s);
   const applyTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const scope = getTourScope(applied.minPop, applied.canton);
+  const scope = getSettingScope(applied.minPop, applied.canton);
   const tour = useTour(uid, scope);
   const pool = useMemo(() => getPool(applied.minPop, applied.canton), [applied.minPop, applied.canton]);
   const poolKeys = useMemo(() => pool.map(toTownKey), [pool]);

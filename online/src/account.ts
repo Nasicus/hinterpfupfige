@@ -5,6 +5,7 @@ import {
 import { doc, getFirestore, serverTimestamp, setDoc } from 'firebase/firestore';
 import { transferSeats } from './duel';
 import { auth, CONFIG, connectEmulators } from './firebase';
+import { mergeBests } from './best';
 import { mergeTours } from './tour';
 
 // Guest → Google. Normally Google is linked to the guest (same uid, every duel stays). If that Google account
@@ -35,7 +36,7 @@ async function mergeGuestInto(cred: OAuthCredential, guestUid: string) {
     connectEmulators(googleAuth, googleDb);
     const { user } = await signInWithCredential(googleAuth, cred);
     await setDoc(doc(googleDb, 'merges', user.uid), { from: guestUid, at: serverTimestamp() });
-    await Promise.all([transferSeats(guestUid, user.uid), mergeTours(guestUid, user.uid, googleDb)]);
+    await Promise.all([transferSeats(guestUid, user.uid), mergeTours(guestUid, user.uid, googleDb), mergeBests(guestUid, user.uid, googleDb)]);
   } finally {
     await deleteApp(app);
   }

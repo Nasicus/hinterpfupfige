@@ -124,8 +124,10 @@ const en = {
   pickingTowns: 'Picking Gemeinden…',
   startFailed: (e: string) => `Couldn't start the round: ${e}`,
   backToDuel: 'Back to duel',
-  practiceHeading: (n: number) => `Practice · ${n} towns, nothing saved`,
+  practiceHeading: (n: number) => `Practice · ${n} towns`,
   playAgain: 'Play again',
+  bestNew: (prev: string) => `New best for this setting${prev ? ` (was ${prev})` : ''}!`,
+  bestIs: (best: string) => `Best for this setting: ${best}`,
   duelSomeone: 'Duel someone',
 
   // game
@@ -288,8 +290,10 @@ const de: Dict = {
   pickingTowns: 'Gemeinden werden ausgewählt…',
   startFailed: e => `Runde konnte nicht gestartet werden: ${e}`,
   backToDuel: 'Zurück zum Duell',
-  practiceHeading: n => `Üben · ${n} Gemeinden, nichts wird gespeichert`,
+  practiceHeading: n => `Üben · ${n} Gemeinden`,
   playAgain: 'Nochmals',
+  bestNew: prev => `Neue Bestleistung für diese Einstellung${prev ? ` (vorher ${prev})` : ''}!`,
+  bestIs: best => `Bestleistung für diese Einstellung: ${best}`,
   duelSomeone: 'Jemanden herausfordern',
 
   townOf: (i, n) => <>Gemeinde <b>{i}</b> von {n}</>,
@@ -448,8 +452,10 @@ const gsw: Dict = {
   pickingTowns: 'Gmeinde wärded usgsuecht…',
   startFailed: e => `Rundi starte hät nöd klappt: ${e}`,
   backToDuel: 'Zrugg zum Duell',
-  practiceHeading: n => `Üebe · ${n} Gmeinde, nüt wird gspeicheret`,
+  practiceHeading: n => `Üebe · ${n} Gmeinde`,
   playAgain: 'Nomal',
+  bestNew: prev => `Neue Rekord für die Iistellig${prev ? ` (vorher ${prev})` : ''}!`,
+  bestIs: best => `Rekord für die Iistellig: ${best}`,
   duelSomeone: 'Öpper usefordere',
 
   townOf: (i, n) => <>Gmeind <b>{i}</b> vo {n}</>,

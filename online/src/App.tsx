@@ -20,7 +20,7 @@ export function App() {
 
   // the start page doesn't wait for sign-in: it's what search engines and first-time visitors see
   if (path === '/' || getPathLang(path)) return <Home uid={uid} email={email} />;
-  if (path === '/practice') return <Suspense fallback={loading}><Practice /></Suspense>;
+  if (path === '/practice') return <Suspense fallback={loading}><Practice uid={uid} /></Suspense>;
   if (error) return <Page><p className="notice bad">{t.signInFailed(error)}</p></Page>;
   if (!uid) return loading;
 

@@ -17,7 +17,8 @@ export function getTourSettings(): TourSettings {
 // as { seen: town keys, cycles }, so it follows a Google account to every device.
 export type Tour = { scope: string; seen: string[]; cycles: number };
 
-export const getTourScope = (minPop: number, canton: string) => `${minPop}_${canton || 'CH'}`;
+// one Firestore doc id per size + canton, shared by tours and bests (best.ts)
+export const getSettingScope = (minPop: number, canton: string) => `${minPop}_${canton || 'CH'}`;
 export const toTownKey = (t: { name: string; c: number }) => `${t.name}|${t.c}`;
 
 export function useTour(uid: string, scope: string) {

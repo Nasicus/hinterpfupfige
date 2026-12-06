@@ -3,7 +3,7 @@ import { Landing } from '../components/Landing';
 import { getOpponent, getScoreboard, useMyDuels, getWinner, type Duel } from '../duel';
 import { useT, type Dict } from '../i18n';
 import { Link, useTitle } from '../router';
-import { getTourScope, getTourSettings, toTownKey, useTour } from '../tour';
+import { getSettingScope, getTourSettings, toTownKey, useTour } from '../tour';
 import { getPool } from '../data';
 import { formatNumber } from '../geo';
 
@@ -78,7 +78,7 @@ function getStatus(d: Duel, uid: string, t: Dict) {
 function TourProgress({ uid }: { uid: string }) {
   const t = useT();
   const { minPop, canton } = getTourSettings();
-  const tour = useTour(uid, getTourScope(minPop, canton));
+  const tour = useTour(uid, getSettingScope(minPop, canton));
   if (!tour || (!tour.seen.length && !tour.cycles)) return null;
   const pool = new Set(getPool(minPop, canton).map(toTownKey));
   const seen = tour.seen.filter(k => pool.has(k)).length;

@@ -19,7 +19,7 @@ const BASE_KEY = 'hp:basemap'; // only an explicit pick; 'hp:base' was written o
 const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
 
 // One round: a fixed list of towns. `saved` resumes a half-played round at the first unplayed town.
-export function Game({ towns, saved, onGuess, opponent, heading, canton, doneActions, settings, fairPlay, timeLimit = 0, timerKey }: {
+export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton, doneActions, summaryNote, settings, fairPlay, timeLimit = 0, timerKey }: {
   towns: Snap[];
   saved: Guess[];
   onGuess?: (g: Guess, idx: number) => Promise<unknown>;
@@ -27,6 +27,8 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
   heading: string;
   canton: string;
   doneActions: ReactNode;
+  onDone?: (results: Guess[]) => void; // with the last town's guess, not when reopening a finished round
+  summaryNote?: ReactNode; // under the round total
   settings?: ReactNode; // above the map style picker
   fairPlay?: boolean; // duels: remind that googling is off limits
   timeLimit?: number; // seconds per town, 0 = none
@@ -261,6 +263,7 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
         <div className="eyebrow">{t.roundComplete}</div>
         <div className="big">{formatNumber(total)}<span> / {formatNumber(towns.length * 1000)}</span></div>
         {oppTotal != null && <div className={'best' + (roundWon ? ' new' : '')}>{opponent!.name}: {formatNumber(oppTotal)}{' · '}{roundWon ? t.roundYours : roundLost ? t.roundTheirs : t.roundTied}</div>}
+        {summaryNote}
         <div className="best">{t.timeAvg(formatClock(totalMs), formatSecs(totalMs / towns.length))}</div>
       </div>
       <div className="actions">{doneActions}</div>
@@ -320,6 +323,7 @@ export function Game({ towns, saved, onGuess, opponent, heading, canton, doneAct
     if (phase !== 'ask') return;
     const elapsed = Date.now() - qStart;
     const r = scoreGuess(town, p, hint, limitMs ? Math.min(elapsed, limitMs) : elapsed, timedOut);
+    if (i === towns.length - 1) onDone?.([...results.slice(0, i), r]);
     clearTownProgress(timerKey, i);
     setResults(rs => [...rs.slice(0, i), r]);
     setPending(null);
