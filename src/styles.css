@@ -361,8 +361,15 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 .stepnum { width: 28px; height: 28px; border-radius: 4px; background: var(--flag); color: #fff; display: grid; place-items: center; font: 800 15px/1 var(--f-sign); }
 @media (max-width: 640px) {
   .landing-hero { min-height: 0; }
-  .landing-sign { position: relative; inset: auto; margin-top: -10%; padding: 0; } /* Bettmeralp's pin stays visible */
+  /* the invite's long sign and settings line go below the map */
+  .landing-sign { position: relative; inset: auto; margin-top: -10%; padding: 0; }
   .landing-sign .sign { min-width: 0; }
+  /* the start page's sign stays on the map, smaller, clear of the pins */
+  .landing-sign:has(.tagline) { position: absolute; inset: 0; margin: 0; gap: 5px; padding: 0 4% 6%; }
+  .landing-sign:has(.tagline) .sign { min-height: 0; padding: clamp(9px, 3vw, 13px) clamp(12px, 4.5vw, 18px); }
+  .landing-sign:has(.tagline) .sign-name { font-size: clamp(18px, 6.2vw, 30px); }
+  .landing-sign .tagline { font-size: clamp(13px, 4vw, 15px); padding: 2px 7px; }
+  .landing-sign .flip-back p { font-size: clamp(10px, 3.1vw, 12.5px); line-height: 1.2; } /* German is the longest: 3 lines at 320px */
   .steps ol { grid-template-columns: 1fr; }
   .steps li { grid-template-columns: 28px 1fr; align-items: center; gap: 12px; }
 }
