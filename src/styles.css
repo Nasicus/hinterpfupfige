@@ -344,6 +344,7 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 .flip-inner { display: grid; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.3, .7, .3, 1); animation: nudge 1.1s ease-in-out 1.5s; }
 @keyframes nudge { 35% { transform: rotateY(-16deg); } 70% { transform: rotateY(6deg); } } /* once: phones have no hover hint that it turns */
 .flip.flipped .flip-inner { transform: rotateY(180deg); }
+.flip.used .flip-inner { animation: none; }
 .flip-face { grid-area: 1 / 1; backface-visibility: hidden; }
 .flip-back { transform: rotateY(180deg); justify-content: center; text-align: center; }
 .flip-back p { margin: 0; max-width: 42ch; font: 600 clamp(14px, 1.8vw, 19px)/1.35 var(--f-sign); text-wrap: balance; }

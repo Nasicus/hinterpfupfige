@@ -82,8 +82,9 @@ export function Landing({ eyebrow, tagline, sign, back, facts, brand, langLinks,
 
 function FlipSign({ name, back }: { name: string; back: string }) {
   const [flipped, setFlipped] = useState(false);
+  const [used, setUsed] = useState(false); // the first flip ends the one-time nudge: it would turn the sign back mid-flip
   return (
-    <div className={flipped ? 'flip flipped' : 'flip'} role="button" tabIndex={0} aria-pressed={flipped} onClick={handleFlip} onKeyDown={handleKeyDown}>
+    <div className={`flip${flipped ? ' flipped' : ''}${used ? ' used' : ''}`} role="button" tabIndex={0} aria-pressed={flipped} onClick={handleFlip} onKeyDown={handleKeyDown}>
       <div className="flip-inner">
         <div className="sign flip-face" aria-hidden={flipped}><h1 className="sign-name">{name}</h1></div>
         <div className="sign flip-face flip-back" aria-hidden={!flipped}><p>{back}</p></div>
@@ -93,6 +94,7 @@ function FlipSign({ name, back }: { name: string; back: string }) {
 
   function handleFlip() {
     setFlipped(f => !f);
+    setUsed(true);
   }
 
   function handleKeyDown(e: KeyboardEvent) {
