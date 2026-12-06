@@ -18,9 +18,9 @@ Ideas not built yet: [BACKLOG.md](BACKLOG.md).
 - **Scoring is the same as in practice** (distance × hint multiplier) per Gemeinde. Each round won counts one, however big the margin,
   so a bad round can be made up; equal points in a round count for nobody. Level on rounds: total points, then time.
 - **Google tiles only through the official Map Tiles API** (Google logo and the API's copyright line are required). The unofficial tile URL isn't a documented API and skips keys and billing. The key lives in its own billed Cloud project `hinterpfupfige-maps`.
-- **Domain:** hinterpfupfige.ch (Infomaniak; `hinterpfupfigen.ch` and the www's redirect, set in Firebase Hosting). `hinterpfupfige.web.app`
-  keeps serving the same site rather than redirecting: guest accounts live per address, so friends playing there as guests would
-  lose their duels. Search engines get .ch via the canonical links.
+- **Domain:** hinterpfupfige.ch (Infomaniak; `hinterpfupfigen.ch` and the www's redirect, set in Firebase Hosting). The site's own
+  `web.app`/`firebaseapp.com` addresses can't redirect server-side without looping .ch too, so `index.html` sends them over with a
+  script. Guests from there lost their duels (guest accounts live per address); there was one.
 - **Self-hosted fonts:** unlike the map, Google Fonts would send players' IPs to Google for no gain.
 
 ## Duel flow

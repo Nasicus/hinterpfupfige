@@ -1,6 +1,9 @@
 // Push only, no caching (no fetch handler). FCM delivers data-only messages from functions/src/index.ts:
 // { data: { title, body, url, tag } }. A tap opens the duel.
 
+// the old Firebase addresses forward to .ch: their subscriptions would push twice to whoever turns the bell on there
+if (/\.(web\.app|firebaseapp\.com)$/.test(self.location.hostname)) self.registration.unregister();
+
 self.addEventListener('install', () => self.skipWaiting());
 
 self.addEventListener('push', event => {

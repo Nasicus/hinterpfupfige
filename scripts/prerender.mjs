@@ -2,7 +2,7 @@
 // the SPA shell for everything else, robots.txt and sitemap.xml.
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const SITE = 'https://hinterpfupfige.ch'; // canonical origin; hinterpfupfige.web.app serves the same site
+const SITE = 'https://hinterpfupfige.ch';
 const dist = new URL('../dist/', import.meta.url);
 const { renderHome, getDict, LANG_PATHS } = await import('../dist-ssr/prerender.js');
 
