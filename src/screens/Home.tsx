@@ -18,7 +18,7 @@ export function Home({ uid }: { uid: string | null }) {
   const done = duels?.filter(d => d.status === 'done') ?? [];
 
   return (
-    <Landing sign="Hinterpfupfige" tagline="Wo isch das Kaff?" langLinks back={t.nameNote(formatNumber(T.length))}>
+    <Landing sign="Hinterpfupfige" tagline="Wo isch das Kaff?" back={t.nameNote(formatNumber(T.length))}>
       {/* the spaces between <b> and <span> keep the prerendered text readable for crawlers; flex drops them visually */}
       <section className="modes">
         <h2 className="group">{t.modesTogether}</h2>

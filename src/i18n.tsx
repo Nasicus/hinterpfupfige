@@ -603,16 +603,6 @@ export function LangProvider({ children, initial }: { children: ReactNode; initi
 
 export const useT = () => DICTS[useContext(LangContext).lang];
 export const useLang = () => useContext(LangContext).lang;
-
-// plain links to the start page in each language: crawlers find the language pages through them (the select lives in a menu)
-export function LangLinks() {
-  const lang = useLang();
-  return <>{LANGS.map(l => (
-    <a key={l.id} href={LANG_PATHS[l.id]} lang={l.id} hrefLang={l.id === 'gsw' ? 'de-CH' : l.id} aria-current={l.id === lang ? 'page' : undefined}>
-      {l.label}
-    </a>
-  ))}</>;
-}
 export const getDict = (l: Lang) => DICTS[l];
 
 export function LangSelect() {
