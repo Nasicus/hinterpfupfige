@@ -36,3 +36,6 @@ The player starting a round picks its region from 3 random cantons or regions, s
 
 ## E-mail login
 For people without a Google account (mainly iPhone users). Guests can be linked the same way as with Google. Passwordless e-mail links would be nicer.
+
+## More map on phones
+Player feedback: on phones the map gets only about the top third, and the panel below takes the rest. Wanted: the map at full screen, with the town name, time and points as a small overlay at the top and "guess" and "hint" as floating buttons. The settings below the game (which towns, map style) don't matter during play and could move behind a button.
