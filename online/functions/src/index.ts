@@ -27,7 +27,7 @@ const TEXTS: Record<Lang, Record<Kind, (name: string) => string>> = {
   gsw: {
     turn: n => `${n} hät gspilt, du bisch dra!`,
     joined: n => `${n} hät dis Duell aagnoh.`,
-    done: n => `${n} hät di letscht Rundi gspilt. Wer hät gwunne?`,
+    done: n => `${n} hät di letscht Rundi gspilt. Wer hät gunne?`,
   },
 };
 
