@@ -77,7 +77,7 @@ h2 { margin: 0; font: 800 26px/1.1 var(--f-sign); font-stretch: 100%; }
 .form { display: grid; gap: 10px; }
 .form .actions { margin-top: 8px; }
 .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 16px; }
-.namegate { display: grid; gap: 10px; }
+.namegate { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } /* the input's default width would widen the track past the card on phones */
 .row { display: flex; gap: 8px; }
 .row input { flex: 1; min-width: 0; }
 input { padding: 10px 12px; border-radius: 6px; border: 1px solid var(--rule); background: var(--rail); }
