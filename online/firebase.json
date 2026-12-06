@@ -21,6 +21,10 @@
       {
         "source": "/practice",
         "destination": "/app.html"
+      },
+      {
+        "source": "/tour",
+        "destination": "/app.html"
       }
     ],
     "headers": [

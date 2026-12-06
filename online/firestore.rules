@@ -12,6 +12,15 @@ service cloud.firestore {
         && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 24;
     }
 
+    // tour progress per scope (src/tour.ts): only its owner
+    match /users/{uid}/tours/{scope} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['seen', 'cycles', 'updatedAt'])
+        && request.resource.data.seen is list && request.resource.data.seen.size() <= 3000
+        && request.resource.data.cycles is int;
+    }
+
     match /merges/{uid} {
       allow create, update: if request.auth != null && request.auth.uid == uid && request.resource.data.keys().hasOnly(['from', 'at']);
     }

@@ -384,3 +384,4 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 .size-ticks button:first-child { transform: translateX(-85%); }
 .size-ticks button:last-child { transform: translateX(-85%); }
 .size-ticks button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
+.tour-done { flex-basis: 100%; margin: 0 0 4px; font-weight: 700; color: var(--good); }

@@ -5,6 +5,7 @@ import {
 import { doc, getFirestore, serverTimestamp, setDoc } from 'firebase/firestore';
 import { transferSeats } from './duel';
 import { auth, CONFIG, connectEmulators } from './firebase';
+import { mergeTours } from './tour';
 
 // Guest → Google. Normally Google is linked to the guest (same uid, every duel stays). If that Google account
 // already plays elsewhere, the guest's duels move over to it first, then this device switches to it.
@@ -34,7 +35,7 @@ async function mergeGuestInto(cred: OAuthCredential, guestUid: string) {
     connectEmulators(googleAuth, googleDb);
     const { user } = await signInWithCredential(googleAuth, cred);
     await setDoc(doc(googleDb, 'merges', user.uid), { from: guestUid, at: serverTimestamp() });
-    await transferSeats(guestUid, user.uid);
+    await Promise.all([transferSeats(guestUid, user.uid), mergeTours(guestUid, user.uid, googleDb)]);
   } finally {
     await deleteApp(app);
   }

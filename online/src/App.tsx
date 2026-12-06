@@ -10,6 +10,7 @@ import { NewDuel } from './screens/NewDuel';
 // Leaflet and the game only load when someone plays
 const PlayRound = lazy(() => import('./screens/PlayRound').then(m => ({ default: m.PlayRound })));
 const Practice = lazy(() => import('./screens/Practice').then(m => ({ default: m.Practice })));
+const Tour = lazy(() => import('./screens/Tour').then(m => ({ default: m.Tour })));
 
 export function App() {
   const t = useT();
@@ -28,5 +29,6 @@ export function App() {
   const duel = path.match(/^\/d\/([\w-]+)\/?$/);
   if (duel) return <DuelView key={duel[1]} id={duel[1]} uid={uid} email={email} />;
   if (path === '/new') return <NewDuel uid={uid} />;
+  if (path === '/tour') return <Suspense fallback={loading}><Tour uid={uid} /></Suspense>;
   return <Home uid={uid} email={email} />;
 }

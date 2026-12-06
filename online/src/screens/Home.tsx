@@ -3,6 +3,9 @@ import { Landing } from '../components/Landing';
 import { getOpponent, getScoreboard, useMyDuels, getWinner, type Duel } from '../duel';
 import { useT, type Dict } from '../i18n';
 import { Link, useTitle } from '../router';
+import { getTourScope, getTourSettings, toTownKey, useTour } from '../tour';
+import { getPool } from '../data';
+import { formatNumber } from '../geo';
 
 export function Home({ uid, email }: { uid: string | null; email: string | null }) {
   const t = useT();
@@ -21,7 +24,9 @@ export function Home({ uid, email }: { uid: string | null; email: string | null 
       <div className="actions">
         <Link to="/new" className="btn primary">{t.newDuel}</Link>
         <Link to="/practice" className="btn">{t.practice}</Link>
+        <Link to="/tour" className="btn">{t.tour}</Link>
       </div>
+      {uid && <TourProgress uid={uid} />}
       {uid && duels === null && <p className="notice">{t.loadingDuels}</p>}
       {duels?.length === 0 && <p className="notice">{t.noDuels}</p>}
       {uid && <>
@@ -67,4 +72,15 @@ function getStatus(d: Duel, uid: string, t: Dict) {
   if (d.turn === uid) return `${r} · ${t.rowYourTurn}`;
   if (!o) return `${r} · ${t.rowWaitingAccept}`;
   return `${r} · ${t.rowWaitingFor(d.names[o])}`;
+}
+
+// the tour's progress for the scope last played; nothing before the first town
+function TourProgress({ uid }: { uid: string }) {
+  const t = useT();
+  const { minPop, canton } = getTourSettings();
+  const tour = useTour(uid, getTourScope(minPop, canton));
+  if (!tour || (!tour.seen.length && !tour.cycles)) return null;
+  const pool = new Set(getPool(minPop, canton).map(toTownKey));
+  const seen = tour.seen.filter(k => pool.has(k)).length;
+  return <p className="worth">{t.tour}: {t.tourStatus(formatNumber(seen), formatNumber(pool.size), tour.cycles)}</p>;
 }
