@@ -56,7 +56,7 @@ export function PushBell({ push }: { push: Push }) {
   return (
     <button className={on ? 'bell on' : 'bell'} aria-label={t.notifications} aria-pressed={on} title={on ? t.pushIsOn : t.pushIsOff}
       onClick={on ? push.mute : push.enable} disabled={busy}>
-      <BellIcon off={!on} />
+      <BellIcon filled={on} off={!on} />
     </button>
   );
 }
@@ -66,9 +66,9 @@ export function PushButton({ uid }: { uid: string }) {
   return <PushLine push={usePush(uid)} />;
 }
 
-function BellIcon({ off }: { off?: boolean }) {
+function BellIcon({ filled, off }: { filled?: boolean; off?: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
       {off && <path d="M3 3l18 18" />}
     </svg>
