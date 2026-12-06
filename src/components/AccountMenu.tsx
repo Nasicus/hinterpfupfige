@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { signInWithGoogle } from '../account';
 import { removePush } from '../push';
-import { PushButton } from './PushButton';
+import { PushBell, PushLine, usePush } from './PushButton';
 import { setName, signOutGoogle, useAccount, useName } from '../firebase';
 import { LangSelect, useT } from '../i18n';
 
@@ -17,6 +17,7 @@ export function AccountMenu() {
   const [merging, setMerging] = useState(false);
   const [editing, setEditing] = useState<string | null>(null); // the draft while changing the name
   const ref = useRef<HTMLDivElement>(null);
+  const push = usePush(uid);
 
   useEffect(() => {
     if (!open) return;
@@ -54,7 +55,7 @@ export function AccountMenu() {
       </button>
       {open && (
         <div className="acct-panel">
-          {head}
+          <div className="acct-top">{head}{uid && editing === null && <PushBell push={push} />}</div>
           {uid && (
             <div className="acct-sec">
               {email === null && <>
@@ -63,7 +64,7 @@ export function AccountMenu() {
                 {merging && <p className="worth">{t.merging}</p>}
                 {error && <p className="worth bad">{t.googleFailed(error)}</p>}
               </>}
-              <PushButton uid={uid} />
+              <PushLine push={push} />
             </div>
           )}
           <div className="acct-sec"><LangSelect /></div>

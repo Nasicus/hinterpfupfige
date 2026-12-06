@@ -430,6 +430,16 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 }
 .acct-panel .worth { font-size: 13px; }
 .acct-head { display: grid; gap: 2px; }
+.acct-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; width: 100%; }
+.acct-top form { flex: 1; }
+.bell {
+  flex: none; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; cursor: pointer;
+  border: 1px solid var(--rule); border-radius: 50%; background: transparent; color: var(--muted);
+}
+.bell:hover { border-color: var(--faint); color: var(--ink); }
+.bell.on { color: var(--ink); }
+.bell:disabled { opacity: .5; cursor: default; }
+.bell:focus-visible { outline: 2px solid var(--sign); outline-offset: 2px; }
 .acct-head b { font: 800 16px/1.2 var(--f-sign); overflow-wrap: anywhere; }
 .acct-head small { color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
 .acct-sec { display: grid; gap: 8px; justify-items: start; width: 100%; padding-top: 10px; border-top: 1px solid var(--rule); }
