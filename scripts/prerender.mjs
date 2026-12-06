@@ -1,6 +1,6 @@
 // After `vite build`: writes the start page per language as real HTML (search engines, link previews),
 // the SPA shell for everything else, robots.txt and sitemap.xml.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const SITE = 'https://hinterpfupfige.ch';
 const dist = new URL('../dist/', import.meta.url);
@@ -15,6 +15,12 @@ const SEO = /<!--seo-->[\s\S]*?<!--\/seo-->/, ROOT = '<div id="root"></div>';
 // a template that was already prerendered would get the forward script into every page: a reload loop
 if (!SEO.test(template) || !template.includes(ROOT)) throw new Error('dist/index.html is not a fresh vite build');
 const setSeo = (html, head) => html.replace(SEO, () => head);
+
+// the sign's and the text's font, latin only: without a preload they arrive after the CSS and the h1 swaps late
+const fontPreloads = readdirSync(new URL('assets/', dist))
+  .filter(f => /^(archivo-latin-wdth|inter-latin-wght)-normal-.*\.woff2$/.test(f))
+  .map(f => `<link rel="preload" href="/assets/${f}" as="font" type="font/woff2" crossorigin>`).join('\n');
+if (!fontPreloads) throw new Error('font files not found in dist/assets');
 
 const alternates = [
   ...langs.map(l => `<link rel="alternate" hreflang="${HREFLANG[l]}" href="${SITE}${LANG_PATHS[l]}">`),
@@ -31,6 +37,7 @@ function renderOg(title, description, url, locale) {
     `<meta property="og:image" content="${SITE}/og.png">`,
     `<meta property="og:image:width" content="1200">`,
     `<meta property="og:image:height" content="630">`,
+    `<meta property="og:image:alt" content="Hinterpfupfige: Wo isch das Kaff?">`,
     `<meta property="og:locale" content="${locale}">`,
     `<meta name="twitter:card" content="summary_large_image">`,
   ].filter(Boolean).join('\n');
@@ -45,6 +52,7 @@ function renderPage(lang, url, extraHead = '') {
   };
   const head = [
     extraHead,
+    fontPreloads,
     `<title>${esc(t.seoTitle)}</title>`,
     `<meta name="description" content="${esc(t.seoDescription)}">`,
     `<link rel="canonical" href="${url}">`,
