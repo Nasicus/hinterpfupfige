@@ -55,24 +55,44 @@ service cloud.firestore {
       function changes() { return after().diff(before()).affectedKeys(); }
       function onlyOwnResults() { return after().results.diff(before().results).affectedKeys().hasOnly([uid()]); }
 
-      // ids are unguessable, the link is the invite: an open duel shows to anyone with it, a full one only to its players
-      allow get: if request.auth != null && (uid() in resource.data.players || resource.data.players.size() == 1);
+      // ids are unguessable, the link is the invite: an open duel shows to anyone with it, a full one only to its players,
+      // a missing one to anyone (accepting an invite checks whether its copy exists yet)
+      allow get: if request.auth != null && (resource == null || uid() in resource.data.players || resource.data.players.size() == 1);
       allow list: if request.auth != null && uid() in resource.data.players;
 
       function isName(n) { return n is string && n.size() <= 24; }
       function isTurn() { return after().turn == '' || after().turn in after().players; }
 
-      allow create: if request.auth != null
-        && after().createdBy == uid()
-        && after().players[0] == uid()
-        && (after().players.size() == 1 || isRematch())
-        && after().names.keys().hasOnly(after().players) && isName(after().names[uid()])
-        && after().results.keys().hasOnly(after().players)
-        && after().settings.rounds is int && after().settings.rounds <= 6
-        && after().settings.minPop is int && after().settings.timeLimit is int
-        && after().rounds == []
-        && after().createdAt == request.time && after().updatedAt == request.time
-        && isTurn();
+      allow create: if request.auth != null && (isNew() || isCopy());
+
+      // auto ids have no '_': the fixed ids of invite copies stay free for the one they belong to
+      function isNew() {
+        return after().createdBy == uid() && !id.matches('.*_.*')
+          && after().players[0] == uid()
+          && (after().players.size() == 1 || isRematch())
+          && after().names.keys().hasOnly(after().players) && isName(after().names[uid()])
+          && after().results.keys().hasOnly(after().players)
+          && after().settings.rounds is int && after().settings.rounds <= 6
+          && after().settings.minPop is int && after().settings.timeLimit is int
+          && after().rounds == []
+          && after().createdAt == request.time && after().updatedAt == request.time
+          && isTurn();
+      }
+
+      // accepting an open duel (src/duel.ts, acceptInvite): a copy at a fixed id per person, the inviter's seat,
+      // name, round and results exactly as in the open duel, the one accepting in the second seat with nothing played
+      function isCopy() {
+        let t = get(/databases/$(database)/documents/duels/$(after().invite)).data;
+        let c = t.players[0];
+        return id == after().invite + '_' + uid()
+          && t.players.size() == 1 && c != uid()
+          && after().players == [c, uid()] && after().createdBy == c
+          && after().names.keys().hasOnly([c, uid()]) && after().names[c] == t.names[c] && isName(after().names[uid()])
+          && after().results.keys().hasOnly([c, uid()]) && after().results[c] == t.results[c] && after().results[uid()] == {}
+          && after().settings == t.settings && after().rounds == t.rounds
+          && after().createdAt == request.time && after().updatedAt == request.time
+          && isTurn();
+      }
 
       // a rematch seats the opponent right away: only someone who already shares a duel with the creator, with an empty seat
       function isRematch() {
@@ -82,15 +102,7 @@ service cloud.firestore {
           && after().names[opp] == old.names[opp] && after().results[opp] == {};
       }
 
-      allow update: if request.auth != null && after().updatedAt == request.time && (join() || move() || transfer() || abandon());
-
-      function join() {
-        return before().players.size() == 1
-          && after().players == [before().players[0], uid()]
-          && changes().hasOnly(['players', 'names', 'results', 'turn', 'status', 'updatedAt'])
-          && after().names.diff(before().names).affectedKeys().hasOnly([uid()]) && isName(after().names[uid()])
-          && onlyOwnResults() && isTurn();
-      }
+      allow update: if request.auth != null && after().updatedAt == request.time && (move() || transfer() || abandon());
 
       // rounds only grow, one at a time, started by the writer
       function move() {

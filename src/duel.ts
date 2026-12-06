@@ -14,14 +14,15 @@ type Round = { by: string; towns: Snap[] };
 export type Duel = {
   id: string;
   createdBy: string;
-  players: string[]; // [creator, opponent]; opponent missing until someone joins via the link
+  players: string[]; // [inviter, opponent]; just the inviter in an open duel, the template its link copies
   names: Record<string, string>;
   settings: Settings;
   rounds: Round[]; // generated one at a time, by whoever starts the round
   results: Record<string, Record<string, Guess[]>>; // uid -> "r<round>" -> one per town, saved after each guess
-  turn: string; // '' = nobody can move (waiting for a join, or done)
+  turn: string; // '' = nobody can move (an open duel after its round 1, or done)
   status: 'open' | 'active' | 'done';
   abandonedBy?: string; // the player who ended it early: done, without a winner
+  invite?: string; // the open duel it was copied from: everyone who accepts an invite link gets their own duel
   createdAt: Timestamp | null;
   updatedAt: Timestamp | null;
 };
@@ -148,11 +149,27 @@ async function mutate(id: string, fn: (d: Duel) => Partial<Duel> | null) {
 export const abandonDuel = (id: string, uid: string) =>
   mutate(id, d => d.status === 'active' && d.players.includes(uid) ? { abandonedBy: uid } : null);
 
-export const joinDuel = (id: string, uid: string, name: string) => mutate(id, d => {
-  if (d.players.includes(uid)) return null;
-  if (d.players.length > 1) throw new Error('Someone else already took this duel');
-  return { players: [...d.players, uid], names: { ...d.names, [uid]: name }, results: { ...d.results, [uid]: {} } };
-});
+// one per person and invite: opening the link again leads back to it
+export const getCopyId = (invite: string, uid: string) => `${invite}_${uid}`;
+
+// Accepting an open duel copies it: same settings, the inviter's round 1 if played, the one accepting in the second
+// seat. The open duel stays, for the next one with the link.
+export function acceptInvite(id: string, uid: string, name: string) {
+  const ref = doc(db, 'duels', getCopyId(id, uid));
+  return runTransaction(db, async tx => {
+    const [ts, cs] = [await tx.get(doc(db, 'duels', id)), await tx.get(ref)];
+    if (cs.exists()) return fromSnap(cs);
+    if (!ts.exists()) throw new Error('Invite not found');
+    const t = fromSnap(ts), c = t.players[0];
+    const d = {
+      createdBy: c, invite: id, players: [c, uid], names: { [c]: t.names[c], [uid]: name },
+      settings: t.settings, rounds: t.rounds, results: { [c]: t.results[c], [uid]: {} },
+    };
+    const next = { ...d, ...getProgress(d as Duel) };
+    tx.set(ref, { ...next, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    return { ...next, id: ref.id } as Duel;
+  });
+}
 
 export const startRound = (id: string, uid: string, r: number) => mutate(id, d => {
   const a = getNextAction(d, uid);

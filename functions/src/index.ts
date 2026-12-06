@@ -2,7 +2,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getMessaging, type Message } from 'firebase-admin/messaging';
 import { setGlobalOptions } from 'firebase-functions';
-import { onDocumentUpdated } from 'firebase-functions/firestore';
+import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/firestore';
 import * as logger from 'firebase-functions/logger';
 
 initializeApp();
@@ -11,7 +11,7 @@ setGlobalOptions({ region: 'europe-west6', maxInstances: 2 });
 
 type Lang = 'en' | 'de' | 'gsw';
 type Kind = 'turn' | 'joined' | 'done' | 'abandoned';
-type DuelData = { players: string[]; names: Record<string, string>; turn: string; status: string; abandonedBy?: string };
+type DuelData = { players: string[]; names: Record<string, string>; turn: string; status: string; abandonedBy?: string; invite?: string };
 
 const TEXTS: Record<Lang, Record<Kind, (name: string) => string>> = {
   en: {
@@ -40,7 +40,6 @@ const GONE = ['messaging/registration-token-not-registered', 'messaging/invalid-
 // At most one push per update, to the player who should look now. Same players in other seats is a guest
 // moving into a Google account (src/duel.ts, moveSeat): nothing to tell.
 function getPush(before: DuelData, after: DuelData): { to: string; kind: Kind } | null {
-  if (before.players.length < after.players.length) return { to: after.players[0], kind: 'joined' };
   if (before.players.some((p, k) => p !== after.players[k])) return null;
   if (after.abandonedBy && !before.abandonedBy) {
     const to = after.players.find(p => p !== after.abandonedBy);
@@ -61,6 +60,13 @@ export const notifyDuel = onDocumentUpdated('duels/{id}', async event => {
   if (!push || !after.players.includes(push.to)) return; // the rules keep turn to players; this guards the function too
   const from = String(after.names[after.players.find(p => p !== push.to) ?? ''] ?? '?').slice(0, 24);
   await sendPush(push.to, push.kind, from, event.params.id);
+});
+
+// someone accepted an invite link: their copy of the open duel is new (src/duel.ts, acceptInvite)
+export const notifyInvite = onDocumentCreated('duels/{id}', async event => {
+  const d = event.data?.data() as DuelData | undefined;
+  if (!d?.invite || d.players.length !== 2) return;
+  await sendPush(d.players[0], 'joined', String(d.names[d.players[1]] ?? '?').slice(0, 24), event.params.id);
 });
 
 async function sendPush(to: string, kind: Kind, from: string, duelId: string) {

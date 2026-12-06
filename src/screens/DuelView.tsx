@@ -1,12 +1,12 @@
-import { deleteDoc, doc } from 'firebase/firestore';
-import { useState } from 'react';
+import { deleteDoc, doc, getDoc } from 'firebase/firestore';
+import { Fragment, useEffect, useState } from 'react';
 import { Landing } from '../components/Landing';
 import { NameGate, Page } from '../components/Page';
 import { PushButton } from '../components/PushButton';
 import { ShareButton } from '../components/ShareButton';
 import { CODES } from '../data';
 import {
-  abandonDuel, createDuel, describe, startRound, getGuesses, getRoundWinner, joinDuel, getNextAction, getOpponent, isRoundDone, getScoreboard, sumPts, getTotals, useDuel, getWinner, type Duel,
+  abandonDuel, acceptInvite, createDuel, describe, startRound, getCopyId, getGuesses, getRoundWinner, getNextAction, getOpponent, isRoundDone, getScoreboard, sumPts, getTotals, useDuel, useMyDuels, getWinner, type Duel,
 } from '../duel';
 import { db, getName } from '../firebase';
 import { formatSecs, formatNumber, formatKm, getTone } from '../geo';
@@ -21,6 +21,14 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
     : `${t.challengesYou(d.names[d.players[0]])} · Hinterpfupfige`);
   const [busy, setBusy] = useState(false);
   const [armed, setArmed] = useState(false);
+  // accepted this invite before: straight to the duel it gave you, also once the invite is deleted
+  const isStranger = !loading && (!d || (!d.players.includes(uid) && d.players.length === 1));
+  useEffect(() => {
+    if (!isStranger) return;
+    let alive = true;
+    getDoc(doc(db, 'duels', getCopyId(id, uid))).then(s => { if (alive && s.exists()) go(`/d/${s.id}`, true); }, () => {});
+    return () => { alive = false; };
+  }, [isStranger, id, uid]);
 
   if (loading) return <Page><p className="notice">{t.loadingDuel}</p></Page>;
   if (!d) return <Page><p className="notice bad">{error === 'unavailable' ? t.duelUnavailable : error ?? t.duelNotFound}</p><Link to="/" className="btn">{t.home}</Link></Page>;
@@ -48,10 +56,11 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
         {(d.status === 'open' || d.turn === o) && <PushButton uid={uid} />}
       </div>
       {d.status === 'open' && <p className="worth">{t.shareHint}</p>}
+      {d.status === 'open' && <Accepted id={id} uid={uid} />}
       <RoundsTable d={d} uid={uid} />
       <p className="worth">{describe(d.settings, t)}</p>
       {d.status === 'open' && d.createdBy === uid &&
-        <p><button className="linkbtn" data-armed={armed || undefined} onClick={handleDelete}>{armed ? t.sureClickAgain : t.deleteDuel}</button></p>}
+        <p><button className="linkbtn" data-armed={armed || undefined} onClick={handleDelete}>{armed ? t.sureClickAgain : t.deleteInvite}</button></p>}
       {d.status === 'active' &&
         <p><button className="linkbtn" data-armed={armed || undefined} onClick={handleAbandon}>{armed ? t.sureClickAgain : t.abandonDuel}</button></p>}
     </Page>
@@ -162,6 +171,18 @@ function Cell({ g }: { g?: { pts: number; d: number | null; timedOut?: true } })
   return <td className="rv"><b className={getTone(g.pts)}>{g.pts}</b><small>{g.d != null ? formatKm(g.d) : g.timedOut ? t.timeUpShort : t.skipped}</small></td>;
 }
 
+// who took the invite so far, each into their own duel
+function Accepted({ id, uid }: { id: string; uid: string }) {
+  const t = useT();
+  const copies = useMyDuels(uid)?.filter(c => c.invite === id) ?? [];
+  if (!copies.length) return null;
+  return (
+    <p className="worth">
+      {t.acceptedBy} {copies.map((c, k) => <Fragment key={c.id}>{k > 0 && ', '}<Link to={`/d/${c.id}`}>{c.names[c.players[1]]}</Link></Fragment>)}
+    </p>
+  );
+}
+
 function JoinView({ d, uid }: { d: Duel; uid: string }) {
   const t = useT();
   const [error, setError] = useState(false);
@@ -181,8 +202,8 @@ function JoinView({ d, uid }: { d: Duel; uid: string }) {
 
   async function handleAccept() {
     try {
-      const next = await joinDuel(d.id, uid, getName());
-      if (getNextAction(next, uid)) go(`/d/${d.id}/play`);
+      const copy = await acceptInvite(d.id, uid, getName());
+      go(getNextAction(copy, uid) ? `/d/${copy.id}/play` : `/d/${copy.id}`);
     } catch {
       setError(true);
     }

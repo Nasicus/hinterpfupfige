@@ -5,12 +5,12 @@ Ideas not built yet: [BACKLOG.md](BACKLOG.md).
 
 ## Decisions
 - **Stack:** Vite + React + TS. Use Leaflet directly, not react-leaflet.
-- **Backend:** Firebase Blaze (pay as you go, free at our scale, CHF 5 budget alert): Firestore, Hosting, one Cloud Function, anonymous auth with a nickname, optional Google sign-in.
+- **Backend:** Firebase Blaze (pay as you go, free at our scale, CHF 5 budget alert): Firestore, Hosting, Cloud Functions, anonymous auth with a nickname, optional Google sign-in.
   Google is linked to the guest account (same uid), so a guest's duels stay. If the Google account already plays elsewhere,
   the guest's duels move over to it (consent via `merges/{uid}`, see `firestore.rules`).
   Not Supabase, because free projects pause after ~1 week of low DB activity.
 - **Scoring runs client-side, unverified.** The rules only keep players out of each other's results.
-- **Push when it's your turn:** `functions/` (`notifyDuel`, europe-west6 next to Firestore, max 2 instances) sends via FCM to the
+- **Push when it's your turn:** `functions/` (`notifyDuel`, `notifyInvite`, europe-west6 next to Firestore, max 2 instances) sends via FCM to the
   device tokens in `users/{uid}/devices/{token}`; `public/sw.js` shows them. On iPhone push only works in the home-screen app,
   where the Google popup doesn't, hence `display: standalone` and redirect sign-in there (authDomain = the hosting domain,
   or Safari drops the redirect result).
@@ -26,7 +26,7 @@ Ideas not built yet: [BACKLOG.md](BACKLOG.md).
 ## Duel flow
 - The creator picks the settings: rounds, Gemeinden per round, minimum inhabitants (slider) and/or canton, time per Gemeinde (default 1 min).
   Defaults (5 × 3, from 10'000 inhabitants) make a challenge one tap.
-- Invite by link. The opponent joins with a nickname.
+- Invite by link, to one person or a group: whoever accepts gets their own copy of the open duel, with a nickname.
 - Both players get the same Gemeinden.
 - Turns work like Quizduell: the player whose turn it is plays the open round, then starts the next one.
 

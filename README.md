@@ -9,7 +9,7 @@
 **Play:** [hinterpfupfige.ch](https://hinterpfupfige.ch) · [Schwiizerdütsch](https://hinterpfupfige.ch/ch) · [Deutsch](https://hinterpfupfige.ch/de) · [English](https://hinterpfupfige.ch/en)
 
 ## Ways to play
-- **Duel:** challenge a friend with a link. Both get the same Gemeinden, rounds alternate Quizduell-style, and an optional push tells you when it's your turn.
+- **Duel:** challenge a friend, or a whole group, with one link: everyone who accepts gets their own duel. Both get the same Gemeinden, rounds alternate Quizduell-style, and an optional push tells you when it's your turn.
 - **Practice:** 10 random Gemeinden, your best score kept for each town selection.
 - **Tour de Suisse:** every Gemeinde of your choice once, until you've had them all.
 
@@ -17,7 +17,7 @@ Pick the towns by minimum population and canton, set a time per Gemeinde; hints 
 No sign-up: you play as a guest, and signing in with Google keeps your duels and progress on every device.
 
 ## Development
-Vite + React + TypeScript, Leaflet, Firebase (Firestore, Auth, Hosting, one Cloud Function for push).
+Vite + React + TypeScript, Leaflet, Firebase (Firestore, Auth, Hosting, Cloud Functions for push).
 The emulators need Java and run in their own terminal; plain `npm run dev` talks to the live project.
 
 ```sh
