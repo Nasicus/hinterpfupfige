@@ -1,6 +1,6 @@
 # Hinterpfupfige: async Gemeinde duels
 
-Public, online version of the Gemeinde Guesser: challenge friends to async duels, Quizduell-style.
+Swiss Gemeinde map quiz: challenge friends to async duels, Quizduell-style, or play alone.
 Ideas not built yet: [BACKLOG.md](BACKLOG.md).
 
 ## Decisions
@@ -14,7 +14,7 @@ Ideas not built yet: [BACKLOG.md](BACKLOG.md).
   device tokens in `users/{uid}/devices/{token}`; `public/sw.js` shows them. On iPhone push only works in the home-screen app,
   where the Google popup doesn't, hence `display: standalone` and redirect sign-in there (authDomain = the hosting domain,
   or Safari drops the redirect result).
-- **Town names stay visible on the map**, same as now. People could google anyway (same as Quizduell and GeoGuessr).
+- **Town names stay visible on the map.** People could google anyway (same as Quizduell and GeoGuessr).
 - **Scoring is the same as solo** (distance × hint multiplier) per Gemeinde. Each round won counts one, however big the margin,
   so a bad round can be made up; equal points in a round count for nobody. Level on rounds: total points, then time.
 - **Google tiles only through the official Map Tiles API** (Google logo and the API's copyright line are required). The unofficial tile URL isn't a documented API and skips keys and billing. The key lives in its own billed Cloud project `hinterpfupfige-maps`.
@@ -28,6 +28,6 @@ Ideas not built yet: [BACKLOG.md](BACKLOG.md).
 - Turns work like Quizduell: the player whose turn it is plays the open round, then starts the next one.
 
 ## Data (Firestore)
-- One doc per duel (`Duel` in `online/src/duel.ts`). A duel stays far below the 1 MiB doc limit, and one doc keeps the lobby to a single query.
+- One doc per duel (`Duel` in `src/duel.ts`). A duel stays far below the 1 MiB doc limit, and one doc keeps the lobby to a single query.
 - Results are saved after each guess, so reloading mid-round can't re-roll a bad guess.
 - Rounds hold town snapshots, not indexes into the town data.

@@ -3,10 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "towns": "node scripts/extract-towns.mjs",
-    "predev": "npm run towns",
     "dev": "vite",
-    "prebuild": "npm run towns",
     "build": "tsc --noEmit && vite build && vite build --ssr src/prerender.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "preview": "vite preview",
     "emulators": "npm --prefix functions run build && firebase emulators:start --only auth,firestore,functions",

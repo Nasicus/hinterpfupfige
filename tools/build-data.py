@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuilds the town list embedded in index.html (in place).
+"""Rebuilds the town list in src/data/towns.json.
 
 Which municipalities exist: swiss-maps topojson (BFS numbers, one file per year).
 Names (German label), population, canton: Wikidata.
@@ -31,12 +31,18 @@ WIKIDATA = "https://qlever.dev/api/wikidata"
 GEOADMIN_SEARCH = "https://api3.geo.admin.ch/rest/services/api/SearchServer"
 SWISSNAMES = ("https://data.geo.admin.ch/ch.swisstopo.swissnames3d/swissnames3d_2025/"
               "swissnames3d_2025_2056.csv.zip")
-UA = "gemeinde-guesser-data-build/1.0"
-INDEX = Path(__file__).resolve().parent.parent / "index.html"
+UA = "hinterpfupfige-data-build/1.0"
+OUT = Path(__file__).resolve().parent.parent / "src" / "data" / "towns.json"
 
-# order matters: index.html refers to cantons by position (= BFS canton number - 1)
+# order matters: towns refer to cantons by position (= BFS canton number - 1)
 CODES = ["ZH", "BE", "LU", "UR", "SZ", "OW", "NW", "GL", "ZG", "FR", "SO", "BS", "BL",
          "SH", "AR", "AI", "SG", "GR", "AG", "TG", "TI", "VD", "VS", "NE", "GE", "JU"]
+
+# German canton names, same order
+CNAMES = ["Zürich", "Bern", "Luzern", "Uri", "Schwyz", "Obwalden", "Nidwalden", "Glarus", "Zug", "Freiburg",
+          "Solothurn", "Basel-Stadt", "Basel-Landschaft", "Schaffhausen", "Appenzell Ausserrhoden",
+          "Appenzell Innerrhoden", "St. Gallen", "Graubünden", "Aargau", "Thurgau", "Tessin", "Waadt", "Wallis",
+          "Neuenburg", "Genf", "Jura"]
 
 # swissNAMES3D EINWOHNERKATEGORIE, smallest first
 SIZES = ["< 20", "20 bis 49", "50 bis 99", "100 bis 999", "1'000 bis 1'999", "2'000 bis 9'999",
@@ -337,13 +343,9 @@ def main():
             t[0] += " " + CODES[t[1]]
 
     towns.sort(key=lambda t: -t[4])
-    data = json.dumps(towns, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    html, n = re.subn(r"const TOWNS_RAW = .*?;\n", lambda _: f"const TOWNS_RAW = {data};\n",
-                      INDEX.read_text(), count=1, flags=re.S)
-    if n != 1:
-        sys.exit("TOWNS_RAW not found in index.html")
-    INDEX.write_text(html)
-    print(f"{len(towns)} towns written to {INDEX.name}", file=sys.stderr)
+    data = {"towns": towns, "codes": CODES, "cnames": CNAMES}
+    OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+    print(f"{len(towns)} towns written to {OUT.name}", file=sys.stderr)
 
 
 if __name__ == "__main__":
