@@ -9,6 +9,8 @@ const W = 5.95, N = 47.81, KX = Math.cos(46.8 * Math.PI / 180);
 const round1 = (v: number) => Math.round(v * 10) / 10; // keeps the prerendered HTML small
 const toXY = (lat: number, lon: number) => [round1((lon - W) * KX * 100), round1((N - lat) * 100)];
 const VIEW = `0 0 ${(10.5 - W) * KX * 100} ${(N - 45.82) * 100}`;
+// one path of round-capped stubs: 2,110 <circle>s made a DOM that was slow to build and style
+const DOTS = T.map(t => { const [x, y] = toXY(t.lat, t.lon); return `M${x} ${y}h.01`; }).join('');
 
 // every Gemeinde as a dot: Switzerland's outline without showing a map
 function DotMap() {
@@ -20,12 +22,7 @@ function DotMap() {
   }, []);
   return (
     <div className="dotmap">
-      <svg viewBox={VIEW} aria-hidden="true">
-        {T.map(t => {
-          const [x, y] = toXY(t.lat, t.lon);
-          return <circle key={t.i} cx={x} cy={y} r={1.1} />;
-        })}
-      </svg>
+      <svg viewBox={VIEW} aria-hidden="true"><path d={DOTS} className="dots" /></svg>
       {/* own layer: the pulse would otherwise repaint all 2,110 dots each frame in some browsers */}
       <svg viewBox={VIEW} aria-hidden="true" className="pins">
         {pins.map((t, k) => {

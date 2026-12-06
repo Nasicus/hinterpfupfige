@@ -327,8 +327,8 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 .dotmap { position: relative; width: 100%; }
 .dotmap svg { width: 100%; height: auto; max-height: 430px; display: block; }
 .dotmap .pins { position: absolute; inset: 0; height: 100%; }
-.dotmap circle { fill: var(--faint); opacity: .55; }
-.dotmap .pin circle { fill: var(--flag); opacity: 1; }
+.dotmap .dots { fill: none; stroke: var(--faint); stroke-width: 2.2; stroke-linecap: round; opacity: .55; }
+.dotmap .pin circle { fill: var(--flag); }
 .dotmap .pin .ring { fill: none; stroke: var(--flag); stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; animation: ping 2.7s ease-out infinite; animation-delay: inherit; }
 @keyframes ping { 0% { opacity: .9; transform: scale(.4); } 70%, 100% { opacity: 0; transform: scale(1.6); } }
 .landing-sign { position: absolute; inset: 0; display: grid; place-content: center; justify-items: stretch; gap: 10px; padding: 0 6%; }
