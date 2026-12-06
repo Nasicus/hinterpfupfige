@@ -51,7 +51,7 @@ h2 { margin: 0; font: 800 26px/1.1 var(--f-sign); font-stretch: 100%; }
 .mapwrap { position: relative; min-width: 0; min-height: 0; background: var(--bg); }
 .map { position: absolute; inset: 0; background: #dfe5e1; }
 .map.asking.leaflet-grab { cursor: crosshair; }
-.map.leaflet-dragging .leaflet-grab { cursor: grabbing; }
+.leaflet-dragging .map.leaflet-grab { cursor: grabbing; }
 
 .rail {
   background: var(--rail); border-left: 1px solid var(--rule);
@@ -235,12 +235,11 @@ kbd { font: 500 11px var(--f-ui); padding: 2px 5px; border-radius: 3px; border: 
 
 /* ---------- settings ---------- */
 .settings { margin-top: auto; display: grid; gap: 10px; border-top: 1px solid var(--rule); padding-top: 16px; }
-.lv { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--chip); border-radius: 6px; padding: 3px; gap: 3px; }
+.lv { display: grid; background: var(--chip); border-radius: 6px; padding: 3px; gap: 3px; }
 .lv button {
   border: 0; background: transparent; border-radius: 4px; padding: 7px 2px; cursor: pointer;
   font-weight: 600; font-size: 12.5px; line-height: 1.15; color: var(--muted); display: grid; gap: 2px;
 }
-.lv button small { font-weight: 500; font-size: 10.5px; opacity: .8; font-variant-numeric: tabular-nums; }
 .lv button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .14); }
 .linkbtn { background: none; border: 0; padding: 0; cursor: pointer; font-size: 12px; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
 .linkbtn:hover, .linkbtn[data-armed] { color: var(--bad); }
@@ -347,7 +346,7 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 .steps li { display: grid; gap: 8px; align-content: start; color: var(--muted); }
 .stepnum { width: 28px; height: 28px; border-radius: 4px; background: var(--flag); color: #fff; display: grid; place-items: center; font: 800 15px/1 var(--f-sign); }
 .landing-foot { max-width: 760px; width: 100%; margin: 0 auto; color: var(--muted); font-size: 12.5px; }
-.namenote { margin: 0; max-width: 46ch; }
+.namenote { margin: 0; }
 .namenote b { color: var(--ink); font-family: var(--f-sign); font-stretch: 100%; }
 @media (max-width: 640px) {
   .landing-hero { min-height: 0; }
@@ -369,7 +368,7 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 .rv.rwin { font-weight: 700; color: var(--good); }
 .vs .colon { margin-bottom: 22px; } /* .vs aligns to the bottom: lift it past the points line, whatever the name's length */
 
-/* size slider: minimum inhabitants, the old levels as marks underneath */
+/* size slider: minimum inhabitants, quick picks as marks underneath */
 .size { display: grid; gap: 4px; }
 .size-readout { margin: 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .size-readout b { color: var(--ink); }

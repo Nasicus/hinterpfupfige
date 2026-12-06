@@ -4,7 +4,7 @@ import { useT } from '../i18n';
 
 const LAST = POP_STEPS.length - 1;
 
-// a size slider (minimum inhabitants) with the old levels as quick picks, plus the canton
+// a size slider (minimum inhabitants) with quick picks, plus the canton
 export function TownsPicker({ minPop, canton, onChange }: {
   minPop: number; canton: string; onChange: (v: { minPop: number; canton: string }) => void;
 }) {

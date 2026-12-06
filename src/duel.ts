@@ -2,15 +2,15 @@ import {
   collection, doc, getDocsFromServer, onSnapshot, query, runTransaction, serverTimestamp, setDoc, where, type Timestamp,
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
-import { CNAMES, CODES, getLevelPool, getPool, isLevel, type LevelId } from './data';
+import { CNAMES, CODES, getPool } from './data';
 import type { Dict } from './i18n';
 import { formatLimit, formatNumber, sample, toSnap, type Guess, type Snap } from './geo';
 import { db } from './firebase';
 
-// timeLimit: seconds per Gemeinde, 0 = none; missing in duels from before it existed
-// minPop: inhabitants a Gemeinde needs at least, 0 = all; duels from before the size slider have `level` instead
-export type Settings = { rounds: number; perRound: number; minPop?: number; level?: LevelId; canton: string; timeLimit?: number };
-export type Round = { by: string; towns: Snap[] };
+// timeLimit: seconds per Gemeinde, 0 = none
+// minPop: inhabitants a Gemeinde needs at least, 0 = all
+export type Settings = { rounds: number; perRound: number; minPop: number; canton: string; timeLimit: number };
+type Round = { by: string; towns: Snap[] };
 export type Duel = {
   id: string;
   createdBy: string;
@@ -27,7 +27,6 @@ export type Duel = {
 
 export const DEFAULT_SETTINGS: Settings = { rounds: 5, perRound: 3, minPop: 10000, canton: '', timeLimit: 60 };
 
-export const getDuelPool = (s: Settings) => s.minPop != null ? getPool(s.minPop, s.canton) : getLevelPool(s.level ?? 'towns', s.canton);
 
 // ---------- turn logic (Quizduell order: A starts R1, B plays R1 + starts R2, A plays R2 + starts R3, …) ----------
 
@@ -37,7 +36,7 @@ export const getGuesses = (d: Duel, uid: string, r: number): Guess[] => d.result
 export const isRoundDone = (d: Duel, uid: string | undefined, r: number) =>
   !!uid && r < d.rounds.length && getGuesses(d, uid, r).length >= d.rounds[r].towns.length;
 
-export type Action = { kind: 'play' | 'start'; r: number } | null;
+type Action = { kind: 'play' | 'start'; r: number } | null;
 export function getNextAction(d: Duel, uid: string): Action {
   if (!d.players.includes(uid)) return null;
   const o = getOpponent(d, uid);
@@ -99,7 +98,7 @@ export function getScoreboard(d: Duel, uid: string) {
 export function describe(s: Settings, t: Dict) {
   const region = s.canton ? CNAMES[CODES.indexOf(s.canton)] : t.allOfSwitzerlandLower;
   const time = s.timeLimit ? t.timePerTown(formatLimit(s.timeLimit)) : t.unlimitedTime;
-  const size = s.minPop == null ? t.levels[isLevel(s.level) ? s.level : 'towns'] : s.minPop ? t.fromPop(formatNumber(s.minPop)) : t.allSizes;
+  const size = s.minPop ? t.fromPop(formatNumber(s.minPop)) : t.allSizes;
   return `${t.describe(s.rounds, s.perRound, size, region)} · ${time}`;
 }
 
@@ -152,7 +151,7 @@ export const startRound = (id: string, uid: string, r: number) => mutate(id, d =
   const a = getNextAction(d, uid);
   if (a?.kind !== 'start' || a.r !== r) return null;
   const { perRound } = d.settings;
-  const p = getDuelPool(d.settings);
+  const p = getPool(d.settings.minPop, d.settings.canton);
   const used = new Set(d.rounds.flatMap(x => x.towns.map(t => t.name)));
   const fresh = p.filter(t => !used.has(t.name));
   const towns = sample(fresh.length >= perRound ? fresh : p, Math.min(perRound, p.length)).map(toSnap);

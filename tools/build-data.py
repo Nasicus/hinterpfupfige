@@ -83,7 +83,7 @@ def fetch_json(url, accept=None, tries=4):
             with urllib.request.urlopen(req, timeout=300) as r:
                 return json.load(r)
         except urllib.error.HTTPError as err:
-            # the Wikidata query service rate-limits hard at times (down to 1 req/min)
+            # query services rate-limit hard at times (query.wikidata.org down to 1 req/min)
             if err.code != 429 or attempt == tries - 1:
                 raise
             wait = int(err.headers.get("Retry-After") or 60)

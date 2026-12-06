@@ -7,7 +7,7 @@ import type { Lang } from './i18n';
 
 const SAVED_KEY = 'hp:push'; // "uid token lang" as last saved, so a reload doesn't write again
 
-export type PushState = 'unsupported' | 'denied' | 'off' | 'on';
+type PushState = 'unsupported' | 'denied' | 'off' | 'on';
 
 export function getPushState(): PushState {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported';

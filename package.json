@@ -5,7 +5,6 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && vite build --ssr src/prerender.tsx --outDir dist-ssr && node scripts/prerender.mjs",
-    "preview": "vite preview",
     "emulators": "npm --prefix functions run build && firebase emulators:start --only auth,firestore,functions",
     "deploy": "npm run build && firebase deploy --only hosting,firestore,functions"
   },

@@ -16,8 +16,7 @@ export function getTourSettings(): TourSettings {
 }
 
 // "Tour de Suisse": every Gemeinde of a scope (size + canton) once, then it starts over. Kept in users/{uid}/tours/{scope}
-// as { seen: town keys, cycles, timeLimit }, so it follows a Google account to every device. No timeLimit = none
-// (tours from before it was stored).
+// as { seen: town keys, cycles, timeLimit }, so it follows a Google account to every device.
 export type Tour = { scope: string; seen: string[]; cycles: number; timeLimit: number; updatedAt: number };
 
 // one Firestore doc id per size + canton, shared by tours and bests (best.ts)
@@ -52,7 +51,7 @@ export function useTours(uid: string) {
   useEffect(() => onSnapshot(collection(db, 'users', uid, 'tours'), s => {
     const list = s.docs.map(d => {
       const data = d.data({ serverTimestamps: 'estimate' });
-      return { scope: d.id, seen: data.seen ?? [], cycles: data.cycles ?? 0, timeLimit: data.timeLimit ?? 0, updatedAt: data.updatedAt?.toMillis() ?? 0 };
+      return { scope: d.id, seen: data.seen ?? [], cycles: data.cycles ?? 0, timeLimit: data.timeLimit, updatedAt: data.updatedAt?.toMillis() ?? 0 };
     });
     setTours({ uid, list: list.sort((a, b) => b.updatedAt - a.updatedAt) });
   }, () => setTours({ uid, list: [] })), [uid]);
@@ -80,10 +79,9 @@ export async function mergeTours(guestUid: string, googleUid: string, googleDb: 
     const ref = doc(googleDb, 'users', googleUid, 'tours', d.id);
     const theirs = (await tx.get(ref)).data();
     const seen = new Set<string>([...(theirs?.seen ?? []), ...(d.data().seen ?? [])]);
-    const timeLimit = theirs ? theirs.timeLimit : d.data().timeLimit;
     tx.set(ref, {
-      seen: [...seen], cycles: Math.max(theirs?.cycles ?? 0, d.data().cycles ?? 0), updatedAt: serverTimestamp(),
-      ...(timeLimit != null && { timeLimit }),
+      seen: [...seen], cycles: Math.max(theirs?.cycles ?? 0, d.data().cycles ?? 0), timeLimit: (theirs ?? d.data()).timeLimit,
+      updatedAt: serverTimestamp(),
     });
   })));
 }

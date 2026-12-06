@@ -13,7 +13,7 @@ export function getDistance(a: Pt, b: Pt) {
 }
 
 // 1000 within 500 m, ~600 at 10 km, ~350 at 20 km, ~100 at 45 km
-export const getPoints = (d: number) => d <= 0.5 ? 1000 : Math.round(1000 * Math.exp(-(d - 0.5) / 20));
+const getPoints = (d: number) => d <= 0.5 ? 1000 : Math.round(1000 * Math.exp(-(d - 0.5) / 20));
 export const HINT_MULT = [1, 0.7, 0.5, 0.35, 0.25]; // index = neighbours revealed
 export const getTone = (p: number) => p >= 700 ? 'good' : p >= 300 ? 'mid' : 'bad';
 export function getVerdict(r: Guess) {
@@ -48,7 +48,7 @@ const NB_KM_COST = 6;   // degrees of angular spread traded per km further away
 const getBearing = (a: Pt, b: Pt) => Math.atan2((b.lon - a.lon) * Math.cos(a.lat * rad), b.lat - a.lat) / rad;
 const getAngleDiff = (a: number, b: number) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
 
-export function findNeighbors(t: Town): Town[] {
+function findNeighbors(t: Town): Town[] {
   type N = { o: Town; d: number; b: number };
   const near: N[] = T.filter(o => o !== t).map(o => ({ o, d: getDistance(o, t), b: getBearing(t, o) }));
   const out: N[] = [];

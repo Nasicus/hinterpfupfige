@@ -54,13 +54,13 @@ export function NameGate({ children, prompt }: { children: ReactNode; prompt?: s
 }
 
 export function Segmented<V extends string | number>({ value, options, onChange, label }: {
-  value: V; options: { value: V; label: ReactNode; sub?: ReactNode }[]; onChange: (v: V) => void; label: string;
+  value: V; options: { value: V; label: ReactNode }[]; onChange: (v: V) => void; label: string;
 }) {
   return (
     <div className="lv" role="radiogroup" aria-label={label} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
       {options.map(o => (
         <button key={String(o.value)} type="button" role="radio" aria-checked={o.value === value} onClick={() => onChange(o.value)}>
-          {o.label}{o.sub != null && <small>{o.sub}</small>}
+          {o.label}
         </button>
       ))}
     </div>

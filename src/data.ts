@@ -12,19 +12,10 @@ export const CODES: string[] = raw.codes;
 export const CNAMES: string[] = raw.cnames;
 
 export type LevelId = 'cities' | 'towns' | 'villages' | 'all';
-export type Level = { id: LevelId; n: number };
-export const LEVELS: Level[] = [
-  { id: 'cities', n: 30 },
-  { id: 'towns', n: 120 },
-  { id: 'villages', n: 400 },
-  { id: 'all', n: Infinity },
-];
-
-export const isLevel = (v: unknown): v is LevelId => LEVELS.some(l => l.id === v);
 
 // the size slider, left to right: only the big ones → every Gemeinde (0)
 export const POP_STEPS = [100000, 50000, 30000, 20000, 15000, 10000, 7500, 5000, 3000, 2000, 1000, 500, 0];
-// the old levels: quick picks on the slider, and the default for settings saved before it
+// quick picks on the slider
 export const LEVEL_MIN_POP: Record<LevelId, number> = { cities: 20000, towns: 10000, villages: 3000, all: 0 };
 
 const getCantonTowns = (canton: string) => {
@@ -33,16 +24,6 @@ const getCantonTowns = (canton: string) => {
 };
 
 export const getPool = (minPop: number, canton: string): Town[] => getCantonTowns(canton).filter(t => t.pop >= minPop);
-
-// duels from before the slider: the top n by population
-export function getLevelPool(level: LevelId, canton: string): Town[] {
-  const lv = LEVELS.find(l => l.id === level) ?? LEVELS[1]; // a level removed since a duel was created: towns
-  return getCantonTowns(canton).slice(0, lv.n);
-}
-
-// settings saved in a browser before the slider have a level instead
-export const toMinPop = (saved: { minPop?: unknown; level?: unknown }) =>
-  typeof saved.minPop === 'number' ? saved.minPop : LEVEL_MIN_POP[isLevel(saved.level) ? saved.level : 'towns'];
 
 // a small canton may have nothing that big: the next step down that leaves at least one Gemeinde
 export const fitMinPop = (minPop: number, canton: string) =>

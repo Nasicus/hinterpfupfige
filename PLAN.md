@@ -1,4 +1,4 @@
-# Hinterpfupfige: async Gemeinde duels
+# Hinterpfupfige
 
 Swiss Gemeinde map quiz: challenge friends to async duels, Quizduell-style, or play alone.
 Ideas not built yet: [BACKLOG.md](BACKLOG.md).
@@ -15,14 +15,14 @@ Ideas not built yet: [BACKLOG.md](BACKLOG.md).
   where the Google popup doesn't, hence `display: standalone` and redirect sign-in there (authDomain = the hosting domain,
   or Safari drops the redirect result).
 - **Town names stay visible on the map.** People could google anyway (same as Quizduell and GeoGuessr).
-- **Scoring is the same as solo** (distance × hint multiplier) per Gemeinde. Each round won counts one, however big the margin,
+- **Scoring is the same as in practice** (distance × hint multiplier) per Gemeinde. Each round won counts one, however big the margin,
   so a bad round can be made up; equal points in a round count for nobody. Level on rounds: total points, then time.
 - **Google tiles only through the official Map Tiles API** (Google logo and the API's copyright line are required). The unofficial tile URL isn't a documented API and skips keys and billing. The key lives in its own billed Cloud project `hinterpfupfige-maps`.
 - **Self-hosted fonts:** unlike the map, Google Fonts would send players' IPs to Google for no gain.
 
 ## Duel flow
 - The creator picks the settings: rounds, Gemeinden per round, minimum inhabitants (slider) and/or canton, time per Gemeinde (default 1 min).
-  Defaults (5 × 3, Towns) make a challenge one tap.
+  Defaults (5 × 3, from 10'000 inhabitants) make a challenge one tap.
 - Invite by link. The opponent joins with a nickname.
 - Both players get the same Gemeinden.
 - Turns work like Quizduell: the player whose turn it is plays the open round, then starts the next one.
@@ -31,3 +31,4 @@ Ideas not built yet: [BACKLOG.md](BACKLOG.md).
 - One doc per duel (`Duel` in `src/duel.ts`). A duel stays far below the 1 MiB doc limit, and one doc keeps the lobby to a single query.
 - Results are saved after each guess, so reloading mid-round can't re-roll a bad guess.
 - Rounds hold town snapshots, not indexes into the town data.
+- Per account: practice bests and tour progress per setting (`users/{uid}/bests|tours/{minPop}_{canton}`), push tokens (`users/{uid}/devices`).

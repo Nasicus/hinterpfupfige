@@ -9,13 +9,13 @@ import { useTitle } from '../router';
 import { Brand, Segmented } from './Page';
 
 type Phase = 'ask' | 'reveal' | 'done';
-export type Opponent = { name: string; guesses: Guess[] };
+type Opponent = { name: string; guesses: Guess[] };
 
 const CH = L.latLngBounds([45.82, 5.95], [47.81, 10.5]);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PIN_TAP_PX = 20; // about the pin itself: a tap beside it moves the pin
 const DOUBLE_TAP_MS = 400; // quicker than this is a double-tap or double-click, never a decision
-const BASE_KEY = 'hp:basemap'; // only an explicit pick; 'hp:base' was written on every visit
+const BASE_KEY = 'hp:basemap'; // only an explicit pick
 const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
 
 // One round: a fixed list of towns. `saved` resumes a half-played round at the first unplayed town.

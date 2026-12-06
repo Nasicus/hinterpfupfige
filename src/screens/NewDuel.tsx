@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { NameGate, Page, Segmented } from '../components/Page';
 import { TimeLimitPicker } from '../components/TimeLimitPicker';
 import { TownsPicker } from '../components/TownsPicker';
-import { fitMinPop, getPool, toMinPop } from '../data';
+import { fitMinPop, getPool } from '../data';
 import { createDuel, DEFAULT_SETTINGS, type Settings } from '../duel';
 import { getName } from '../firebase';
 import { formatNumber } from '../geo';
@@ -14,10 +14,10 @@ const LAST_KEY = 'hp:lastSettings';
 export function NewDuel({ uid }: { uid: string }) {
   const t = useT();
   useTitle(`${t.newDuel} · Hinterpfupfige`);
-  const [s, setS] = useState<Settings & { minPop: number }>(() => {
-    const saved = JSON.parse(localStorage.getItem(LAST_KEY) ?? '{}');
-    const { level: _old, ...last } = { ...DEFAULT_SETTINGS, ...saved }; // no `level` in new duels (Firestore rejects undefined too)
-    return { ...last, minPop: fitMinPop(toMinPop(saved), last.canton) };
+  const [s, setS] = useState<Settings>(() => {
+    // picked, not spread: an older browser's settings may carry fields duels no longer have
+    const { rounds, perRound, minPop, canton, timeLimit } = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(LAST_KEY) ?? '{}') };
+    return { rounds, perRound, canton, timeLimit, minPop: fitMinPop(minPop, canton) };
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +36,7 @@ export function NewDuel({ uid }: { uid: string }) {
           <Segmented label={t.perRound} value={s.perRound} onChange={perRound => setS({ ...s, perRound })}
             options={[1, 3, 5, 10].map(v => ({ value: v, label: v }))} />
           <div className="eyebrow">{t.timeLimit}</div>
-          <TimeLimitPicker value={s.timeLimit ?? 0} onChange={timeLimit => setS({ ...s, timeLimit })} />
+          <TimeLimitPicker value={s.timeLimit} onChange={timeLimit => setS({ ...s, timeLimit })} />
           <div className="eyebrow">{t.whichTowns}</div>
           <TownsPicker minPop={s.minPop} canton={s.canton} onChange={v => setS({ ...s, ...v })} />
           <p className="worth">

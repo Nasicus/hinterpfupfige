@@ -87,8 +87,8 @@ const en = {
   create: 'Create and play round 1',
   createFailed: (e: string) => `Couldn't create the duel: ${e}`,
   howTurnsWork: "You play the first round, then send the link. Rounds alternate: whoever's turn it is plays the open round and starts the next one.",
-  describe: (rounds: number, perRound: number, level: string, region: string) =>
-    `${rounds} ${pluralize(rounds, 'round', 'rounds')} × ${perRound} ${pluralize(perRound, 'Gemeinde', 'Gemeinden')} · ${level} · ${region}`,
+  describe: (rounds: number, perRound: number, size: string, region: string) =>
+    `${rounds} ${pluralize(rounds, 'round', 'rounds')} × ${perRound} ${pluralize(perRound, 'Gemeinde', 'Gemeinden')} · ${size} · ${region}`,
   allOfSwitzerlandLower: 'all of Switzerland',
   fromPop: (n: string) => `from ${n} inhabitants`,
   allSizes: 'every size',
@@ -270,8 +270,8 @@ const de: Dict = {
   create: 'Erstellen und Runde 1 spielen',
   createFailed: e => `Duell konnte nicht erstellt werden: ${e}`,
   howTurnsWork: 'Du spielst die erste Runde und schickst dann den Link. Danach abwechselnd: Wer dran ist, spielt die offene Runde und startet die nächste.',
-  describe: (rounds, perRound, level, region) =>
-    `${rounds} ${pluralize(rounds, 'Runde', 'Runden')} × ${perRound} ${pluralize(perRound, 'Gemeinde', 'Gemeinden')} · ${level} · ${region}`,
+  describe: (rounds, perRound, size, region) =>
+    `${rounds} ${pluralize(rounds, 'Runde', 'Runden')} × ${perRound} ${pluralize(perRound, 'Gemeinde', 'Gemeinden')} · ${size} · ${region}`,
   allOfSwitzerlandLower: 'ganze Schweiz',
   fromPop: n => `ab ${n} Einwohnern`,
   allSizes: 'jede Grösse',
@@ -446,8 +446,8 @@ const gsw: Dict = {
   create: 'Erstelle und Rundi 1 spile',
   createFailed: e => `Duell erstelle hät nöd klappt: ${e}`,
   howTurnsWork: 'Du spilsch di erscht Rundi und schicksch dänn de Link. Dänn abwächsligswiis: Wer dra isch, spilt di offeni Rundi und startet di nächscht.',
-  describe: (rounds, perRound, level, region) =>
-    `${rounds} ${pluralize(rounds, 'Rundi', 'Rundene')} × ${perRound} ${pluralize(perRound, 'Gmeind', 'Gmeinde')} · ${level} · ${region}`,
+  describe: (rounds, perRound, size, region) =>
+    `${rounds} ${pluralize(rounds, 'Rundi', 'Rundene')} × ${perRound} ${pluralize(perRound, 'Gmeind', 'Gmeinde')} · ${size} · ${region}`,
   allOfSwitzerlandLower: 'ganzi Schwiiz',
   fromPop: n => `ab ${n} Iiwohner`,
   allSizes: 'jedi Grössi',
@@ -543,7 +543,7 @@ const gsw: Dict = {
 
 export type Lang = 'en' | 'de' | 'gsw';
 const DICTS: Record<Lang, Dict> = { en, de, gsw };
-export const LANGS: { id: Lang; label: string }[] = [
+const LANGS: { id: Lang; label: string }[] = [
   { id: 'gsw', label: 'Schwiizerdütsch' },
   { id: 'de', label: 'Deutsch' },
   { id: 'en', label: 'English' },

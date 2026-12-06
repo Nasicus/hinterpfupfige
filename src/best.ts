@@ -2,7 +2,7 @@
 
 import { collection, doc, getDocsFromServer, onSnapshot, runTransaction, serverTimestamp, type Firestore } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
-import { fitMinPop, toMinPop } from './data';
+import { fitMinPop } from './data';
 import { db } from './firebase';
 
 export const PRACTICE_KEY = 'hp:practice';
@@ -11,7 +11,7 @@ export type PracticeSettings = { minPop: number; canton: string; timeLimit: numb
 export function getPracticeSettings(): PracticeSettings {
   const saved = JSON.parse(globalThis.localStorage?.getItem(PRACTICE_KEY) ?? '{}');
   const canton = saved.canton ?? '';
-  return { canton, timeLimit: saved.timeLimit ?? 60, minPop: fitMinPop(toMinPop(saved), canton) };
+  return { canton, timeLimit: saved.timeLimit ?? 60, minPop: fitMinPop(saved.minPop ?? 10000, canton) };
 }
 
 // 0 = no round played for this setting yet; null while loading
