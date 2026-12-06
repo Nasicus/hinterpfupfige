@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Landing } from '../components/Landing';
+import { Safe } from '../components/Safe';
 import { getOpponent, getScoreboard, useMyDuels, getWinner, type Duel } from '../duel';
 import { useT, type Dict } from '../i18n';
 import { Link, useTitle } from '../router';
@@ -48,21 +49,24 @@ function DuelList({ title, duels, uid, limit }: { title: string; duels: Duel[]; 
     <section className="duels">
       <div className="eyebrow">{title}</div>
       <ul>
-        {shown.map(d => {
-          const o = getOpponent(d, uid);
-          const sb = getScoreboard(d, uid);
-          return (
-            <li key={d.id}>
-              <Link to={`/d/${d.id}`} className="duelrow">
-                <span className="who">{o ? d.names[o] : <i>{t.nobodyYet}</i>}<small>{getStatus(d, uid, t)}</small></span>
-                <span className="score">{sb.me} : {sb.them}</span>
-              </Link>
-            </li>
-          );
-        })}
+        {shown.map(d => <Safe key={d.id}><DuelRow d={d} uid={uid} /></Safe>)}
       </ul>
       {shown.length < duels.length && <button className="linkbtn" onClick={() => setAll(true)}>{t.showAll(duels.length)}</button>}
     </section>
+  );
+}
+
+function DuelRow({ d, uid }: { d: Duel; uid: string }) {
+  const t = useT();
+  const o = getOpponent(d, uid);
+  const sb = getScoreboard(d, uid);
+  return (
+    <li>
+      <Link to={`/d/${d.id}`} className="duelrow">
+        <span className="who">{o ? d.names[o] : <i>{t.nobodyYet}</i>}<small>{getStatus(d, uid, t)}</small></span>
+        <span className="score">{sb.me} : {sb.them}</span>
+      </Link>
+    </li>
   );
 }
 

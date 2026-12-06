@@ -3,7 +3,7 @@ import {
   getRedirectResult, GoogleAuthProvider, initializeAuth, inMemoryPersistence, linkWithPopup, linkWithRedirect, signInWithCredential,
   type AuthError, type OAuthCredential,
 } from 'firebase/auth';
-import { doc, getFirestore, serverTimestamp, setDoc } from 'firebase/firestore';
+import { deleteDoc, doc, getFirestore, serverTimestamp, setDoc } from 'firebase/firestore';
 import { transferSeats } from './duel';
 import { auth, CONFIG, connectEmulators } from './firebase';
 import { mergeBests } from './best';
@@ -54,8 +54,13 @@ async function mergeGuestInto(cred: OAuthCredential, guestUid: string) {
     const googleDb = getFirestore(app);
     connectEmulators(googleAuth, googleDb);
     const { user } = await signInWithCredential(googleAuth, cred);
-    await setDoc(doc(googleDb, 'merges', user.uid), { from: guestUid, at: serverTimestamp() });
-    await Promise.all([transferSeats(guestUid, user.uid), mergeTours(guestUid, user.uid, googleDb), mergeBests(guestUid, user.uid, googleDb)]);
+    const consent = doc(googleDb, 'merges', user.uid);
+    await setDoc(consent, { from: guestUid, at: serverTimestamp() });
+    try {
+      await Promise.all([transferSeats(guestUid, user.uid), mergeTours(guestUid, user.uid, googleDb), mergeBests(guestUid, user.uid, googleDb)]);
+    } finally {
+      await deleteDoc(consent); // one-time, also after a failure: the old guest session can't hand over anything later
+    }
   } finally {
     await deleteApp(app);
   }

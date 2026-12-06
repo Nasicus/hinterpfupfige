@@ -36,7 +36,7 @@ const GONE = ['messaging/registration-token-not-registered', 'messaging/invalid-
 
 // At most one push per update, to the player who should look now. Same players in other seats is a guest
 // moving into a Google account (src/duel.ts, moveSeat): nothing to tell.
-export function getPush(before: DuelData, after: DuelData): { to: string; kind: Kind } | null {
+function getPush(before: DuelData, after: DuelData): { to: string; kind: Kind } | null {
   if (before.players.length < after.players.length) return { to: after.players[0], kind: 'joined' };
   if (before.players.some((p, k) => p !== after.players[k])) return null;
   if (after.status === 'done' && before.status !== 'done') {
@@ -51,13 +51,13 @@ export const notifyDuel = onDocumentUpdated('duels/{id}', async event => {
   const after = event.data?.after.data() as DuelData | undefined;
   if (!before || !after) return;
   const push = getPush(before, after);
-  if (!push) return;
-  const from = after.names[after.players.find(p => p !== push.to) ?? ''] ?? '?';
+  if (!push || !after.players.includes(push.to)) return; // the rules keep turn to players; this guards the function too
+  const from = String(after.names[after.players.find(p => p !== push.to) ?? ''] ?? '?').slice(0, 24);
   await sendPush(push.to, push.kind, from, event.params.id);
 });
 
 async function sendPush(to: string, kind: Kind, from: string, duelId: string) {
-  const devices = await getFirestore().collection('users').doc(to).collection('devices').get();
+  const devices = await getFirestore().collection('users').doc(to).collection('devices').limit(20).get();
   if (devices.empty) return;
   // data only: the service worker (public/sw.js) shows it, the same way on every browser
   const messages: Message[] = devices.docs.map(d => {

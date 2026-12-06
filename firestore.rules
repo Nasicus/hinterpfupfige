@@ -19,15 +19,18 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['seen', 'cycles', 'timeLimit', 'updatedAt'])
         && request.resource.data.seen is list && request.resource.data.seen.size() <= 3000
         && request.resource.data.cycles is int
-        && request.resource.data.get('timeLimit', 0) is int;
+        && request.resource.data.timeLimit is int
+        && request.resource.data.updatedAt == request.time;
     }
 
     // push tokens per device (src/push.ts); only the sending function reads them
     match /users/{uid}/devices/{token} {
       allow delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
+        && token.size() <= 512
         && request.resource.data.keys().hasOnly(['lang', 'updatedAt'])
-        && request.resource.data.lang in ['en', 'de', 'gsw'];
+        && request.resource.data.lang in ['en', 'de', 'gsw']
+        && request.resource.data.updatedAt == request.time;
     }
 
     // best practice round per scope (src/best.ts): only its owner; a round has at most 10 towns
@@ -35,11 +38,14 @@ service cloud.firestore {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['best', 'updatedAt'])
-        && request.resource.data.best is int && request.resource.data.best >= 0 && request.resource.data.best <= 10000;
+        && request.resource.data.best is int && request.resource.data.best >= 0 && request.resource.data.best <= 10000
+        && request.resource.data.updatedAt == request.time;
     }
 
+    // consent for one guest-to-Google move (src/account.ts), deleted once the seats moved
     match /merges/{uid} {
       allow create, update: if request.auth != null && request.auth.uid == uid && request.resource.data.keys().hasOnly(['from', 'at']);
+      allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
     match /duels/{id} {
@@ -53,20 +59,37 @@ service cloud.firestore {
       allow get: if request.auth != null;
       allow list: if request.auth != null && uid() in resource.data.players;
 
+      function isName(n) { return n is string && n.size() <= 24; }
+      function isTurn() { return after().turn == '' || after().turn in after().players; }
+
       allow create: if request.auth != null
         && after().createdBy == uid()
         && after().players[0] == uid()
-        && after().players.size() in [1, 2]
-        && after().rounds.size() == 0;
+        && (after().players.size() == 1 || isRematch())
+        && after().names.keys().hasOnly(after().players) && isName(after().names[uid()])
+        && after().results.keys().hasOnly(after().players)
+        && after().settings.rounds is int && after().settings.rounds <= 6
+        && after().settings.minPop is int && after().settings.timeLimit is int
+        && after().rounds == []
+        && after().createdAt == request.time && after().updatedAt == request.time
+        && isTurn();
 
-      allow update: if request.auth != null && (join() || move() || transfer());
+      // a rematch seats the opponent right away: only someone who already shares a duel with the creator, with an empty seat
+      function isRematch() {
+        let old = get(/databases/$(database)/documents/duels/$(after().rematchOf)).data;
+        let opp = after().players[1];
+        return after().players.size() == 2 && opp != uid() && uid() in old.players && opp in old.players
+          && after().names[opp] == old.names[opp] && after().results[opp] == {};
+      }
+
+      allow update: if request.auth != null && after().updatedAt == request.time && (join() || move() || transfer());
 
       function join() {
         return before().players.size() == 1
           && after().players == [before().players[0], uid()]
           && changes().hasOnly(['players', 'names', 'results', 'turn', 'status', 'updatedAt'])
-          && after().names.diff(before().names).affectedKeys().hasOnly([uid()])
-          && onlyOwnResults();
+          && after().names.diff(before().names).affectedKeys().hasOnly([uid()]) && isName(after().names[uid()])
+          && onlyOwnResults() && isTurn();
       }
 
       // rounds only grow, one at a time, started by the writer
@@ -74,9 +97,10 @@ service cloud.firestore {
         let n = before().rounds.size();
         return uid() in before().players
           && changes().hasOnly(['rounds', 'results', 'turn', 'status', 'updatedAt'])
-          && onlyOwnResults()
+          && onlyOwnResults() && isTurn()
           && (after().rounds == before().rounds
-            || (after().rounds.size() == n + 1 && after().rounds.hasAll(before().rounds) && after().rounds[n].by == uid()));
+            || (n < before().settings.rounds && after().rounds.size() == n + 1 && (n == 0 || after().rounds[0:n] == before().rounds)
+              && after().rounds[n].by == uid() && after().rounds[n].towns is list && after().rounds[n].towns.size() <= 10));
       }
 
       // a guest hands its seat to its Google account (src/account.ts): only to an account that consented via
@@ -89,7 +113,8 @@ service cloud.firestore {
           && after().players[before().players.size() - 1] == (before().players[before().players.size() - 1] == uid() ? to[0] : before().players[before().players.size() - 1])
           && after().players[0] == (before().players[0] == uid() ? to[0] : before().players[0])
           && get(/databases/$(database)/documents/merges/$(to[0])).data.from == uid()
-          && changes().hasOnly(['players', 'names', 'results', 'createdBy', 'turn', 'updatedAt'])
+          && changes().hasOnly(['players', 'names', 'results', 'createdBy', 'turn', 'updatedAt']) && isTurn()
+          && after().createdBy == (before().createdBy == uid() ? to[0] : before().createdBy)
           && after().names[to[0]] == before().names[uid()] && !(uid() in after().names)
           && after().results[to[0]] == before().results[uid()] && !(uid() in after().results)
           && (others.size() == 0

@@ -68,7 +68,7 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
   async function handleRematch() {
     setBusy(true);
     try {
-      const nid = await createDuel(uid, getName() || d!.names[uid], d!.settings, { uid: o!, name: oName! });
+      const nid = await createDuel(uid, getName() || d!.names[uid], d!.settings, { uid: o!, name: oName!, rematchOf: id });
       go(`/d/${nid}/play`);
     } catch {
       setBusy(false);

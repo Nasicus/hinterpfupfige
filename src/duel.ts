@@ -113,10 +113,12 @@ export function getWinner(d: Duel) {
 
 // ---------- writes ----------
 
-export async function createDuel(uid: string, name: string, settings: Settings, opponent?: { uid: string; name: string }) {
+// a rematch seats the opponent right away; rematchOf lets firestore.rules check that the two already played
+export async function createDuel(uid: string, name: string, settings: Settings, opponent?: { uid: string; name: string; rematchOf: string }) {
   const ref = doc(collection(db, 'duels'));
   const d = {
     createdBy: uid,
+    ...(opponent && { rematchOf: opponent.rematchOf }),
     players: opponent ? [uid, opponent.uid] : [uid],
     names: { [uid]: name, ...(opponent && { [opponent.uid]: opponent.name }) },
     settings,
