@@ -4,8 +4,7 @@ import { getOpponent, getScoreboard, useMyDuels, getWinner, type Duel } from '..
 import { useT, type Dict } from '../i18n';
 import { Link, useTitle } from '../router';
 import { getPracticeSettings, useBest } from '../best';
-import { getSettingScope, getTourSettings, toTownKey, useTour } from '../tour';
-import { getPool } from '../data';
+import { getProgress, getSettingScope, getTourName, useTours } from '../tour';
 import { formatNumber } from '../geo';
 
 export function Home({ uid, email }: { uid: string | null; email: string | null }) {
@@ -79,17 +78,15 @@ function getStatus(d: Duel, uid: string, t: Dict) {
   return `${r} · ${t.rowWaitingFor(d.names[o])}`;
 }
 
-// the tour's progress for the scope last played, as a bar; nothing before the first town
+// the progress of the tour last played; nothing before the first town
 function TourMeter({ uid }: { uid: string }) {
   const t = useT();
-  const { minPop, canton } = getTourSettings();
-  const tour = useTour(uid, getSettingScope(minPop, canton));
-  if (!tour || (!tour.seen.length && !tour.cycles)) return null;
-  const pool = new Set(getPool(minPop, canton).map(toTownKey));
-  const seen = tour.seen.filter(k => pool.has(k)).length;
+  const tour = useTours(uid)?.[0];
+  if (!tour) return null;
+  const { seen, total } = getProgress(tour.scope, tour.seen);
   return <>
-    <i className="meter"><i style={{ width: `${seen / pool.size * 100}%` }} /></i>
-    <small>{t.tourStatus(formatNumber(seen), formatNumber(pool.size), tour.cycles)}</small>
+    <i className="meter"><i style={{ width: `${seen / total * 100}%` }} /></i>
+    <small>{getTourName(tour.scope, t)}: {t.tourStatus(formatNumber(seen), formatNumber(total), tour.cycles)}</small>
   </>;
 }
 

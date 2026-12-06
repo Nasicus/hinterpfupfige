@@ -1,79 +1,121 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Game } from '../components/Game';
 import { Page } from '../components/Page';
 import { TimeLimitPicker } from '../components/TimeLimitPicker';
 import { TownsPicker } from '../components/TownsPicker';
-import { getPool } from '../data';
-import { formatNumber, sample, toSnap, type Snap } from '../geo';
+import { formatLimit, formatNumber, sample, toSnap, type Snap } from '../geo';
 import { useT } from '../i18n';
 import { useTitle } from '../router';
-import { getSettingScope, getTourSettings, markSeen, toTownKey, TOUR_KEY, useTour, type TourSettings } from '../tour';
+import {
+  getProgress, getScopePool, getSettingScope, getTourName, getTourSettings, markSeen, parseScope, toTownKey, TOUR_KEY, useTours,
+  type Tour as TourData, type TourSettings,
+} from '../tour';
 
 const BATCH = 10;
 
-// The scope is settled on a start page before playing: changing it mid-tour would silently switch to another tour.
+type Play = { n: number; scope: string; timeLimit: number; towns: Snap[] };
+
 export function Tour({ uid }: { uid: string }) {
   const t = useT();
-  useTitle(`${t.tour} · Hinterpfupfige`);
-  const [s, setS] = useState(getTourSettings);
-  const scope = getSettingScope(s.minPop, s.canton);
-  const tour = useTour(uid, scope);
-  const pool = useMemo(() => getPool(s.minPop, s.canton), [s.minPop, s.canton]);
-  const poolKeys = useMemo(() => pool.map(toTownKey), [pool]);
-  const poolKeySet = useMemo(() => new Set(poolKeys), [poolKeys]);
-  const [batch, setBatch] = useState<{ n: number; towns: Snap[] } | null>(null);
+  const tours = useTours(uid);
+  const [play, setPlay] = useState<Play | null>(null);
   const [finished, setFinished] = useState(false);
 
-  // keys of Gemeinden gone after a data rebuild don't count
-  const seenInPool = tour ? tour.seen.filter(k => poolKeySet.has(k)).length : 0;
-  const status = tour && t.tourStatus(formatNumber(seenInPool), formatNumber(pool.length), tour.cycles);
+  if (!play) return <Overview tours={tours} onPlay={startBatch} />;
 
-  if (!batch) {
-    return (
-      <Page>
-        <h2>{t.tour}</h2>
-        <p className="lead">{t.tourIntro}</p>
-        <div className="form">
-          <div className="eyebrow">{t.whichTowns}</div>
-          <TownsPicker minPop={s.minPop} canton={s.canton} onChange={v => handleSettings({ ...s, ...v })} />
-          <div className="eyebrow">{t.timeLimit}</div>
-          <TimeLimitPicker value={s.timeLimit} onChange={timeLimit => handleSettings({ ...s, timeLimit })} />
-          <p className="worth">{status ? <>{t.tour}: <b>{status}</b></> : t.loading}</p>
-          <div className="actions">
-            <button className="btn primary" onClick={startBatch} disabled={!tour}>{seenInPool ? t.tourNext : t.tourStart}</button>
-          </div>
-        </div>
-      </Page>
-    );
-  }
-
+  const tour = tours?.find(x => x.scope === play.scope);
+  const { seen, total } = getProgress(play.scope, tour?.seen ?? []);
   return (
     <Game
-      key={batch.n}
-      towns={batch.towns}
+      key={play.n}
+      towns={play.towns}
       saved={[]}
-      heading={`${t.tour} · ${status ?? ''}`}
-      canton={s.canton}
-      timeLimit={s.timeLimit}
-      onGuess={(_, idx) => markSeen(uid, scope, toTownKey(batch.towns[idx]), poolKeys).then(done => { if (done) setFinished(true); })}
+      heading={`${t.tour} · ${t.tourStatus(formatNumber(seen), formatNumber(total), tour?.cycles ?? 0)}`}
+      canton={parseScope(play.scope).canton}
+      timeLimit={play.timeLimit}
+      onGuess={handleGuess}
       doneActions={<>
-        {finished && <p className="tour-done">{t.tourDone(pool.length, formatNumber(pool.length))}</p>}
-        <button className="btn primary" onClick={startBatch}>{t.tourNext}</button>
-        <button className="btn" onClick={() => setBatch(null)}>{t.settings}</button>
+        {finished && <p className="tour-done">{t.tourDone(total, formatNumber(total))}</p>}
+        <button className="btn primary" onClick={() => startBatch(play.scope, play.timeLimit)}>{t.tourNext}</button>
+        <button className="btn" onClick={() => setPlay(null)}>{t.yourTours}</button>
       </>}
     />
   );
 
-  // unseen towns first; when none are left (e.g. after merging progress), the whole pool: the next guess completes the tour
-  function startBatch() {
-    const seen = new Set(tour!.seen);
-    const unseen = pool.filter(town => !seen.has(toTownKey(town)));
-    setFinished(false);
-    setBatch(b => ({ n: (b?.n ?? 0) + 1, towns: sample(unseen.length ? unseen : pool, BATCH).map(toSnap) }));
+  function handleGuess(_: unknown, idx: number) {
+    const keys = getScopePool(play!.scope).map(toTownKey);
+    return markSeen(uid, play!.scope, toTownKey(play!.towns[idx]), keys, play!.timeLimit).then(done => { if (done) setFinished(true); });
   }
+
+  // unseen towns first; when none are left (e.g. after merging progress), the whole pool: the next guess completes the tour
+  function startBatch(scope: string, timeLimit: number) {
+    const seenKeys = new Set(tours?.find(x => x.scope === scope)?.seen);
+    const pool = getScopePool(scope);
+    const unseen = pool.filter(town => !seenKeys.has(toTownKey(town)));
+    setFinished(false);
+    setPlay(p => ({ n: (p?.n ?? 0) + 1, scope, timeLimit, towns: sample(unseen.length ? unseen : pool, BATCH).map(toSnap) }));
+  }
+}
+
+// Running tours are read-only: changing their settings mid-tour would silently switch to another tour.
+function Overview({ tours, onPlay }: { tours: TourData[] | null; onPlay: (scope: string, timeLimit: number) => void }) {
+  const t = useT();
+  useTitle(`${t.tour} · Hinterpfupfige`); // here, not in Tour: back from a batch, the game's title has to go
+  const [s, setS] = useState(getTourSettings);
+  const [adding, setAdding] = useState(false);
+  const scope = getSettingScope(s.minPop, s.canton);
+  const running = tours?.find(x => x.scope === scope);
+  return (
+    <Page>
+      <h2>{t.tour}</h2>
+      <p className="lead">{t.tourIntro}</p>
+      {!tours && <p className="worth">{t.loading}</p>}
+      {!!tours?.length && (
+        <section className="tours">
+          <h3>{t.yourTours}</h3>
+          {tours.map(tour => <TourCard key={tour.scope} tour={tour} onPlay={() => onPlay(tour.scope, tour.timeLimit)} />)}
+        </section>
+      )}
+      {tours && (adding || !tours.length ? (
+        <section className="form">
+          <h3>{t.newTour}</h3>
+          <div className="eyebrow">{t.whichTowns}</div>
+          <TownsPicker minPop={s.minPop} canton={s.canton} onChange={v => handleSettings({ ...s, ...v })} />
+          <div className="eyebrow">{t.timeLimit}</div>
+          <TimeLimitPicker value={s.timeLimit} onChange={timeLimit => handleSettings({ ...s, timeLimit })} />
+          {running && <p className="worth">{t.tourRunning}</p>}
+          <div className="actions">
+            <button className="btn primary" onClick={() => onPlay(scope, running?.timeLimit ?? s.timeLimit)}>
+              {running ? t.tourNext : t.tourStart}
+            </button>
+          </div>
+        </section>
+      ) : (
+        <div className="actions"><button className="btn" onClick={() => setAdding(true)}>{t.newTour}</button></div>
+      ))}
+    </Page>
+  );
 
   function handleSettings(v: TourSettings) {
     setS(v);
     localStorage.setItem(TOUR_KEY, JSON.stringify(v));
   }
+}
+
+function TourCard({ tour, onPlay }: { tour: TourData; onPlay: () => void }) {
+  const t = useT();
+  const { minPop } = parseScope(tour.scope);
+  const { seen, total } = getProgress(tour.scope, tour.seen);
+  return (
+    <div className="mode tour-card">
+      <b>{getTourName(tour.scope, t)}</b>
+      <span>
+        {minPop ? t.fromPop(formatNumber(minPop)) : t.allSizes}
+        {' · '}{tour.timeLimit ? t.timePerTown(formatLimit(tour.timeLimit)) : t.unlimitedTime}
+      </span>
+      <i className="meter"><i style={{ width: `${seen / total * 100}%` }} /></i>
+      <small>{t.tourStatus(formatNumber(seen), formatNumber(total), tour.cycles)}</small>
+      <button className="btn primary" onClick={onPlay}>{t.tourNext}</button>
+    </div>
+  );
 }

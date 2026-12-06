@@ -16,9 +16,10 @@ service cloud.firestore {
     match /users/{uid}/tours/{scope} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['seen', 'cycles', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['seen', 'cycles', 'timeLimit', 'updatedAt'])
         && request.resource.data.seen is list && request.resource.data.seen.size() <= 3000
-        && request.resource.data.cycles is int;
+        && request.resource.data.cycles is int
+        && request.resource.data.get('timeLimit', 0) is int;
     }
 
     // best practice round per scope (src/best.ts): only its owner; a round has at most 10 towns
