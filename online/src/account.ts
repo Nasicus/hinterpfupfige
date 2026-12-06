@@ -1,6 +1,7 @@
 import { deleteApp, initializeApp } from 'firebase/app';
 import {
-  GoogleAuthProvider, initializeAuth, inMemoryPersistence, linkWithPopup, signInWithCredential, type AuthError, type OAuthCredential,
+  getRedirectResult, GoogleAuthProvider, initializeAuth, inMemoryPersistence, linkWithPopup, linkWithRedirect, signInWithCredential,
+  type AuthError, type OAuthCredential,
 } from 'firebase/auth';
 import { doc, getFirestore, serverTimestamp, setDoc } from 'firebase/firestore';
 import { transferSeats } from './duel';
@@ -13,17 +14,35 @@ import { mergeTours } from './tour';
 // onMerge: the popup is done and the guest's duels are moving, which takes a few round trips
 export async function signInWithGoogle(onMerge?: () => void) {
   const guest = auth.currentUser!;
+  if (isStandalone()) return linkWithRedirect(guest, new GoogleAuthProvider()); // leaves the page; finishGoogleRedirect picks up
   try {
     await linkWithPopup(guest, new GoogleAuthProvider());
     await guest.getIdToken(true); // fires onIdTokenChanged: no longer a guest
   } catch (e) {
-    if ((e as AuthError).code !== 'auth/credential-already-in-use') throw e;
-    const cred = GoogleAuthProvider.credentialFromError(e as AuthError);
-    if (!cred) throw e;
-    onMerge?.();
-    await mergeGuestInto(cred, guest.uid);
-    await signInWithCredential(auth, cred);
+    await mergeOnConflict(e, guest.uid, onMerge);
   }
+}
+
+// Home-screen apps can't do the popup (iPhone: never; and push only works there), so the page goes to Google and
+// comes back. getRedirectResult is null on every other start.
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+
+export async function finishGoogleRedirect() {
+  try {
+    const res = await getRedirectResult(auth);
+    await res?.user.getIdToken(true);
+  } catch (e) {
+    await mergeOnConflict(e, auth.currentUser!.uid);
+  }
+}
+
+async function mergeOnConflict(e: unknown, guestUid: string, onMerge?: () => void) {
+  if ((e as AuthError).code !== 'auth/credential-already-in-use') throw e;
+  const cred = GoogleAuthProvider.credentialFromError(e as AuthError);
+  if (!cred) throw e;
+  onMerge?.();
+  await mergeGuestInto(cred, guestUid);
+  await signInWithCredential(auth, cred);
 }
 
 // The Google account consents by writing merges/{its uid} = { from: guest } from a throwaway second app instance

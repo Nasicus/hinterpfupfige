@@ -9,8 +9,8 @@
     "prebuild": "npm run towns",
     "build": "tsc --noEmit && vite build && vite build --ssr src/prerender.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "preview": "vite preview",
-    "emulators": "firebase emulators:start --only auth,firestore",
-    "deploy": "npm run build && firebase deploy --only hosting,firestore"
+    "emulators": "npm --prefix functions run build && firebase emulators:start --only auth,firestore,functions",
+    "deploy": "npm run build && firebase deploy --only hosting,firestore,functions"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.0",

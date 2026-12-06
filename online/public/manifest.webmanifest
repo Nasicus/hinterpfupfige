@@ -3,7 +3,7 @@
   "short_name": "Hinterpfupfige",
   "description": "Wo isch das Kaff? Swiss Gemeinde map duels.",
   "start_url": "/",
-  "display": "browser",
+  "display": "standalone",
   "background_color": "#e2e7e3",
   "theme_color": "#2d327d",
   "icons": [

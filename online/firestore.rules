@@ -1,7 +1,7 @@
 rules_version = '2';
 
-// Scoring runs in the client (no Functions on the free plan), so this only keeps players from
-// touching each other's results and strangers out of duels they didn't join.
+// Scoring runs in the client, so this only keeps players from touching each other's results
+// and strangers out of duels they didn't join.
 service cloud.firestore {
   match /databases/{database}/documents {
     // a Google account's nickname, shared by its devices (src/firebase.ts)
@@ -20,6 +20,14 @@ service cloud.firestore {
         && request.resource.data.seen is list && request.resource.data.seen.size() <= 3000
         && request.resource.data.cycles is int
         && request.resource.data.get('timeLimit', 0) is int;
+    }
+
+    // push tokens per device (src/push.ts); only the sending function reads them
+    match /users/{uid}/devices/{token} {
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['lang', 'updatedAt'])
+        && request.resource.data.lang in ['en', 'de', 'gsw'];
     }
 
     // best practice round per scope (src/best.ts): only its owner; a round has at most 10 towns

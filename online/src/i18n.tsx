@@ -55,6 +55,9 @@ const en = {
   changeName: 'change',
   chooseName: 'Choose a name',
   account: 'Account',
+  pushEnable: "Notify me when it's my turn",
+  pushBlocked: 'Notifications are blocked for this site in your browser settings.',
+  pushFailed: (e: string) => `Couldn't turn on notifications: ${e}`,
   googleFailed: (e: string) => `Google sign-in didn't work: ${e}`,
   nobodyYet: 'Nobody yet',
   rowRound: (r: number, n: number) => `Round ${r}/${n}`,
@@ -239,6 +242,9 @@ const de: Dict = {
   changeName: 'ändern',
   chooseName: 'Namen wählen',
   account: 'Konto',
+  pushEnable: 'Benachrichtige mich, wenn ich dran bin',
+  pushBlocked: 'Benachrichtigungen sind für diese Seite in den Browser-Einstellungen blockiert.',
+  pushFailed: e => `Benachrichtigungen gingen nicht: ${e}`,
   googleFailed: e => `Google-Anmeldung fehlgeschlagen: ${e}`,
   nobodyYet: 'Noch niemand',
   rowRound: (r, n) => `Runde ${r}/${n}`,
@@ -414,6 +420,9 @@ const gsw: Dict = {
   changeName: 'ändere',
   chooseName: 'Namä wähle',
   account: 'Konto',
+  pushEnable: 'Benachrichtig mi, wänn i dra bi',
+  pushBlocked: 'Benachrichtigunge sind für die Siite i de Browser-Iistellige blockiert.',
+  pushFailed: e => `Benachrichtigunge händ nöd funktioniert: ${e}`,
   googleFailed: e => `Google-Amäldig hät nöd klappt: ${e}`,
   nobodyYet: 'No niemer',
   rowRound: (r, n) => `Rundi ${r}/${n}`,
@@ -584,6 +593,7 @@ export function LangProvider({ children, initial }: { children: ReactNode; initi
 }
 
 export const useT = () => DICTS[useContext(LangContext).lang];
+export const useLang = () => useContext(LangContext).lang;
 export const getDict = (l: Lang) => DICTS[l];
 
 export function LangSelect() {

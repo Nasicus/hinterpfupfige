@@ -1,7 +1,7 @@
 import L from 'leaflet';
 import { BASEMAPS } from './data';
 
-// not a secret: restricted to our domains and the Map Tiles API, in its own billed Cloud project (Firebase stays on Spark)
+// not a secret: restricted to our domains and the Map Tiles API, in its own billed Cloud project
 const GOOGLE_KEY = 'AIzaSyA9yJcjTJCSRFvWwWmw3DGGbCG0h3tccVk';
 const SESSION_KEY = 'hp:gsession';
 const STYLE_VERSION = 1; // bump when STYLES change, cached sessions carry the old style

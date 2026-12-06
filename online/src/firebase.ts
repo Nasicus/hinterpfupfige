@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 // not a secret: every Firebase web app ships this, firestore.rules do the protecting
 export const CONFIG = {
   apiKey: 'AIzaSyB_e8KP5GIOLwhWrBPOOqyluDwqCCuHr7k',
-  authDomain: 'hinterpfupfige.firebaseapp.com',
+  authDomain: 'hinterpfupfige.web.app', // the hosting domain: Safari drops redirect sign-ins across domains (account.ts)
   projectId: 'hinterpfupfige',
   storageBucket: 'hinterpfupfige.firebasestorage.app',
   messagingSenderId: '21376172044',
@@ -15,7 +15,7 @@ export const CONFIG = {
 // Web Push (VAPID) public key from Cloud Messaging, for FCM tokens; not a secret
 export const VAPID_KEY = 'BJVeBTAyTtYWiq5vKPLSt5JYI1rhJ7zhGsVUSk-lfAol_wypw6kUaZk0NRbx_bjYZHZKzyqlmdi2zXNdZlxAs10';
 
-const app = initializeApp(CONFIG);
+export const app = initializeApp(CONFIG);
 
 export const auth = getAuth(app);
 export const db = getFirestore(app);

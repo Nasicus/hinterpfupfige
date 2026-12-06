@@ -432,3 +432,4 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 }
 .acct-panel .worth { font-size: 13px; }
 .acct-panel b { overflow-wrap: anywhere; }
+.actions > .worth { flex-basis: 100%; margin: 0; }

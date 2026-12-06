@@ -2,6 +2,7 @@ import { deleteDoc, doc } from 'firebase/firestore';
 import { useState } from 'react';
 import { Landing } from '../components/Landing';
 import { NameGate, Page } from '../components/Page';
+import { PushButton } from '../components/PushButton';
 import { ShareButton } from '../components/ShareButton';
 import { CODES } from '../data';
 import {
@@ -44,6 +45,7 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
         {d.status === 'open' && <ShareButton id={id} primary={!action} />}
         {d.status === 'active' && d.turn === o && <ShareButton id={id} nudge={oName!} />}
         {d.status === 'done' && o && <button className="btn primary" onClick={handleRematch} disabled={busy}>{t.rematch}</button>}
+        {(d.status === 'open' || d.turn === o) && <PushButton uid={uid} />}
       </div>
       {d.status === 'open' && <p className="worth">{t.shareHint}</p>}
       <RoundsTable d={d} uid={uid} />

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { signInWithGoogle } from '../account';
+import { removePush } from '../push';
+import { PushButton } from './PushButton';
 import { setName, signOutGoogle, useAccount, useName } from '../firebase';
 import { useT } from '../i18n';
 
@@ -50,7 +52,7 @@ export function AccountMenu() {
         <div className="acct-panel">
           {nameRow}
           {email !== null
-            ? <p className="worth">{t.signedInAs(email)} <button className="linkbtn" onClick={signOutGoogle}>{t.signOut}</button></p>
+            ? <p className="worth">{t.signedInAs(email)} <button className="linkbtn" onClick={handleSignOut}>{t.signOut}</button></p>
             : <>
               <p className="worth">{t.accountGuest} {t.accountPitch}</p>
               {/* not disabled while busy: closing the popup only rejects after ~8 s, and a second click cancels the first popup */}
@@ -58,6 +60,7 @@ export function AccountMenu() {
               {merging && <p className="worth">{t.merging}</p>}
               {error && <p className="worth bad">{t.googleFailed(error)}</p>}
             </>}
+          <PushButton uid={uid} />
         </div>
       )}
     </div>
@@ -74,6 +77,12 @@ export function AccountMenu() {
     if (!editing?.trim()) return;
     setName(editing);
     setEditing(null);
+  }
+
+  async function handleSignOut() {
+    // before signing out: afterwards the delete isn't allowed anymore (offline, this waits until back online)
+    await removePush(uid!).catch(() => {});
+    await signOutGoogle();
   }
 
   async function handleSignIn() {

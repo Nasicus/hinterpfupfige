@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { getName } from '../firebase';
 import { useT } from '../i18n';
 
-// no push on the free plan: the link is both the invite and the "your turn" nudge
+// the link is both the invite and the "your turn" nudge, for those without push
 export function ShareButton({ id, primary, nudge }: { id: string; primary?: boolean; nudge?: string }) {
   const t = useT();
   const [copied, setCopied] = useState(false);

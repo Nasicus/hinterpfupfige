@@ -5,16 +5,19 @@ Ideas not built yet: [BACKLOG.md](BACKLOG.md).
 
 ## Decisions
 - **Stack:** Vite + React + TS. Use Leaflet directly, not react-leaflet.
-- **Backend:** Firebase Spark (free): Firestore, Hosting, anonymous auth with a nickname, optional Google sign-in.
+- **Backend:** Firebase Blaze (pay as you go, free at our scale, CHF 5 budget alert): Firestore, Hosting, one Cloud Function, anonymous auth with a nickname, optional Google sign-in.
   Google is linked to the guest account (same uid), so a guest's duels stay. If the Google account already plays elsewhere,
   the guest's duels move over to it (consent via `merges/{uid}`, see `firestore.rules`).
   Not Supabase, because free projects pause after ~1 week of low DB activity.
-- **No Cloud Functions on Spark**, so scoring runs client-side, unverified. The rules only keep players out of each other's results.
-  There's no push either: you invite people and nudge them by sharing a link.
+- **Scoring runs client-side, unverified.** The rules only keep players out of each other's results.
+- **Push when it's your turn:** `functions/` (`notifyDuel`, europe-west6 next to Firestore, max 2 instances) sends via FCM to the
+  device tokens in `users/{uid}/devices/{token}`; `public/sw.js` shows them. On iPhone push only works in the home-screen app,
+  where the Google popup doesn't, hence `display: standalone` and redirect sign-in there (authDomain = the hosting domain,
+  or Safari drops the redirect result).
 - **Town names stay visible on the map**, same as now. People could google anyway (same as Quizduell and GeoGuessr).
 - **Scoring is the same as solo** (distance × hint multiplier) per Gemeinde. Each round won counts one, however big the margin,
   so a bad round can be made up; equal points in a round count for nobody. Level on rounds: total points, then time.
-- **Google tiles only through the official Map Tiles API** (Google logo and the API's copyright line are required). The unofficial tile URL isn't a documented API and skips keys and billing. The key lives in its own billed Cloud project, so Firebase stays on the free Spark plan.
+- **Google tiles only through the official Map Tiles API** (Google logo and the API's copyright line are required). The unofficial tile URL isn't a documented API and skips keys and billing. The key lives in its own billed Cloud project `hinterpfupfige-maps`.
 - **Self-hosted fonts:** unlike the map, Google Fonts would send players' IPs to Google for no gain.
 
 ## Duel flow

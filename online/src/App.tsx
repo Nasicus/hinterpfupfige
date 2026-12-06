@@ -1,7 +1,9 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
+import { finishGoogleRedirect } from './account';
 import { Page } from './components/Page';
 import { useAuth } from './firebase';
-import { getPathLang, useT } from './i18n';
+import { getPathLang, useLang, useT } from './i18n';
+import { syncPush } from './push';
 import { usePath } from './router';
 import { DuelView } from './screens/DuelView';
 import { Home } from './screens/Home';
@@ -16,6 +18,9 @@ export function App() {
   const t = useT();
   const path = usePath();
   const { uid, error } = useAuth();
+  const lang = useLang();
+  useEffect(() => { finishGoogleRedirect().catch(e => console.error(e)); }, []);
+  useEffect(() => { if (uid) syncPush(uid, lang).catch(e => console.error(e)); }, [uid, lang]);
   const loading = <Page><p className="notice">{t.loading}</p></Page>;
 
   // the start page doesn't wait for sign-in: it's what search engines and first-time visitors see

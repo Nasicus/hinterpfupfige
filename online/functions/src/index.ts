@@ -1,0 +1,79 @@
+import { initializeApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { getMessaging, type Message } from 'firebase-admin/messaging';
+import { setGlobalOptions } from 'firebase-functions';
+import { onDocumentUpdated } from 'firebase-functions/firestore';
+import * as logger from 'firebase-functions/logger';
+
+initializeApp();
+// next to the Firestore database; capped so a bug can't scale into a bill
+setGlobalOptions({ region: 'europe-west6', maxInstances: 2 });
+
+type Lang = 'en' | 'de' | 'gsw';
+type Kind = 'turn' | 'joined' | 'done';
+type DuelData = { players: string[]; names: Record<string, string>; turn: string; status: string };
+
+const TEXTS: Record<Lang, Record<Kind, (name: string) => string>> = {
+  en: {
+    turn: n => `${n} played, it's your turn!`,
+    joined: n => `${n} accepted your duel.`,
+    done: n => `${n} played the last round. Who won?`,
+  },
+  de: {
+    turn: n => `${n} hat gespielt, du bist dran!`,
+    joined: n => `${n} hat dein Duell angenommen.`,
+    done: n => `${n} hat die letzte Runde gespielt. Wer hat gewonnen?`,
+  },
+  gsw: {
+    turn: n => `${n} hät gspilt, du bisch dra!`,
+    joined: n => `${n} hät dis Duell aagnoh.`,
+    done: n => `${n} hät di letscht Rundi gspilt. Wer hät gwunne?`,
+  },
+};
+
+// tokens of uninstalled or reset browsers
+const GONE = ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token'];
+
+// At most one push per update, to the player who should look now. Same players in other seats is a guest
+// moving into a Google account (src/duel.ts, moveSeat): nothing to tell.
+export function getPush(before: DuelData, after: DuelData): { to: string; kind: Kind } | null {
+  if (before.players.length < after.players.length) return { to: after.players[0], kind: 'joined' };
+  if (before.players.some((p, k) => p !== after.players[k])) return null;
+  if (after.status === 'done' && before.status !== 'done') {
+    const to = after.players.find(p => p !== before.turn); // the one who didn't play last
+    return before.turn && to ? { to, kind: 'done' } : null;
+  }
+  return after.turn && after.turn !== before.turn ? { to: after.turn, kind: 'turn' } : null;
+}
+
+export const notifyDuel = onDocumentUpdated('duels/{id}', async event => {
+  const before = event.data?.before.data() as DuelData | undefined;
+  const after = event.data?.after.data() as DuelData | undefined;
+  if (!before || !after) return;
+  const push = getPush(before, after);
+  if (!push) return;
+  const from = after.names[after.players.find(p => p !== push.to) ?? ''] ?? '?';
+  await sendPush(push.to, push.kind, from, event.params.id);
+});
+
+async function sendPush(to: string, kind: Kind, from: string, duelId: string) {
+  const devices = await getFirestore().collection('users').doc(to).collection('devices').get();
+  if (devices.empty) return;
+  // data only: the service worker (public/sw.js) shows it, the same way on every browser
+  const messages: Message[] = devices.docs.map(d => {
+    const lang: Lang = d.get('lang') in TEXTS ? d.get('lang') : 'en';
+    return {
+      token: d.id,
+      data: { title: 'Hinterpfupfige', body: TEXTS[lang][kind](from), url: `/d/${duelId}`, tag: duelId },
+      webpush: { headers: { Urgency: 'high', TTL: String(3 * 24 * 3600) } },
+    };
+  });
+  if (process.env.FUNCTIONS_EMULATOR === 'true') {
+    logger.info('push, not sent in the emulator', { to, messages: messages.map(m => m.data) });
+    return;
+  }
+  const res = await getMessaging().sendEach(messages);
+  await Promise.all(res.responses.map((r, k) => GONE.includes(r.error?.code ?? '') ? devices.docs[k].ref.delete() : null));
+  const failed = res.responses.filter(r => r.error && !GONE.includes(r.error.code));
+  if (failed.length) logger.warn('push failed', failed.map(r => r.error?.code));
+}
