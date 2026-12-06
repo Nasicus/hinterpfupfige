@@ -14,7 +14,7 @@ Plan:
 - **Content:** title "Hinterpfupfige", text in the token's language (en/de/gsw like `i18n.tsx`): "<name> hät gspilt, du bisch dra!" and "<name> hät dis Duell aagnoh"; a tap opens `/d/<id>`. Nothing when the player is the one who just moved.
 - **Opt-in button:** in the account box on the start page and on the duel page while waiting for the opponent; hidden once allowed, a short note if the browser blocks it.
 - **Testing:** functions + Firestore emulators for the trigger logic (FCM sending isn't emulated: log instead); real end-to-end push on Android Chrome first, then the iPhone home-screen app.
-- **Setup (Patrick), before starting:**
+- **Setup (Patrick), done 2026-12-06** (Blaze, CHF 5 budget alert, VAPID key in `src/firebase.ts`, redirect URI registered):
   - Blaze: https://console.firebase.google.com/project/hinterpfupfige/usage/details → Modify plan → Blaze, existing billing account.
   - Budget alert, e.g. CHF 5 (only alerts, doesn't cap): https://console.cloud.google.com/billing/budgets
   - VAPID public key (not secret): https://console.firebase.google.com/project/hinterpfupfige/settings/cloudmessaging → Web Push certificates → Generate key pair. Goes next to `CONFIG` in `src/firebase.ts`.

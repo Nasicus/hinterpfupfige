@@ -12,6 +12,9 @@ export const CONFIG = {
   messagingSenderId: '21376172044',
   appId: '1:21376172044:web:07596c59300e5315b2ae29',
 };
+// Web Push (VAPID) public key from Cloud Messaging, for FCM tokens; not a secret
+export const VAPID_KEY = 'BJVeBTAyTtYWiq5vKPLSt5JYI1rhJ7zhGsVUSk-lfAol_wypw6kUaZk0NRbx_bjYZHZKzyqlmdi2zXNdZlxAs10';
+
 const app = initializeApp(CONFIG);
 
 export const auth = getAuth(app);
