@@ -35,7 +35,11 @@ Prerendered pages per canton ("Gemeinden Kanton Zürich Quiz"), each linking int
 The player starting a round picks its region from 3 random cantons or regions, so you can play your home turf.
 
 ## E-mail login
-For people without a Google account (mainly iPhone users). Guests can be linked the same way as with Google. Passwordless e-mail links would be nicer.
+For people without a Google account (mainly iPhone users), asked for by players too: sync devices without Google, via a magic link or a one-time code by e-mail. Guests can be linked the same way as with Google.
+
+Open:
+- **Magic link:** built into Firebase Auth (email link sign-in), free. But on iPhone the mail opens the link in Safari, not in the home-screen app, so the app itself wouldn't be signed in.
+- **Code by e-mail:** works in the home-screen app (type the code). Not built into Firebase: needs a Cloud Function, a mail service and a custom token.
 
 ## More map on phones
 Player feedback: on phones the map gets only about the top third, and the panel below takes the rest. Wanted: the map at full screen, with the town name, time and points as a small overlay at the top and "guess" and "hint" as floating buttons. The settings below the game (which towns, map style) don't matter during play and could move behind a button.
