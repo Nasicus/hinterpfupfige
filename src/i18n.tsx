@@ -5,8 +5,8 @@ const pluralize = (n: number, one: string, many: string) => (n === 1 ? one : man
 
 const en = {
   brandSub: 'Swiss Gemeinde duels',
-  seoTitle: 'Hinterpfupfige · the Swiss Gemeinde map duel',
-  seoDescription: 'Wo isch das Kaff? Find Swiss Gemeinden on the map and challenge friends to a duel with the same towns. Free, in the browser.',
+  seoTitle: 'Swiss municipalities map quiz · Hinterpfupfige',
+  seoDescription: 'Wo isch das Kaff? The map quiz on Swiss municipalities: find Gemeinden on the map and challenge friends to a duel. Free, in the browser.',
   loading: 'Loading…',
   signInFailed: (e: string) => `Couldn't sign in: ${e}`,
   home: 'Home',
@@ -32,10 +32,10 @@ const en = {
   tourIntro: "Every Gemeinde of your choice comes up once, 10 at a time, until you've had them all. Then the tour starts over. Your progress is saved; signed in with Google, on every device.",
   loadingDuels: 'Loading your duels…',
   noDuels: 'No duels yet. Start one and send the link to someone.',
-  howTitle: 'How it works',
+  howTitle: 'How the quiz works',
   noGoogling: <><b>No googling.</b> Honour code.</>,
   steps: [
-    'You get a Gemeinde, somewhere between Genf and Romanshorn.',
+    'You get a Gemeinde (a Swiss municipality), somewhere between Genf and Romanshorn.',
     'Drop your pin on the map. Closer means more points; hints cost some.',
     'Challenge someone with a link. Same Gemeinden for both of you, round by round.',
   ] as [string, string, string],
@@ -196,8 +196,8 @@ export type Dict = typeof en;
 // Swiss Standard German: "ss", never "ß"
 const de: Dict = {
   brandSub: 'Gemeinde-Duelle',
-  seoTitle: 'Hinterpfupfige · das Gemeinde-Duell auf der Schweizer Karte',
-  seoDescription: 'Wo isch das Kaff? Finde Schweizer Gemeinden auf der Karte und fordere Freunde zum Duell heraus: dieselben Gemeinden für beide. Gratis im Browser.',
+  seoTitle: 'Schweizer Gemeinde-Quiz auf der Karte · Hinterpfupfige',
+  seoDescription: 'Wo isch das Kaff? Das Quiz zu den Schweizer Gemeinden: Finde sie auf der Karte und fordere Freunde zum Duell heraus. Gratis im Browser.',
   loading: 'Lädt…',
   signInFailed: e => `Anmeldung fehlgeschlagen: ${e}`,
   home: 'Startseite',
@@ -222,10 +222,10 @@ const de: Dict = {
   tourIntro: 'Jede Gemeinde deiner Auswahl kommt einmal dran, je 10 auf einmal, bis du alle hattest. Dann beginnt die Tour von vorn. Dein Fortschritt wird gespeichert, mit Google-Anmeldung auf jedem Gerät.',
   loadingDuels: 'Deine Duelle werden geladen…',
   noDuels: 'Noch keine Duelle. Starte eines und schick jemandem den Link.',
-  howTitle: "So geht's",
+  howTitle: 'So geht das Quiz',
   noGoogling: <><b>Googeln verboten.</b> Ehrensache.</>,
   steps: [
-    'Du bekommst eine Gemeinde, irgendwo zwischen Genf und Romanshorn.',
+    'Du bekommst eine Schweizer Gemeinde, irgendwo zwischen Genf und Romanshorn.',
     'Setz deinen Pin auf die Karte. Je näher, desto mehr Punkte; Tipps kosten etwas.',
     'Fordere jemanden per Link heraus. Dieselben Gemeinden für euch beide, Runde um Runde.',
   ],
@@ -377,8 +377,8 @@ const de: Dict = {
 
 const gsw: Dict = {
   brandSub: 'Gmeind-Duell',
-  seoTitle: 'Hinterpfupfige · s Gmeind-Duell uf de Schwiizer Chartä',
-  seoDescription: 'Wo isch das Kaff? Find Schwiizer Gmeinde uf de Chartä und forder dini Fründe zum Duell use: di gliiche Gmeinde für beidi. Gratis im Browser.',
+  seoTitle: 'Schwiizer Gmeinde-Quiz uf de Chartä · Hinterpfupfige',
+  seoDescription: 'Wo isch das Kaff? S Quiz zu de Schwiizer Gmeinde: Find si uf de Chartä und forder dini Fründe zum Duell use. Gratis im Browser.',
   loading: 'Am Lade…',
   signInFailed: e => `Amälde hät nöd klappt: ${e}`,
   home: 'Startsite',
@@ -403,7 +403,7 @@ const gsw: Dict = {
   tourIntro: 'Jedi Gmeind vo dinere Uswahl chunnt eimal dra, 10 uf eimal, bis alli gha häsch. Dänn fangt d Tour vo vorne a. Din Fortschritt wird gspeicheret, mit Google-Amäldig uf jedem Grät.',
   loadingDuels: 'Dini Duell wärded glade…',
   noDuels: 'No kei Duell. Start eis und schick öpperem de Link.',
-  howTitle: 'So gaht s',
+  howTitle: 'So gaht s Quiz',
   noGoogling: <><b>Googlä isch verbote.</b> Ehresach.</>,
   steps: [
     'Du bechunnsch e Gmeind, irgendwo zwüsche Genf und Romanshorn.',
