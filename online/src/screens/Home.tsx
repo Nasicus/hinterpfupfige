@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { AccountBox } from '../components/AccountBox';
 import { Landing } from '../components/Landing';
 import { getOpponent, getScoreboard, useMyDuels, getWinner, type Duel } from '../duel';
@@ -19,37 +20,40 @@ export function Home({ uid, email }: { uid: string | null; email: string | null 
   const facts = <><span>{t.inhabitants('0')}</span><span className="cant unknown">{t.cantonUnknown}</span></>;
   return (
     <Landing sign="Hinterpfupfige" facts={facts}>
-      {uid && <DuelList title={t.listYourTurn} duels={yourTurn} uid={uid} />}
       <p className="lead">Wo isch das Kaff?</p>
       {/* the spaces between <b> and <span> keep the prerendered text readable for crawlers; flex drops them visually */}
       <section className="modes">
-        <div className="eyebrow">{t.modesTogether}</div>
+        <h2 className="group">{t.modesTogether}</h2>
         <Link to="/new" className="mode mode-duel"><b>{t.newDuel}</b> <span>{t.duelPitch}</span></Link>
-        <div className="eyebrow">{t.modesAlone}</div>
+        {uid && duels === null && <p className="notice">{t.loadingDuels}</p>}
+        {duels?.length === 0 && <p className="notice">{t.noDuels}</p>}
+        {uid && <>
+          <DuelList title={t.listYourTurn} duels={yourTurn} uid={uid} />
+          <DuelList title={t.listWaiting} duels={waiting} uid={uid} />
+          <DuelList title={t.listFinished} duels={done} uid={uid} limit={3} />
+        </>}
+        <h2 className="group">{t.modesAlone}</h2>
         <div className="mode-row">
           <Link to="/practice" className="mode"><b>{t.practice}</b> <span>{t.practicePitch}</span>{uid && <PracticeRecord uid={uid} />}</Link>
           <Link to="/tour" className="mode"><b>{t.tour}</b> <span>{t.tourPitch}</span>{uid && <TourMeter uid={uid} />}</Link>
         </div>
       </section>
-      {uid && duels === null && <p className="notice">{t.loadingDuels}</p>}
-      {duels?.length === 0 && <p className="notice">{t.noDuels}</p>}
-      {uid && <>
-        <DuelList title={t.listWaiting} duels={waiting} uid={uid} />
-        <DuelList title={t.listFinished} duels={done} uid={uid} />
-      </>}
       {uid && <AccountBox email={email} />}
     </Landing>
   );
 }
 
-function DuelList({ title, duels, uid }: { title: string; duels: Duel[]; uid: string }) {
+// limit: newest first, the rest behind a button
+function DuelList({ title, duels, uid, limit }: { title: string; duels: Duel[]; uid: string; limit?: number }) {
   const t = useT();
+  const [all, setAll] = useState(false);
   if (!duels.length) return null;
+  const shown = all || !limit ? duels : duels.slice(0, limit);
   return (
     <section className="duels">
       <div className="eyebrow">{title}</div>
       <ul>
-        {duels.map(d => {
+        {shown.map(d => {
           const o = getOpponent(d, uid);
           const sb = getScoreboard(d, uid);
           return (
@@ -62,6 +66,7 @@ function DuelList({ title, duels, uid }: { title: string; duels: Duel[]; uid: st
           );
         })}
       </ul>
+      {shown.length < duels.length && <button className="linkbtn" onClick={() => setAll(true)}>{t.showAll(duels.length)}</button>}
     </section>
   );
 }
