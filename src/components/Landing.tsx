@@ -1,6 +1,5 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { T } from '../data';
-import { formatNumber } from '../geo';
 import { useT } from '../i18n';
 import { Link } from '../router';
 import { AccountMenu } from './AccountMenu';
@@ -38,10 +37,11 @@ function DotMap() {
   );
 }
 
-export function Landing({ eyebrow, tagline, sign, facts, brand, children }: {
+export function Landing({ eyebrow, tagline, sign, back, facts, brand, children }: {
   eyebrow?: ReactNode;
   tagline?: string; // the start page's question above the sign, bigger than an eyebrow
   sign: string;
+  back?: string; // the sign turns over to show this
   facts?: ReactNode;
   brand?: boolean; // small wordmark on top, for when the sign doesn't say Hinterpfupfige
   children: ReactNode;
@@ -60,7 +60,7 @@ export function Landing({ eyebrow, tagline, sign, facts, brand, children }: {
         <div className="landing-sign">
           {eyebrow && <div className="eyebrow">{eyebrow}</div>}
           {tagline && <p className="tagline">{tagline}</p>}
-          <div className="sign"><h1 className="sign-name">{sign}</h1></div>
+          {back ? <FlipSign name={sign} back={back} /> : <div className="sign"><h1 className="sign-name">{sign}</h1></div>}
           {facts && <div className="facts">{facts}</div>}
         </div>
       </section>
@@ -70,9 +70,28 @@ export function Landing({ eyebrow, tagline, sign, facts, brand, children }: {
         <ol>{t.steps.map((s, k) => <li key={k}><span className="stepnum">{k + 1}</span>{s}</li>)}</ol>
         <p className="fairplay">{t.noGoogling}</p>
       </section>
-      <footer className="landing-foot">
-        <p className="namenote">{t.nameNote(formatNumber(T.length))}</p>
-      </footer>
     </div>
   );
+}
+
+function FlipSign({ name, back }: { name: string; back: string }) {
+  const [flipped, setFlipped] = useState(false);
+  return (
+    <div className={flipped ? 'flip flipped' : 'flip'} role="button" tabIndex={0} aria-pressed={flipped} onClick={handleFlip} onKeyDown={handleKeyDown}>
+      <div className="flip-inner">
+        <div className="sign flip-face" aria-hidden={flipped}><h1 className="sign-name">{name}</h1></div>
+        <div className="sign flip-face flip-back" aria-hidden={!flipped}><p>{back}</p></div>
+      </div>
+    </div>
+  );
+
+  function handleFlip() {
+    setFlipped(f => !f);
+  }
+
+  function handleKeyDown(e: KeyboardEvent) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    handleFlip();
+  }
 }

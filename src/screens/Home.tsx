@@ -7,6 +7,7 @@ import { Link, useTitle } from '../router';
 import { getPracticeSettings, useBest } from '../best';
 import { getProgress, getSettingScope, getTourName, useTours } from '../tour';
 import { formatNumber } from '../geo';
+import { T } from '../data';
 
 export function Home({ uid }: { uid: string | null }) {
   const t = useT();
@@ -17,7 +18,7 @@ export function Home({ uid }: { uid: string | null }) {
   const done = duels?.filter(d => d.status === 'done') ?? [];
 
   return (
-    <Landing sign="Hinterpfupfige" tagline="Wo isch das Kaff?">
+    <Landing sign="Hinterpfupfige" tagline="Wo isch das Kaff?" back={t.nameNote(formatNumber(T.length))}>
       {/* the spaces between <b> and <span> keep the prerendered text readable for crawlers; flex drops them visually */}
       <section className="modes">
         <h2 className="group">{t.modesTogether}</h2>
