@@ -17,6 +17,7 @@ export function PlayRound({ id, uid }: { id: string; uid: string }) {
 
   // only a fresh duel starts its round here; later rounds start from a button, not from a reload or browser back
   useEffect(() => {
+    if (d?.abandonedBy) { go(`/d/${id}`, true); return; } // also mid-round: its guesses wouldn't count any more
     if (!d || r !== null) return;
     if (action?.kind === 'play') { setR(action.r); return; }
     if (action?.kind !== 'start' || action.r > 0) { go(`/d/${id}`, true); return; }

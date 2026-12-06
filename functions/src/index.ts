@@ -10,24 +10,27 @@ initializeApp();
 setGlobalOptions({ region: 'europe-west6', maxInstances: 2 });
 
 type Lang = 'en' | 'de' | 'gsw';
-type Kind = 'turn' | 'joined' | 'done';
-type DuelData = { players: string[]; names: Record<string, string>; turn: string; status: string };
+type Kind = 'turn' | 'joined' | 'done' | 'abandoned';
+type DuelData = { players: string[]; names: Record<string, string>; turn: string; status: string; abandonedBy?: string };
 
 const TEXTS: Record<Lang, Record<Kind, (name: string) => string>> = {
   en: {
     turn: n => `${n} played, it's your turn!`,
     joined: n => `${n} accepted your duel.`,
     done: n => `${n} played the last round. Who won?`,
+    abandoned: n => `${n} abandoned your duel.`,
   },
   de: {
     turn: n => `${n} hat gespielt, du bist dran!`,
     joined: n => `${n} hat dein Duell angenommen.`,
     done: n => `${n} hat die letzte Runde gespielt. Wer hat gewonnen?`,
+    abandoned: n => `${n} hat euer Duell abgebrochen.`,
   },
   gsw: {
     turn: n => `${n} hät gspilt, du bisch dra!`,
     joined: n => `${n} hät dis Duell aagnoh.`,
     done: n => `${n} hät di letscht Rundi gspilt. Wer hät gunne?`,
+    abandoned: n => `${n} hät eues Duell abbroche.`,
   },
 };
 
@@ -39,6 +42,10 @@ const GONE = ['messaging/registration-token-not-registered', 'messaging/invalid-
 function getPush(before: DuelData, after: DuelData): { to: string; kind: Kind } | null {
   if (before.players.length < after.players.length) return { to: after.players[0], kind: 'joined' };
   if (before.players.some((p, k) => p !== after.players[k])) return null;
+  if (after.abandonedBy && !before.abandonedBy) {
+    const to = after.players.find(p => p !== after.abandonedBy);
+    return to ? { to, kind: 'abandoned' } : null;
+  }
   if (after.status === 'done' && before.status !== 'done') {
     const to = after.players.find(p => p !== before.turn); // the one who didn't play last
     return before.turn && to ? { to, kind: 'done' } : null;

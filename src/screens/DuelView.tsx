@@ -6,7 +6,7 @@ import { PushButton } from '../components/PushButton';
 import { ShareButton } from '../components/ShareButton';
 import { CODES } from '../data';
 import {
-  createDuel, describe, startRound, getGuesses, getRoundWinner, joinDuel, getNextAction, getOpponent, isRoundDone, getScoreboard, sumPts, getTotals, useDuel, getWinner, type Duel,
+  abandonDuel, createDuel, describe, startRound, getGuesses, getRoundWinner, joinDuel, getNextAction, getOpponent, isRoundDone, getScoreboard, sumPts, getTotals, useDuel, getWinner, type Duel,
 } from '../duel';
 import { db, getName } from '../firebase';
 import { formatSecs, formatNumber, formatKm, getTone } from '../geo';
@@ -52,6 +52,8 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
       <p className="worth">{describe(d.settings, t)}</p>
       {d.status === 'open' && d.createdBy === uid &&
         <p><button className="linkbtn" data-armed={armed || undefined} onClick={handleDelete}>{armed ? t.sureClickAgain : t.deleteDuel}</button></p>}
+      {d.status === 'active' &&
+        <p><button className="linkbtn" data-armed={armed || undefined} onClick={handleAbandon}>{armed ? t.sureClickAgain : t.abandonDuel}</button></p>}
     </Page>
   );
 
@@ -80,10 +82,19 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
     await deleteDoc(doc(db, 'duels', id));
     go('/', true);
   }
+
+  async function handleAbandon() {
+    if (!armed) { setArmed(true); setTimeout(() => setArmed(false), 3000); return; }
+    setArmed(false);
+    await abandonDuel(id, uid);
+  }
 }
 
 function getStatusText(d: Duel, uid: string, t: Dict) {
   const o = getOpponent(d, uid);
+  // no name after a guest moved its seat to a Google account
+  if (d.abandonedBy) return d.abandonedBy === uid ? t.statusYouAbandoned
+    : d.names[d.abandonedBy] ? t.statusTheyAbandoned(d.names[d.abandonedBy]) : `${t.abandoned}.`;
   if (d.status === 'done') {
     const w = getWinner(d);
     if (!w) return t.statusDraw;

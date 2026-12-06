@@ -73,6 +73,7 @@ function DuelRow({ d, uid }: { d: Duel; uid: string }) {
 
 function getStatus(d: Duel, uid: string, t: Dict) {
   const o = getOpponent(d, uid);
+  if (d.abandonedBy) return t.abandoned;
   if (d.status === 'done') {
     const w = getWinner(d);
     return w === uid ? t.youWon : w ? t.theyWon(d.names[w]) : t.draw;

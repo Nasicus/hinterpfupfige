@@ -21,6 +21,7 @@ export type Duel = {
   results: Record<string, Record<string, Guess[]>>; // uid -> "r<round>" -> one per town, saved after each guess
   turn: string; // '' = nobody can move (waiting for a join, or done)
   status: 'open' | 'active' | 'done';
+  abandonedBy?: string; // the player who ended it early: done, without a winner
   createdAt: Timestamp | null;
   updatedAt: Timestamp | null;
 };
@@ -38,7 +39,7 @@ export const isRoundDone = (d: Duel, uid: string | undefined, r: number) =>
 
 type Action = { kind: 'play' | 'start'; r: number } | null;
 export function getNextAction(d: Duel, uid: string): Action {
-  if (!d.players.includes(uid)) return null;
+  if (d.abandonedBy || !d.players.includes(uid)) return null;
   const o = getOpponent(d, uid);
   for (let r = 0; r < d.settings.rounds; r++) {
     if (r >= d.rounds.length) {
@@ -54,6 +55,7 @@ export function getNextAction(d: Duel, uid: string): Action {
 }
 
 function getProgress(d: Duel): Pick<Duel, 'turn' | 'status'> {
+  if (d.abandonedBy) return { turn: '', status: 'done' };
   const isAllDone = (p: string) => Array.from({ length: d.settings.rounds }, (_, r) => r).every(r => isRoundDone(d, p, r));
   if (d.players.length === 2 && d.players.every(isAllDone)) return { turn: '', status: 'done' };
   return { turn: d.players.find(p => getNextAction(d, p)) ?? '', status: d.players.length < 2 ? 'open' : 'active' };
@@ -142,6 +144,9 @@ async function mutate(id: string, fn: (d: Duel) => Partial<Duel> | null) {
     return next;
   });
 }
+
+export const abandonDuel = (id: string, uid: string) =>
+  mutate(id, d => d.status === 'active' && d.players.includes(uid) ? { abandonedBy: uid } : null);
 
 export const joinDuel = (id: string, uid: string, name: string) => mutate(id, d => {
   if (d.players.includes(uid)) return null;

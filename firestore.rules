@@ -82,7 +82,7 @@ service cloud.firestore {
           && after().names[opp] == old.names[opp] && after().results[opp] == {};
       }
 
-      allow update: if request.auth != null && after().updatedAt == request.time && (join() || move() || transfer());
+      allow update: if request.auth != null && after().updatedAt == request.time && (join() || move() || transfer() || abandon());
 
       function join() {
         return before().players.size() == 1
@@ -95,12 +95,19 @@ service cloud.firestore {
       // rounds only grow, one at a time, started by the writer
       function move() {
         let n = before().rounds.size();
-        return uid() in before().players
+        return uid() in before().players && !('abandonedBy' in before())
           && changes().hasOnly(['rounds', 'results', 'turn', 'status', 'updatedAt'])
           && onlyOwnResults() && isTurn()
           && (after().rounds == before().rounds
             || (n < before().settings.rounds && after().rounds.size() == n + 1 && (n == 0 || after().rounds[0:n] == before().rounds)
               && after().rounds[n].by == uid() && after().rounds[n].towns is list && after().rounds[n].towns.size() <= 10));
+      }
+
+      // either player ends a running duel early, for both, without a winner
+      function abandon() {
+        return uid() in before().players && before().status == 'active'
+          && changes().hasOnly(['abandonedBy', 'turn', 'status', 'updatedAt'])
+          && after().abandonedBy == uid() && after().status == 'done' && after().turn == '';
       }
 
       // a guest hands its seat to its Google account (src/account.ts): only to an account that consented via
