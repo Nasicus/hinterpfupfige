@@ -15,11 +15,11 @@ const Tour = lazy(() => import('./screens/Tour').then(m => ({ default: m.Tour })
 export function App() {
   const t = useT();
   const path = usePath();
-  const { uid, email, error } = useAuth();
+  const { uid, error } = useAuth();
   const loading = <Page><p className="notice">{t.loading}</p></Page>;
 
   // the start page doesn't wait for sign-in: it's what search engines and first-time visitors see
-  if (path === '/' || getPathLang(path)) return <Home uid={uid} email={email} />;
+  if (path === '/' || getPathLang(path)) return <Home uid={uid} />;
   if (path === '/practice') return <Suspense fallback={loading}><Practice uid={uid} /></Suspense>;
   if (error) return <Page><p className="notice bad">{t.signInFailed(error)}</p></Page>;
   if (!uid) return loading;
@@ -27,8 +27,8 @@ export function App() {
   const play = path.match(/^\/d\/([\w-]+)\/play\/?$/);
   if (play) return <Suspense fallback={loading}><PlayRound key={play[1]} id={play[1]} uid={uid} /></Suspense>;
   const duel = path.match(/^\/d\/([\w-]+)\/?$/);
-  if (duel) return <DuelView key={duel[1]} id={duel[1]} uid={uid} email={email} />;
+  if (duel) return <DuelView key={duel[1]} id={duel[1]} uid={uid} />;
   if (path === '/new') return <NewDuel uid={uid} />;
   if (path === '/tour') return <Suspense fallback={loading}><Tour uid={uid} /></Suspense>;
-  return <Home uid={uid} email={email} />;
+  return <Home uid={uid} />;
 }

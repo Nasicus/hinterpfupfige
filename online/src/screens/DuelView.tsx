@@ -1,6 +1,5 @@
 import { deleteDoc, doc } from 'firebase/firestore';
 import { useState } from 'react';
-import { AccountBox } from '../components/AccountBox';
 import { Landing } from '../components/Landing';
 import { NameGate, Page } from '../components/Page';
 import { ShareButton } from '../components/ShareButton';
@@ -13,7 +12,7 @@ import { formatSecs, formatNumber, formatKm, getTone } from '../geo';
 import { useT, type Dict } from '../i18n';
 import { go, Link, useTitle } from '../router';
 
-export function DuelView({ id, uid, email }: { id: string; uid: string; email: string | null }) {
+export function DuelView({ id, uid }: { id: string; uid: string }) {
   const t = useT();
   const { duel: d, error, loading } = useDuel(id);
   useTitle(!d ? 'Hinterpfupfige'
@@ -24,7 +23,7 @@ export function DuelView({ id, uid, email }: { id: string; uid: string; email: s
 
   if (loading) return <Page><p className="notice">{t.loadingDuel}</p></Page>;
   if (!d) return <Page><p className="notice bad">{error ?? t.duelNotFound}</p><Link to="/" className="btn">{t.home}</Link></Page>;
-  if (!d.players.includes(uid)) return <JoinView d={d} uid={uid} email={email} />;
+  if (!d.players.includes(uid)) return <JoinView d={d} uid={uid} />;
 
   const o = getOpponent(d, uid);
   const oName = o ? d.names[o] : null;
@@ -150,7 +149,7 @@ function Cell({ g }: { g?: { pts: number; d: number | null; timedOut?: true } })
   return <td className="rv"><b className={getTone(g.pts)}>{g.pts}</b><small>{g.d != null ? formatKm(g.d) : g.timedOut ? t.timeUpShort : t.skipped}</small></td>;
 }
 
-function JoinView({ d, uid, email }: { d: Duel; uid: string; email: string | null }) {
+function JoinView({ d, uid }: { d: Duel; uid: string }) {
   const t = useT();
   const [error, setError] = useState(false);
   const creator = d.names[d.players[0]];
@@ -164,8 +163,6 @@ function JoinView({ d, uid, email }: { d: Duel; uid: string; email: string | nul
         <div className="actions"><button className="btn primary" onClick={handleAccept}>{t.acceptDuel}</button></div>
       </NameGate>
       {error && <p className="notice bad">{t.joinFailed}</p>}
-      {/* signed in elsewhere: sign in here first, so the duel starts on the Google account */}
-      <AccountBox email={email} />
     </Landing>
   );
 

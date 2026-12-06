@@ -3,6 +3,7 @@ import { T } from '../data';
 import { formatNumber } from '../geo';
 import { LangSelect, useT } from '../i18n';
 import { Link } from '../router';
+import { AccountMenu } from './AccountMenu';
 
 // equirectangular, squashed by cos(46.8°) so Switzerland keeps its shape
 const W = 5.95, N = 47.81, KX = Math.cos(46.8 * Math.PI / 180);
@@ -50,6 +51,7 @@ export function Landing({ eyebrow, sign, facts, brand, children }: {
         {brand
           ? <Link to="/" className="brandlink"><div className="flag" aria-hidden="true" /><span className="wordmark">Hinterpfupfige</span></Link>
           : <div className="flag" aria-hidden="true" />}
+        <AccountMenu />
       </header>
       <section className="landing-hero">
         <DotMap />

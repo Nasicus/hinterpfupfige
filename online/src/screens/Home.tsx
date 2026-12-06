@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { AccountBox } from '../components/AccountBox';
 import { Landing } from '../components/Landing';
 import { getOpponent, getScoreboard, useMyDuels, getWinner, type Duel } from '../duel';
 import { useT, type Dict } from '../i18n';
@@ -8,7 +7,7 @@ import { getPracticeSettings, useBest } from '../best';
 import { getProgress, getSettingScope, getTourName, useTours } from '../tour';
 import { formatNumber } from '../geo';
 
-export function Home({ uid, email }: { uid: string | null; email: string | null }) {
+export function Home({ uid }: { uid: string | null }) {
   const t = useT();
   useTitle(t.seoTitle);
   const duels = useMyDuels(uid);
@@ -38,7 +37,6 @@ export function Home({ uid, email }: { uid: string | null; email: string | null 
           <Link to="/tour" className="mode"><b>{t.tour}</b> <span>{t.tourPitch}</span>{uid && <TourMeter uid={uid} />}</Link>
         </div>
       </section>
-      {uid && <AccountBox email={email} />}
     </Landing>
   );
 }

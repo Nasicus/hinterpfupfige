@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { getGoogleFirstName, setName, useName } from '../firebase';
 import { LangSelect, useT } from '../i18n';
 import { Link } from '../router';
+import { AccountMenu } from './AccountMenu';
 
 export function Brand({ sub }: { sub?: string }) {
   const t = useT();
@@ -21,7 +22,7 @@ export function Brand({ sub }: { sub?: string }) {
 export function Page({ children }: { children: ReactNode }) {
   return (
     <div className="page">
-      <Brand />
+      <div className="page-top"><Brand /><AccountMenu /></div>
       <main className="page-body">{children}</main>
       <footer className="page-foot"><LangSelect /></footer>
     </div>

@@ -34,13 +34,19 @@ function toAccount(u: User | null) {
   return { uid: u?.uid ?? null, email: google ? (google.email ?? u!.email ?? '') : null };
 }
 
-// a guest (anonymous account, kept per browser) unless signed in with Google; email null = guest
-export function useAuth() {
+// email null = guest; id-token changes also cover linking a guest to Google, which keeps the uid
+export function useAccount() {
   const [account, setAccount] = useState(() => toAccount(auth.currentUser));
+  // null for a moment while signing out: no stale account on screen
+  useEffect(() => onIdTokenChanged(auth, u => setAccount(toAccount(u))), []);
+  return account;
+}
+
+// a guest (anonymous account, kept per browser) unless signed in with Google
+export function useAuth() {
+  const account = useAccount();
   const [error, setError] = useState<string | null>(null);
-  // id-token changes also cover linking a guest to Google, which keeps the uid
   useEffect(() => onIdTokenChanged(auth, u => {
-    setAccount(toAccount(u)); // null for a moment while signing out: no stale account on screen
     if (!u) signInAnonymously(auth).catch(e => setError(String(e.message ?? e)));
     else if (getGoogleProfile(u)) syncAccountName(u.uid).catch(() => {});
   }), []);
