@@ -28,10 +28,10 @@ export function connectEmulators(a: Auth, d: Firestore) {
 }
 
 const getGoogleProfile = (u: User | null) => u?.providerData.find(p => p.providerId === 'google.com');
+export const isSignedIn = (u: User | null) => !!u?.providerData.length; // with Google or an e-mail link; a guest has no provider
 
 function toAccount(u: User | null) {
-  const google = getGoogleProfile(u);
-  return { uid: u?.uid ?? null, email: google ? (google.email ?? u!.email ?? '') : null };
+  return { uid: u?.uid ?? null, email: u && isSignedIn(u) ? (getGoogleProfile(u)?.email ?? u.email ?? '') : null };
 }
 
 // email null = guest; id-token changes also cover linking a guest to Google, which keeps the uid
@@ -42,25 +42,25 @@ export function useAccount() {
   return account;
 }
 
-// a guest (anonymous account, kept per browser) unless signed in with Google
+// a guest (anonymous account, kept per browser) unless signed in
 export function useAuth() {
   const account = useAccount();
   const [error, setError] = useState<string | null>(null);
   useEffect(() => onIdTokenChanged(auth, u => {
     if (!u) signInAnonymously(auth).catch(e => setError(String(e.message ?? e)));
-    else if (getGoogleProfile(u)) syncAccountName(u.uid).catch(() => {});
+    else if (isSignedIn(u)) syncAccountName(u.uid).catch(() => {});
   }), []);
   return { ...account, error };
 }
 
-// back to a fresh guest; the Google account keeps its duels and its name, the device forgets it (shared laptops)
-export function signOutGoogle() {
+// back to a fresh guest; the account keeps its duels and its name, the device forgets it (shared laptops)
+export function signOutAccount() {
   storeName('');
   return signOut(auth);
 }
 
-// The nickname lives on the device (guests) and, once signed in with Google, in users/{uid}, so a new device
-// signed in with Google doesn't ask again. On sign-in the account's name wins over the device's.
+// The nickname lives on the device (guests) and, once signed in, in users/{uid}, so a new device signed in to the
+// same account doesn't ask again. On sign-in the account's name wins over the device's.
 const NAME_KEY = 'hp:name';
 const nameListeners = new Set<() => void>();
 export const getName = () => globalThis.localStorage?.getItem(NAME_KEY) ?? ''; // also runs when prerendering, without a browser
@@ -73,7 +73,7 @@ function storeName(n: string) {
 export function setName(n: string) {
   storeName(n.trim());
   const u = auth.currentUser;
-  if (u && getGoogleProfile(u)) setDoc(doc(db, 'users', u.uid), { name: n.trim() }).catch(() => {});
+  if (u && isSignedIn(u)) setDoc(doc(db, 'users', u.uid), { name: n.trim() }).catch(() => {});
 }
 
 async function syncAccountName(uid: string) {

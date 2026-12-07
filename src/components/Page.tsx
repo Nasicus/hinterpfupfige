@@ -31,7 +31,7 @@ export function Page({ children }: { children: ReactNode }) {
 // renders children once there's a nickname
 export function NameGate({ children, prompt }: { children: ReactNode; prompt?: string }) {
   const t = useT();
-  const name = useName(); // a name arriving from the Google account lets this through by itself
+  const name = useName(); // a name arriving from the account lets this through by itself
   // derived, not initial state: signing in with Google on the invite screen fills it without overwriting typed text
   const [typed, setTyped] = useState<string | null>(null);
   const draft = typed ?? getGoogleFirstName();

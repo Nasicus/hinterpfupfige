@@ -14,7 +14,7 @@
 - **Tour de Suisse:** every Gemeinde of your choice once, until you've had them all.
 
 Pick the towns by minimum population and canton, set a time per Gemeinde; hints (nearby towns) cost points.
-No sign-up: you play as a guest, and signing in with Google keeps your duels and progress on every device.
+No sign-up: you play as a guest, and signing in (Google or an e-mail link) keeps your duels and progress on every device.
 
 ## Development
 Vite + React + TypeScript, Leaflet, Firebase (Firestore, Auth, Hosting, Cloud Functions for push).

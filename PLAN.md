@@ -5,9 +5,10 @@ Ideas not built yet: [BACKLOG.md](BACKLOG.md).
 
 ## Decisions
 - **Stack:** Vite + React + TS. Use Leaflet directly, not react-leaflet.
-- **Backend:** Firebase Blaze (pay as you go, free at our scale, CHF 5 budget alert): Firestore, Hosting, Cloud Functions, anonymous auth with a nickname, optional Google sign-in.
+- **Backend:** Firebase Blaze (pay as you go, free at our scale, CHF 5 budget alert): Firestore, Hosting, Cloud Functions, anonymous auth with a nickname, optional Google or e-mail link sign-in.
   Google is linked to the guest account (same uid), so a guest's duels stay. If the Google account already plays elsewhere,
-  the guest's duels move over to it (consent via `merges/{uid}`, see `firestore.rules`).
+  the guest's duels move over to it (consent via `merges/{uid}`, see `firestore.rules`). E-mail links always take that move:
+  a link works once, and a failed link to the guest uses it up. Home-screen apps take the link pasted, as mail opens it in the browser.
   Not Supabase, because free projects pause after ~1 week of low DB activity.
 - **Scoring runs client-side, unverified.** The rules only keep players out of each other's results.
 - **Push when it's your turn:** `functions/` (`notifyDuel`, `notifyInvite`, europe-west6 next to Firestore, max 2 instances) sends via FCM to the

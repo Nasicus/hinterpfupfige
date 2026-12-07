@@ -4,7 +4,7 @@ rules_version = '2';
 // and strangers out of duels they didn't join.
 service cloud.firestore {
   match /databases/{database}/documents {
-    // a Google account's nickname, shared by its devices (src/firebase.ts)
+    // a signed-in account's nickname, shared by its devices (src/firebase.ts)
     match /users/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
@@ -42,7 +42,7 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
-    // consent for one guest-to-Google move (src/account.ts), deleted once the seats moved
+    // consent for one guest-to-account move (src/account.ts), deleted once the seats moved
     match /merges/{uid} {
       allow create, update: if request.auth != null && request.auth.uid == uid && request.resource.data.keys().hasOnly(['from', 'at']);
       allow delete: if request.auth != null && request.auth.uid == uid;
@@ -122,7 +122,7 @@ service cloud.firestore {
           && after().abandonedBy == uid() && after().status == 'done' && after().turn == '';
       }
 
-      // a guest hands its seat to its Google account (src/account.ts): only to an account that consented via
+      // a guest hands its seat to its account (src/account.ts): only to an account that consented via
       // merges/{it} = { from: this guest }, in the same position, keeping its name and results; the opponent's and the rounds stay untouched
       function transfer() {
         let to = after().players.removeAll(before().players);

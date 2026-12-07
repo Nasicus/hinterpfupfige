@@ -49,7 +49,7 @@ export function getNextAction(d: Duel, uid: string): Action {
     }
     if (isRoundDone(d, uid, r)) continue;
     // the starter plays first; you see their round only once they're through
-    // the starter by position, not rounds[r].by: a seat handed to a Google account keeps its position, not that field
+    // the starter by position, not rounds[r].by: a seat handed to an account keeps its position, not that field
     return getStarter(d, r) === uid || isRoundDone(d, o, r) ? { kind: 'play', r } : null;
   }
   return null;
@@ -189,7 +189,7 @@ export const saveGuess = (id: string, uid: string, r: number, idx: number, g: Gu
   return { results: { ...d.results, [uid]: { ...d.results[uid], [`r${r}`]: [...gs, g] } } };
 });
 
-// A guest's seat in each of its duels moves to its Google account (account.ts). A duel between the two stays
+// A guest's seat in each of its duels moves to its account (account.ts). A duel between the two stays
 // with the guest: it would turn into a duel against yourself.
 export async function transferSeats(from: string, to: string) {
   const mine = await getDocsFromServer(query(collection(db, 'duels'), where('players', 'array-contains', from)));
@@ -215,7 +215,7 @@ function moveSeat(id: string, from: string, to: string) {
 
 const fromSnap = (s: { id: string; data(): unknown }) => ({ ...(s.data() as object), id: s.id }) as Duel;
 
-// per account too: moving a guest's seat to a Google account cuts the guest's listener off (firestore.rules, get)
+// per account too: moving a guest's seat to an account cuts the guest's listener off (firestore.rules, get)
 export function useDuel(id: string, uid: string) {
   const [state, setState] = useState<{ duel: Duel | null; error: string | null; loading: boolean }>({ duel: null, error: null, loading: true });
   useEffect(() => onSnapshot(doc(db, 'duels', id),

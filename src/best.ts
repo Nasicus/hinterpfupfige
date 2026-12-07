@@ -32,11 +32,11 @@ export function saveBest(uid: string, scope: string, total: number) {
   });
 }
 
-// a guest moving into a Google account keeps the higher best per setting (read as the guest, written as the account)
-export async function mergeBests(guestUid: string, googleUid: string, googleDb: Firestore) {
+// a guest moving into an account keeps the higher best per setting (read as the guest, written as the account)
+export async function mergeBests(guestUid: string, accountUid: string, accountDb: Firestore) {
   const mine = await getDocsFromServer(collection(db, 'users', guestUid, 'bests'));
-  await Promise.all(mine.docs.map(d => runTransaction(googleDb, async tx => {
-    const ref = doc(googleDb, 'users', googleUid, 'bests', d.id);
+  await Promise.all(mine.docs.map(d => runTransaction(accountDb, async tx => {
+    const ref = doc(accountDb, 'users', accountUid, 'bests', d.id);
     const theirs: number = (await tx.get(ref)).data()?.best ?? 0;
     const ours: number = d.data().best ?? 0;
     if (ours > theirs) tx.set(ref, { best: ours, updatedAt: serverTimestamp() });

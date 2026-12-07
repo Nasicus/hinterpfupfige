@@ -16,7 +16,7 @@ export function getTourSettings(): TourSettings {
 }
 
 // "Tour de Suisse": every Gemeinde of a scope (size + canton) once, then it starts over. Kept in users/{uid}/tours/{scope}
-// as { seen: town keys, cycles, timeLimit }, so it follows a Google account to every device.
+// as { seen: town keys, cycles, timeLimit }, so it follows a signed-in account to every device.
 export type Tour = { scope: string; seen: string[]; cycles: number; timeLimit: number; updatedAt: number };
 
 // one Firestore doc id per size + canton, shared by tours and bests (best.ts)
@@ -71,12 +71,12 @@ export function markSeen(uid: string, scope: string, key: string, poolKeys: stri
   });
 }
 
-// A guest moving into a Google account brings its tours: read as the guest, united into the account's as the account,
+// A guest moving into an account brings its tours: read as the guest, united into the account's as the account,
 // whose time limit wins.
-export async function mergeTours(guestUid: string, googleUid: string, googleDb: Firestore) {
+export async function mergeTours(guestUid: string, accountUid: string, accountDb: Firestore) {
   const mine = await getDocsFromServer(collection(db, 'users', guestUid, 'tours'));
-  await Promise.all(mine.docs.map(d => runTransaction(googleDb, async tx => {
-    const ref = doc(googleDb, 'users', googleUid, 'tours', d.id);
+  await Promise.all(mine.docs.map(d => runTransaction(accountDb, async tx => {
+    const ref = doc(accountDb, 'users', accountUid, 'tours', d.id);
     const theirs = (await tx.get(ref)).data();
     const seen = new Set<string>([...(theirs?.seen ?? []), ...(d.data().seen ?? [])]);
     tx.set(ref, {

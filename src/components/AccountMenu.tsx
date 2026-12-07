@@ -1,23 +1,46 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { signInWithGoogle } from '../account';
+import { forgetLinkEmail, getLinkEmail, isEmailLink, isStandalone, sendEmailLink, signInWithEmailLink, signInWithGoogle, takeOpenedEmailLink } from '../account';
 import { removePush } from '../push';
 import { PushBell, PushLine, usePush } from './PushButton';
-import { setName, signOutGoogle, useAccount, useName } from '../firebase';
-import { LangSelect, useT } from '../i18n';
+import { setName, signOutAccount, useAccount, useName } from '../firebase';
+import { LangSelect, useLang, useT } from '../i18n';
 
-// The name, guest or Google account, push and language. Shown before sign-in too (and prerendered), so the language
+type EmailStep =
+  | { step: 'enter' }
+  | { step: 'sent'; email: string } // until signed in, also after a reload: the home-screen app takes the link pasted
+  | { step: 'confirm'; link: string } // the link opened where the address it went to isn't known: asked, so a link someone else sent can't sign you in to their account
+  | { step: 'busy' };
+
+// The name, guest or account (Google or e-mail link), push and language. Shown before sign-in too (and prerendered), so the language
 // is always reachable; the account parts wait for the uid. A guest's duels come along when signing in, also into a
 // Google account that already plays elsewhere (account.ts).
 export function AccountMenu() {
   const t = useT();
+  const lang = useLang();
   const { uid, email } = useAccount();
   const name = useName();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [merging, setMerging] = useState(false);
+  const [emailStep, setEmailStep] = useState<EmailStep | null>(() => {
+    const sentTo = getLinkEmail();
+    return sentTo ? { step: 'sent', email: sentTo } : null;
+  });
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
   const [editing, setEditing] = useState<string | null>(null); // the draft while changing the name
   const ref = useRef<HTMLDivElement>(null);
   const push = usePush(uid);
+
+  // the link from the e-mail lands on the start page, where this menu is
+  useEffect(() => {
+    const link = takeOpenedEmailLink();
+    if (!link) return;
+    setOpen(true);
+    const sentTo = getLinkEmail();
+    if (sentTo) finishEmailLink(sentTo, link);
+    else setEmailStep({ step: 'confirm', link });
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -63,6 +86,7 @@ export function AccountMenu() {
                 <button className="btn" onClick={handleSignIn} disabled={merging} title={t.accountPitch}><GoogleG />{t.signInGoogle}</button>
                 {merging && <p className="worth">{t.merging}</p>}
                 {error && <p className="worth bad">{t.googleFailed(error)}</p>}
+                {renderEmail()}
               </>}
               <PushLine push={push} />
             </div>
@@ -73,6 +97,71 @@ export function AccountMenu() {
       )}
     </div>
   );
+
+  function renderEmail() {
+    const err = emailError && <p className="worth bad">{emailError}</p>;
+    if (!emailStep) return <button className="btn" onClick={() => setEmailStep({ step: 'enter' })} title={t.accountPitch}><MailIcon />{t.signInEmail}</button>;
+    if (emailStep.step === 'busy') return <p className="worth">{t.signingIn}</p>;
+    if (emailStep.step === 'sent') return <>
+      <p className="worth">{t.linkSent(emailStep.email)} {!isStandalone() && t.openLinkHere} <button className="linkbtn" onClick={() => setEmailStep({ step: 'enter' })}>{t.sendAgain}</button></p>
+      {isStandalone() && <>
+        <p className="worth">{t.pasteLinkNote}</p>
+        <input type="url" placeholder={t.pasteLink} aria-label={t.pasteLink} onChange={e => handlePaste(emailStep.email, e.target.value)} />
+      </>}
+      {err}
+    </>;
+    return <form className="email-form" onSubmit={handleEmailSubmit}>
+      {emailStep.step === 'confirm' && <p className="worth">{t.confirmEmail}</p>}
+      <div className="row">
+        <input name="email" type="email" required autoFocus autoComplete="email" placeholder={t.emailPlaceholder} aria-label={t.emailPlaceholder} />
+        <button className="btn" disabled={sending}>{emailStep.step === 'confirm' ? t.ok : t.sendLink}</button>
+      </div>
+      {err}
+    </form>;
+  }
+
+  async function handleEmailSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const address = new FormData(e.currentTarget).get('email') as string;
+    if (emailStep?.step === 'confirm') return finishEmailLink(address, emailStep.link);
+    setEmailError(null);
+    setSending(true);
+    try {
+      await sendEmailLink(address, lang);
+      setEmailStep({ step: 'sent', email: address });
+    } catch (err) {
+      setEmailError(t.emailFailed((err as { code?: string }).code ?? String(err)));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  // tapping the link instead opens Safari, whose address no longer has the code: copying that one is the likely mistake
+  function handlePaste(sentTo: string, value: string) {
+    const link = value.trim();
+    if (isEmailLink(link)) finishEmailLink(sentTo, link);
+    else setEmailError(link ? t.notTheLink : null);
+  }
+
+  async function finishEmailLink(address: string, link: string) {
+    setEmailError(null);
+    setEmailStep({ step: 'busy' });
+    try {
+      await signInWithEmailLink(address, link);
+      setEmailStep(null);
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      if (code === 'auth/invalid-email') { // checked before the link is used up: the right address still works
+        setEmailError(t.linkOtherEmail);
+        setEmailStep({ step: 'confirm', link });
+        return;
+      }
+      const usedUp = code === 'auth/invalid-action-code' || code === 'auth/expired-action-code';
+      if (usedUp) forgetLinkEmail();
+      setEmailError(usedUp ? t.linkUsedUp : t.emailFailed(code ?? String(err)));
+      setEmailStep({ step: 'enter' });
+    }
+  }
 
   // a half-typed name doesn't come back (and pop up the phone keyboard) on the next open
   function handleToggle() {
@@ -90,7 +179,7 @@ export function AccountMenu() {
   async function handleSignOut() {
     // before signing out: afterwards the delete isn't allowed anymore (offline, this waits until back online)
     await removePush(uid!).catch(() => {});
-    await signOutGoogle();
+    await signOutAccount();
   }
 
   async function handleSignIn() {
@@ -110,6 +199,14 @@ function PersonIcon() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor">
       <circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z" />
+    </svg>
+  );
+}
+
+function MailIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+      <rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 6.5 8.5 7 8.5-7" />
     </svg>
   );
 }
