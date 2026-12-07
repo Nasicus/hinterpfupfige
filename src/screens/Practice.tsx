@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Game } from '../components/Game';
 import { TimeLimitPicker } from '../components/TimeLimitPicker';
 import { TownsPicker } from '../components/TownsPicker';
+import { takeCantonFromUrl } from '../cantons';
 import { getPool } from '../data';
 import { formatNumber, sample, toSnap, type Guess } from '../geo';
 import { getPracticeSettings, PRACTICE_KEY, saveBest, type PracticeSettings } from '../best';
@@ -14,7 +15,7 @@ const ROUND = 10;
 export function Practice({ uid }: { uid: string | null }) {
   const t = useT();
   useTitle(`${t.practice} · Hinterpfupfige`);
-  const [s, setS] = useState(getPracticeSettings);
+  const [s, setS] = useState(() => takeCantonFromUrl(PRACTICE_KEY, getPracticeSettings()));
   const restartTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // the scope a round started with counts for its best, whatever the settings say by its end
   const [game, setGame] = useState(() => ({ n: 0, towns: pickTowns(s.minPop, s.canton), scope: getSettingScope(s.minPop, s.canton), bySettings: false }));

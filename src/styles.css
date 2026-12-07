@@ -396,6 +396,30 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 .faq p { margin: 0; color: var(--muted); }
 .langlinks { display: flex; gap: 14px; }
 .langlinks a[aria-current] { color: var(--ink); }
+
+/* canton pages and the canton list on the start page */
+.dotmap .dots.hl { stroke: var(--flag); opacity: 1; stroke-width: 3; }
+/* a canton page's sign goes under the map: centred on it, it would cover central cantons like Uri */
+.landing-hero.below { min-height: 0; }
+.landing-hero.below .landing-sign { position: relative; inset: auto; margin-top: -4%; padding: 0; }
+.cantons { max-width: 760px; width: 100%; margin: 0 auto; display: grid; gap: 12px; border-top: 1px solid var(--rule); padding-top: 22px; }
+.cantons h2 { margin: 0; font-family: var(--f-ui); }
+.cantons h2 a { color: inherit; text-decoration: none; }
+.cantons h2 a:hover { color: var(--ink); }
+.cantonlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 14px; }
+.cantonlist a { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--rule); font-weight: 600; }
+.cantonlist a:hover { color: var(--sign); }
+.cantonlist small { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px 18px; }
+.stats div { display: grid; gap: 2px; }
+.stats dt { font-size: 12px; color: var(--muted); }
+.stats dd { margin: 0; font: 700 17px/1.2 var(--f-sign); font-variant-numeric: tabular-nums; }
+.townlist { display: grid; gap: 8px; }
+.townlist table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.townlist th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 4px; border-bottom: 1px solid var(--rule); }
+.townlist td { padding: 5px 4px; border-bottom: 1px solid var(--rule); }
+.townlist th:first-child, .townlist td:first-child { width: 40px; color: var(--muted); }
+.townlist th:last-child, .townlist td:last-child { text-align: right; }
 .steps { max-width: 760px; width: 100%; margin: 0 auto; display: grid; gap: 12px; border-top: 1px solid var(--rule); padding-top: 22px; }
 .steps h2 { margin: 0; font-family: var(--f-ui); }
 .steps ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }

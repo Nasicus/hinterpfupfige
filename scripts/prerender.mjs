@@ -1,10 +1,11 @@
-// After `vite build`: writes the start page per language as real HTML (search engines, link previews),
-// the SPA shell for everything else, robots.txt and sitemap.xml.
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+// After `vite build`: writes the start page per language and the canton pages as real HTML (search engines, link
+// previews), the SPA shell for everything else, robots.txt and sitemap.xml.
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const SITE = 'https://hinterpfupfige.ch';
 const dist = new URL('../dist/', import.meta.url);
-const { renderHome, getDict, HREFLANG, LANG_PATHS, COUNT } = await import('../dist-ssr/prerender.js');
+const { renderHome, renderCanton, getCantonHead, getCantonPath, getDict, HREFLANG, LANG_PATHS, PAGE_LANGS, CANTON_COUNT, COUNT } =
+  await import('../dist-ssr/prerender.js');
 
 const OG_LOCALE = { gsw: 'de_CH', de: 'de_DE', en: 'en_US' };
 const langs = Object.keys(LANG_PATHS);
@@ -21,12 +22,9 @@ const fontPreloads = readdirSync(new URL('assets/', dist))
   .map(f => `<link rel="preload" href="/assets/${f}" as="font" type="font/woff2" crossorigin>`).join('\n');
 if (!fontPreloads) throw new Error('font files not found in dist/assets');
 
-// x-default is /en, not '/': '/' only forwards (by JS, to /en for unmatched languages), so it can't be a target of its own
+// x-default is the English page, not '/': '/' only forwards (by JS, to /en for unmatched languages), so it can't be a target of its own
 const X_DEFAULT = SITE + LANG_PATHS.en;
-const alternates = [
-  ...langs.map(l => `<link rel="alternate" hreflang="${HREFLANG[l]}" href="${SITE}${LANG_PATHS[l]}">`),
-  `<link rel="alternate" hreflang="x-default" href="${X_DEFAULT}">`,
-].join('\n');
+const renderLd = nodes => `<script type="application/ld+json">${JSON.stringify(nodes).replace(/</g, '\\u003c')}</script>`;
 
 function renderOg(title, description, url, locale) {
   return [
@@ -44,32 +42,63 @@ function renderOg(title, description, url, locale) {
   ].filter(Boolean).join('\n');
 }
 
-function renderPage(lang, url, extraHead = '') {
-  const t = getDict(lang);
-  const title = t.seoTitle(COUNT), description = t.seoDescription(COUNT);
-  // WebSite: the site name Google shows above the result
-  const ld = [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Hinterpfupfige', url: `${SITE}/` }, {
-    '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Hinterpfupfige', url, image: `${SITE}/og.png`,
-    description, inLanguage: HREFLANG[lang], applicationCategory: 'GameApplication',
-    operatingSystem: 'Any', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'CHF' },
-  }];
+// alternates: hreflang → URL, x-default included
+function renderPage({ lang, url, title, description, alternates, nodes, body, extraHead = '' }) {
   const head = [
     extraHead,
     fontPreloads,
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(description)}">`,
     `<link rel="canonical" href="${url}">`,
-    alternates,
+    ...Object.entries(alternates).map(([h, u]) => `<link rel="alternate" hreflang="${h}" href="${u}">`),
     renderOg(title, description, url, OG_LOCALE[lang]),
-    `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`,
+    renderLd(nodes),
   ].filter(Boolean).join('\n');
   return setSeo(template, head)
     .replace(/<html lang="[^"]*">/, () => `<html lang="${lang}">`)
-    .replace(ROOT, () => `<div id="root">${renderHome(lang)}</div>`);
+    .replace(ROOT, () => `<div id="root">${body}</div>`);
 }
 
-// served for /ch, /de, /en (cleanUrls)
-for (const l of langs) writeFileSync(new URL(`${LANG_PATHS[l].slice(1)}.html`, dist), renderPage(l, SITE + LANG_PATHS[l]));
+const homeAlternates = { ...Object.fromEntries(langs.map(l => [HREFLANG[l], SITE + LANG_PATHS[l]])), 'x-default': X_DEFAULT };
+function getHomePage(lang, url) {
+  const t = getDict(lang);
+  const title = t.seoTitle(COUNT), description = t.seoDescription(COUNT);
+  return {
+    lang, url, title, description, alternates: homeAlternates, body: renderHome(lang),
+    // WebSite: the site name Google shows above the result
+    nodes: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Hinterpfupfige', url: `${SITE}/` }, {
+      '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Hinterpfupfige', url, image: `${SITE}/og.png`,
+      description, inLanguage: HREFLANG[lang], applicationCategory: 'GameApplication',
+      operatingSystem: 'Any', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'CHF' },
+    }],
+  };
+}
+
+// German and English only (src/cantons.ts); canton null is the hub
+function getCantonPage(lang, canton) {
+  const url = SITE + getCantonPath(lang, canton);
+  const { title, description, crumbs } = getCantonHead({ lang, canton });
+  return {
+    lang, url, title, description, body: renderCanton({ lang, canton }),
+    alternates: { ...Object.fromEntries(PAGE_LANGS.map(l => [l, SITE + getCantonPath(l, canton)])), 'x-default': SITE + getCantonPath('en', canton) },
+    nodes: [{
+      '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+      itemListElement: [[crumbs.home, SITE + LANG_PATHS[lang]], [crumbs.hub, SITE + getCantonPath(lang, null)], ...(canton === null ? [] : [[crumbs.canton, url]])]
+        .map(([name, item], k) => ({ '@type': 'ListItem', position: k + 1, name, item })),
+    }],
+  };
+}
+
+const pages = [
+  ...langs.map(l => getHomePage(l, SITE + LANG_PATHS[l])),
+  ...PAGE_LANGS.flatMap(l => [null, ...Array.from({ length: CANTON_COUNT }, (_, c) => c)].map(c => getCantonPage(l, c))),
+];
+// served by cleanUrls: /de/kantone/zuerich from de/kantone/zuerich.html, next to de/kantone.html
+for (const p of pages) {
+  const file = new URL(`${p.url.slice(SITE.length + 1)}.html`, dist);
+  mkdirSync(new URL('.', file), { recursive: true });
+  writeFileSync(file, renderPage(p));
+}
 
 // '/': forwards to the visitor's language before anything renders; the English page stays for crawlers without JS.
 // Keep in sync with getInitialLang in src/i18n.tsx.
@@ -77,7 +106,7 @@ const forward = `<script>(function(){var l=(function(){try{return localStorage.g
 if(!l){l='en';for(var i=0;i<navigator.languages.length;i++){var x=navigator.languages[i];
 if(/^(gsw|de-CH|de-LI)/i.test(x)){l='gsw';break}if(/^de/i.test(x)){l='de';break}if(/^en/i.test(x))break}}
 var p=${JSON.stringify(LANG_PATHS)}[l]||'/en';location.replace(p+location.search+location.hash)})()</script>`;
-writeFileSync(new URL('index.html', dist), renderPage('en', X_DEFAULT, forward)); // the same page as /en, so its canonical
+writeFileSync(new URL('index.html', dist), renderPage({ ...getHomePage('en', X_DEFAULT), extraHead: forward })); // the same page as /en, so its canonical
 
 // duels, the game, new duel: personal or thin, keep them out of search; previews mostly come from invite links
 const gsw = getDict('gsw');
@@ -89,11 +118,10 @@ writeFileSync(new URL('app.html', dist), setSeo(template, [
 ].join('\n')));
 
 writeFileSync(new URL('robots.txt', dist), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
-const links = [...langs.map(l => `    <xhtml:link rel="alternate" hreflang="${HREFLANG[l]}" href="${SITE}${LANG_PATHS[l]}"/>`),
-  `    <xhtml:link rel="alternate" hreflang="x-default" href="${X_DEFAULT}"/>`].join('\n');
 writeFileSync(new URL('sitemap.xml', dist), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${langs.map(l => `  <url>\n    <loc>${SITE}${LANG_PATHS[l]}</loc>\n${links}\n  </url>`).join('\n')}
+${pages.map(p => `  <url>\n    <loc>${p.url}</loc>\n${Object.entries(p.alternates)
+    .map(([h, u]) => `    <xhtml:link rel="alternate" hreflang="${h}" href="${u}"/>`).join('\n')}\n  </url>`).join('\n')}
 </urlset>
 `);
-console.log(`prerendered ${langs.map(l => LANG_PATHS[l]).join(', ')}, /, app.html, robots.txt, sitemap.xml`);
+console.log(`prerendered ${pages.length} pages, /, app.html, robots.txt, sitemap.xml`);

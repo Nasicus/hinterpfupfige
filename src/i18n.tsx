@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { getCantonPath, getCantonRoute, toPageLang } from './cantons';
 import type { LevelId } from './data';
 
 const pluralize = (n: number, one: string, many: string) => (n === 1 ? one : many);
@@ -19,6 +20,28 @@ const en = {
     { q: 'Can I use it at school?', a: 'Yes: no sign-up, no ads. Practice filters the Gemeinden by canton and size, so you can do only the cities, or every Gemeinde in the canton of Zurich. The Tour de Suisse brings up each Gemeinde once.' },
     { q: 'Where does the data come from?', a: 'The list of Gemeinden comes from the Federal Statistical Office (via swiss-maps); names, locations and populations from Wikidata and swisstopo.' },
   ],
+  // canton pages (src/cantons.ts)
+  cantonWord: 'Canton',
+  cantonOf: (name: string) => `Canton of ${name}`,
+  cantonsWord: 'Cantons',
+  cantonTitle: (name: string, n: string) => `${name} municipalities: map quiz and list of all ${n} · Hinterpfupfige`,
+  cantonDescription: (name: string, n: string, largest: string, smallest: string) => `Do you know all ${n} municipalities of the canton of ${name}, from ${largest} to ${smallest}? Find them on the map, free and without sign-up. With the full list and populations.`,
+  cantonHeading: (name: string, n: string) => `The ${n} municipalities of the canton of ${name}`,
+  cantonIntro: (largest: string, largestPop: string, smallest: string, smallestPop: string) => `From ${largest} with ${largestPop} inhabitants to ${smallest} with ${smallestPop}: how many of them can you find on the map? Practise only this canton, or tour each of its municipalities once.`,
+  cantonPlay: 'Practise this canton',
+  cantonTour: 'Tour the canton',
+  cantonStats: { towns: 'Municipalities', people: 'Inhabitants', largest: 'Largest', smallest: 'Smallest', small: 'Under 1’000 inhabitants' },
+  cantonList: 'All municipalities by population',
+  colTown: 'Municipality',
+  colPop: 'Inhabitants',
+  cantonDataNote: (year: number) => `Municipalities as of ${year} (Federal Statistical Office), populations from Wikidata.`,
+  otherCantons: 'Other cantons',
+  hubTitle: 'Swiss municipalities by canton: map quiz for all 26 cantons · Hinterpfupfige',
+  hubDescription: (n: string) => `All ${n} Swiss municipalities, canton by canton: the full list with populations and a map quiz for each of the 26 cantons. Free, no sign-up.`,
+  hubHeading: 'Swiss municipalities by canton',
+  hubIntro: 'Pick a canton: every municipality with its population, and a quiz on just that canton.',
+  homeCantons: 'Canton by canton',
+  townsCount: (n: string) => `${n} municipalities`,
   loading: 'Loading…',
   signInFailed: (e: string) => `Couldn't sign in: ${e}`,
   home: 'Home',
@@ -246,6 +269,27 @@ const de: Dict = {
     { q: 'Eignet sich das für die Schule?', a: 'Ja: ohne Anmeldung und ohne Werbung. Beim Üben lassen sich die Gemeinden nach Kanton und Grösse filtern, etwa nur die Städte oder alle Gemeinden im Kanton Zürich. Bei der Tour de Suisse kommt jede Gemeinde einmal dran.' },
     { q: 'Woher kommen die Daten?', a: 'Die Liste der Gemeinden stammt vom Bundesamt für Statistik (über swiss-maps), Namen, Lage und Einwohnerzahlen von Wikidata und swisstopo.' },
   ],
+  cantonWord: 'Kanton',
+  cantonOf: name => `Kanton ${name}`,
+  cantonsWord: 'Kantone',
+  cantonTitle: (name, n) => `Gemeinden Kanton ${name}: Quiz und Liste aller ${n} · Hinterpfupfige`,
+  cantonDescription: (name, n, largest, smallest) => `Kennst du alle ${n} Gemeinden im Kanton ${name}, von ${largest} bis ${smallest}? Finde sie auf der Karte, gratis und ohne Anmeldung. Mit Liste und Einwohnerzahlen.`,
+  cantonHeading: (name, n) => `Die ${n} Gemeinden im Kanton ${name}`,
+  cantonIntro: (largest, largestPop, smallest, smallestPop) => `Von ${largest} mit ${largestPop} Einwohnern bis ${smallest} mit ${smallestPop}: Wie viele davon findest du auf der Karte? Übe nur diesen Kanton oder spiel jede seiner Gemeinden einmal durch.`,
+  cantonPlay: 'Diesen Kanton üben',
+  cantonTour: 'Tour durch den Kanton',
+  cantonStats: { towns: 'Gemeinden', people: 'Einwohner', largest: 'Grösste', smallest: 'Kleinste', small: 'Unter 1’000 Einwohnern' },
+  cantonList: 'Alle Gemeinden nach Einwohnerzahl',
+  colTown: 'Gemeinde',
+  colPop: 'Einwohner',
+  cantonDataNote: year => `Gemeinden Stand ${year} (Bundesamt für Statistik), Einwohnerzahlen von Wikidata.`,
+  otherCantons: 'Andere Kantone',
+  hubTitle: 'Gemeinden nach Kanton: Quiz für alle 26 Kantone · Hinterpfupfige',
+  hubDescription: n => `Alle ${n} Schweizer Gemeinden, Kanton für Kanton: die Liste mit Einwohnerzahlen und ein Karten-Quiz für jeden der 26 Kantone. Gratis, ohne Anmeldung.`,
+  hubHeading: 'Die Gemeinden der 26 Kantone',
+  hubIntro: 'Wähle einen Kanton: alle Gemeinden mit Einwohnerzahl, und ein Quiz, das nur diesen Kanton abfragt.',
+  homeCantons: 'Kanton für Kanton',
+  townsCount: n => `${n} Gemeinden`,
   loading: 'Lädt…',
   signInFailed: e => `Anmeldung fehlgeschlagen: ${e}`,
   home: 'Startseite',
@@ -464,6 +508,27 @@ const gsw: Dict = {
     { q: 'Gaht das au für d Schuel?', a: 'Ja: ohni Amäldig und ohni Wärbig. Bim Üebe chasch d Gmeinde nach Kanton und Grössi filtere, zum Bispil nur d Städt oder alli Gmeinde im Kanton Züri. Bi de Tour de Suisse chunnt jedi Gmeind eimal dra.' },
     { q: 'Wohär chömed d Date?', a: 'D Lischte vo de Gmeinde isch vom Bundesamt für Statistik (über swiss-maps), Näme, Lag und Iiwohnerzahle vo Wikidata und swisstopo.' },
   ],
+  cantonWord: 'Kanton',
+  cantonOf: name => `Kanton ${name}`,
+  cantonsWord: 'Kantön',
+  cantonTitle: (name, n) => `Gmeinde Kanton ${name}: Quiz und Lischte vo allne ${n} · Hinterpfupfige`,
+  cantonDescription: (name, n, largest, smallest) => `Kännsch alli ${n} Gmeinde im Kanton ${name}, vo ${largest} bis ${smallest}? Find si uf de Chartä, gratis und ohni Amäldig. Mit Lischte und Iiwohnerzahle.`,
+  cantonHeading: (name, n) => `Di ${n} Gmeinde im Kanton ${name}`,
+  cantonIntro: (largest, largestPop, smallest, smallestPop) => `Vo ${largest} mit ${largestPop} Iiwohner bis ${smallest} mit ${smallestPop}: Wie vill devo findsch uf de Chartä? Üeb nur dä Kanton oder spil jedi Gmeind eimal dure.`,
+  cantonPlay: 'Dä Kanton üebe',
+  cantonTour: 'Tour dur de Kanton',
+  cantonStats: { towns: 'Gmeinde', people: 'Iiwohner', largest: 'Gröschti', smallest: 'Chliinschti', small: 'Under 1’000 Iiwohner' },
+  cantonList: 'Alli Gmeinde nach Iiwohnerzahl',
+  colTown: 'Gmeind',
+  colPop: 'Iiwohner',
+  cantonDataNote: year => `Gmeinde Stand ${year} (Bundesamt für Statistik), Iiwohnerzahle vo Wikidata.`,
+  otherCantons: 'Anderi Kantön',
+  hubTitle: 'Gmeinde nach Kanton: Quiz für alli 26 Kantön · Hinterpfupfige',
+  hubDescription: n => `Alli ${n} Schwiizer Gmeinde, Kanton für Kanton: d Lischte mit Iiwohnerzahle und es Chartä-Quiz für jede vo de 26 Kantön. Gratis, ohni Amäldig.`,
+  hubHeading: 'D Gmeinde vo de 26 Kantön',
+  hubIntro: 'Wähl en Kanton: alli Gmeinde mit Iiwohnerzahl, und es Quiz, wo nur dä Kanton abfrögt.',
+  homeCantons: 'Kanton für Kanton',
+  townsCount: n => `${n} Gmeinde`,
   loading: 'Am Lade…',
   signInFailed: e => `Amälde hät nöd klappt: ${e}`,
   home: 'Startsite',
@@ -682,7 +747,8 @@ export const LANG_PATHS: Record<Lang, string> = { gsw: '/ch', de: '/de', en: '/e
 export const HREFLANG: Record<Lang, string> = { gsw: 'de-CH', de: 'de', en: 'en' }; // hreflang has no gsw
 export const getPathLang = (path: string) => (Object.keys(LANG_PATHS) as Lang[]).find(l => LANG_PATHS[l] === path.replace(/\/$/, ''));
 
-// a language URL wins and sticks; otherwise de-CH browsers get Swiss German: it's a game among Swiss friends.
+// a start page's language wins and sticks; a canton page shows its own without keeping it (Swiss German readers land on the
+// German ones); otherwise de-CH browsers get Swiss German: it's a game among Swiss friends.
 // Keep in sync with the redirect script for '/' in scripts/prerender.mjs.
 function getInitialLang(): Lang {
   const fromPath = getPathLang(location.pathname);
@@ -690,6 +756,8 @@ function getInitialLang(): Lang {
     localStorage.setItem(KEY, fromPath);
     return fromPath;
   }
+  const page = getCantonRoute(location.pathname);
+  if (page) return page.lang;
   const saved = localStorage.getItem(KEY);
   if (saved === 'en' || saved === 'de' || saved === 'gsw') return saved;
   for (const l of navigator.languages) {
@@ -727,19 +795,22 @@ export function LangSelect() {
     </select>
   );
 
-  // on a language's start page the URL follows, or a reload would switch back; same page, so no navigation
+  // on a start or canton page the URL follows, or a reload would switch back; same page, so no navigation
   function handleChange(l: Lang) {
     setLang(l);
+    const page = getCantonRoute(location.pathname);
     if (getPathLang(location.pathname)) history.replaceState(null, '', LANG_PATHS[l]);
+    else if (page) history.replaceState(null, '', getCantonPath(toPageLang(l), page.canton));
   }
 }
 
-// plain links between the start pages, for crawlers: the select in the account menu isn't one. A reload: the path sets the language.
-export function LangLinks() {
+// plain links between a page's languages, for crawlers: the select in the account menu isn't one. A reload: the path sets the language.
+export function LangLinks({ paths = LANG_PATHS }: { paths?: Partial<Record<Lang, string>> }) {
   const { lang } = useContext(LangContext);
   return (
     <nav className="langlinks" aria-label={DICTS[lang].language}>
-      {LANGS.map(l => <a key={l.id} href={LANG_PATHS[l.id]} hrefLang={HREFLANG[l.id]} lang={l.id} aria-current={l.id === lang ? 'page' : undefined}>{l.label}</a>)}
+      {LANGS.filter(l => paths[l.id]).map(l =>
+        <a key={l.id} href={paths[l.id]} hrefLang={HREFLANG[l.id]} lang={l.id} aria-current={l.id === lang ? 'page' : undefined}>{l.label}</a>)}
     </nav>
   );
 }

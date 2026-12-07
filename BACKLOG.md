@@ -28,8 +28,5 @@ Hide the mountain markers (Säntis, Pilatus …), street names and the small pla
 ## Vector map
 Replace the OSM image tiles with vector tiles (e.g. OpenFreeMap: OSM data, free, no API key), so that map can be styled ourselves, labels included. Would make hard mode a style switch. Needs MapLibre, which can run as a layer inside Leaflet (maplibre-gl-leaflet). Google and swisstopo stay image tiles.
 
-## Canton landing pages
-Prerendered pages per canton ("Gemeinden Kanton Zürich Quiz"), each linking into practice with that canton set. The biggest SEO lever: today the whole indexable site is one short start page in three languages, findable mostly by its own name.
-
 ## Region pick per round
 The player starting a round picks its region from 3 random cantons or regions, so you can play your home turf.

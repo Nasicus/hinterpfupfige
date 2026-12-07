@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { finishGoogleRedirect } from './account';
+import { getCantonRoute } from './cantons';
 import { Page } from './components/Page';
 import { useAuth } from './firebase';
 import { getPathLang, useLang, useT } from './i18n';
@@ -8,6 +9,7 @@ import { usePath } from './router';
 import { DuelView } from './screens/DuelView';
 import { Home } from './screens/Home';
 import { NewDuel } from './screens/NewDuel';
+import { CantonPage } from './screens/Canton';
 import { Privacy } from './screens/Privacy';
 
 // Leaflet and the game only load when someone plays
@@ -26,6 +28,8 @@ export function App() {
 
   // the start page doesn't wait for sign-in: it's what search engines and first-time visitors see
   if (path === '/' || getPathLang(path)) return <Home uid={uid} />;
+  const canton = getCantonRoute(path);
+  if (canton) return <CantonPage route={canton} />;
   if (path === '/privacy') return <Privacy />;
   if (path === '/practice') return <Suspense fallback={loading}><Practice uid={uid} /></Suspense>;
   if (error) return <Page><p className="notice bad">{t.signInFailed(error)}</p></Page>;

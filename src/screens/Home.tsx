@@ -8,6 +8,7 @@ import { getPracticeSettings, useBest } from '../best';
 import { getProgress, getSettingScope, getTourName, useTours } from '../tour';
 import { formatNumber } from '../geo';
 import { CNAMES, CODES, DATA_YEAR, T } from '../data';
+import { CantonLinks } from './Canton';
 
 export function Home({ uid }: { uid: string | null }) {
   const t = useT();
@@ -22,7 +23,7 @@ export function Home({ uid }: { uid: string | null }) {
 
   return (
     <Landing sign="Hinterpfupfige" tagline="Wo isch das Kaff?" back={t.nameNote(n)} heading={t.homeHeading(n)}
-      more={<Faq />} footer={<LangLinks />}>
+      more={<><CantonLinks /><Faq /></>} footer={<LangLinks />}>
       <p className="lead">{t.homeIntro}</p>
       {/* the spaces between <b> and <span> keep the prerendered text readable for crawlers; flex drops them visually */}
       <section className="modes">

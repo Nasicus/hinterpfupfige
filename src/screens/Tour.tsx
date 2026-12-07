@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { takeCantonFromUrl } from '../cantons';
 import { Game } from '../components/Game';
 import { Page } from '../components/Page';
 import { TimeLimitPicker } from '../components/TimeLimitPicker';
@@ -62,8 +63,9 @@ export function Tour({ uid }: { uid: string }) {
 function Overview({ tours, onPlay }: { tours: TourData[] | null; onPlay: (scope: string, timeLimit: number) => void }) {
   const t = useT();
   useTitle(`${t.tour} · Hinterpfupfige`); // here, not in Tour: back from a batch, the game's title has to go
-  const [s, setS] = useState(getTourSettings);
-  const [adding, setAdding] = useState(false);
+  // a canton page's link opens the picker with that canton, also for players who already have tours; before s, which strips it
+  const [adding, setAdding] = useState(() => new URLSearchParams(location.search).has('canton'));
+  const [s, setS] = useState(() => takeCantonFromUrl(TOUR_KEY, getTourSettings()));
   const scope = getSettingScope(s.minPop, s.canton);
   const running = tours?.find(x => x.scope === scope);
   return (

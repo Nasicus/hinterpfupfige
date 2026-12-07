@@ -12,6 +12,8 @@ Ideas not built yet: [BACKLOG.md](BACKLOG.md).
   Auth mails go out as `hallo@hinterpfupfige.ch` (Firebase custom email domain). DMARC is `p=reject`, so the SPF record at
   Infomaniak must keep `include:_spf.firebasemail.com` next to Infomaniak's, and the `firebase1/2._domainkey` CNAMEs must stay.
   Not Supabase, because free projects pause after ~1 week of low DB activity.
+- **Search:** the start pages plus a page per canton in German and English (`src/cantons.ts`). No page per Gemeinde: four
+  data fields make near-identical pages, which Google treats as scaled content, and Wikipedia owns "wo liegt X".
 - **Scoring runs client-side, unverified.** The rules only keep players out of each other's results.
 - **Push when it's your turn:** `functions/` (`notifyDuel`, `notifyInvite`, europe-west6 next to Firestore, max 2 instances) sends via FCM to the
   device tokens in `users/{uid}/devices/{token}`; `public/sw.js` shows them. On iPhone push only works in the home-screen app,
