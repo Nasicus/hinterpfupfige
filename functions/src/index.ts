@@ -71,7 +71,10 @@ export const notifyInvite = onDocumentCreated('duels/{id}', async event => {
 
 async function sendPush(to: string, kind: Kind, from: string, duelId: string) {
   const devices = await getFirestore().collection('users').doc(to).collection('devices').limit(20).get();
-  if (devices.empty) return;
+  if (devices.empty) {
+    logger.info('push, no devices', { to, kind, duelId });
+    return;
+  }
   // data only: the service worker (public/sw.js) shows it, the same way on every browser
   const messages: Message[] = devices.docs.map(d => {
     const lang: Lang = d.get('lang') in TEXTS ? d.get('lang') : 'en';
@@ -86,7 +89,9 @@ async function sendPush(to: string, kind: Kind, from: string, duelId: string) {
     return;
   }
   const res = await getMessaging().sendEach(messages);
-  await Promise.all(res.responses.map((r, k) => GONE.includes(r.error?.code ?? '') ? devices.docs[k].ref.delete() : null));
-  const failed = res.responses.filter(r => r.error && !GONE.includes(r.error.code));
-  if (failed.length) logger.warn('push failed', failed.map(r => r.error?.code));
+  // logged for every push: FCM accepting it is all we can see of web push
+  const results = res.responses.map(r => r.success ? 'ok' : r.error?.code ?? 'error');
+  const failed = results.some(c => c !== 'ok' && !GONE.includes(c));
+  (failed ? logger.warn : logger.info)('push', { to, kind, duelId, results });
+  await Promise.all(results.map((c, k) => GONE.includes(c) ? devices.docs[k].ref.delete() : null));
 }
