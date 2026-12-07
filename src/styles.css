@@ -54,6 +54,7 @@ h2 { margin: 0; font: 800 26px/1.1 var(--f-sign); font-stretch: 100%; }
 .map { position: absolute; inset: 0; background: #dfe5e1; }
 .map.asking.leaflet-grab { cursor: crosshair; }
 .leaflet-dragging .map.leaflet-grab { cursor: grabbing; }
+.map:focus { outline: none; } /* Space confirms a pin while the map has focus: no ring around it every time */
 
 .rail {
   background: var(--rail); border-left: 1px solid var(--rule);
