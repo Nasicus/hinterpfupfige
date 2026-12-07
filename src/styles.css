@@ -291,6 +291,7 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 .t-hint small { color: var(--map-ink); opacity: .6; font-weight: 500; font-size: 12.5px; margin-right: 4px; }
 .t-hint b { font-weight: 500; opacity: .7; }
 .t-hint b:last-child { font-weight: 700; opacity: 1; }
+.t-hint b + b::before { content: "·"; margin: 0 6px; font-weight: 500; opacity: .5; }
 
 @media (prefers-reduced-motion: reduce) {
   .sign-name, path.m-target { animation: none; }
