@@ -9,6 +9,8 @@ Ideas not built yet: [BACKLOG.md](BACKLOG.md).
   Google is linked to the guest account (same uid), so a guest's duels stay. If the Google account already plays elsewhere,
   the guest's duels move over to it (consent via `merges/{uid}`, see `firestore.rules`). E-mail links always take that move:
   a link works once, and a failed link to the guest uses it up. Home-screen apps take the link pasted, as mail opens it in the browser.
+  Auth mails go out as `hallo@hinterpfupfige.ch` (Firebase custom email domain). DMARC is `p=reject`, so the SPF record at
+  Infomaniak must keep `include:_spf.firebasemail.com` next to Infomaniak's, and the `firebase1/2._domainkey` CNAMEs must stay.
   Not Supabase, because free projects pause after ~1 week of low DB activity.
 - **Scoring runs client-side, unverified.** The rules only keep players out of each other's results.
 - **Push when it's your turn:** `functions/` (`notifyDuel`, `notifyInvite`, europe-west6 next to Firestore, max 2 instances) sends via FCM to the
