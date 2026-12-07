@@ -40,6 +40,3 @@ For people without a Google account (mainly iPhone users), asked for by players 
 Open:
 - **Magic link:** built into Firebase Auth (email link sign-in), free. But on iPhone the mail opens the link in Safari, not in the home-screen app, so the app itself wouldn't be signed in.
 - **Code by e-mail:** works in the home-screen app (type the code). Not built into Firebase: needs a Cloud Function, a mail service and a custom token.
-
-## More map on phones
-Player feedback: on phones the map gets only about the top third, and the panel below takes the rest. Wanted: the map at full screen, with the town name, time and points as a small overlay at the top and "guess" and "hint" as floating buttons. The settings below the game (which towns, map style) don't matter during play and could move behind a button.

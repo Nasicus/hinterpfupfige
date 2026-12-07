@@ -1,4 +1,4 @@
-/* Game: map left, rail right; phones: map on top. Other screens: one narrow column. */
+/* Game: map left, rail right; portrait phones: full-screen map with a sheet. Other screens: one narrow column. */
 :root {
   --bg: #e2e7e3;
   --rail: #f5f7f4;
@@ -287,33 +287,60 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
   background: var(--map-hl); color: #fff; font: 700 20px/1.15 var(--f-sign); font-stretch: 94%;
   padding: 8px 14px; outline: 2px solid #fff; outline-offset: -5px;
 }
-.toast .t-hint { background: var(--map-halo); color: var(--map-hl); font: 600 15px/1.2 var(--f-ui); padding: 7px 11px; }
-.toast .t-hint small { color: var(--map-ink); opacity: .6; font-weight: 500; font-size: 12.5px; margin-right: 4px; }
-.toast .t-hint b { font-weight: 500; opacity: .7; }
-.toast .t-hint b:last-child { font-weight: 700; opacity: 1; }
+.t-hint { background: var(--map-halo); color: var(--map-hl); font: 600 15px/1.2 var(--f-ui); padding: 7px 11px; }
+.t-hint small { color: var(--map-ink); opacity: .6; font-weight: 500; font-size: 12.5px; margin-right: 4px; }
+.t-hint b { font-weight: 500; opacity: .7; }
+.t-hint b:last-child { font-weight: 700; opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   .sign-name, path.m-target { animation: none; }
   .toast, .toast.show { transform: translateX(-50%); }
+  .sheet { transition: none; }
 }
 
-/* phones: map on top, a compact panel below. No page scroll during the game, so the buttons stay in reach. */
-@media (max-width: 860px) {
-  .app { height: 100vh; height: 100dvh; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
-  .mapwrap { min-height: 0; }
-  .rail { border-left: 0; border-top: 1px solid var(--rule); max-height: 55vh; max-height: 55dvh; gap: 12px; padding-block: 12px; }
-  .play { order: 1; gap: 10px; }
-  .settings { order: 2; margin-top: 0; }
-  .rail .brand { order: 3; }
-  .rail .sign { min-height: 0; padding: 12px 16px; }
-  .rail .sign::after { inset: 4px; }
-  .rail .sign-name { font-size: 24px; }
-  .facts { margin-top: -4px; }
-  .prompt { display: none; }
-  .hint { padding-top: 8px; gap: 6px; }
-  .actions .btn.guess { flex: 1 1 100%; justify-content: center; padding-block: 15px; font-size: 16px; }
-  .result .pts { font-size: 34px; }
+/* phones (.phone, set by Game): the map fills the screen, the town and score sit on it, the rest is in a sheet that pulls up */
+.app.phone {
+  display: block; position: relative; height: 100vh; height: 100dvh; overflow: hidden;
+  --sheet-pad: max(14px, env(safe-area-inset-bottom, 0px)); --sheet-r: 14px;
 }
+/* under the sheet's round corners, so they don't show a gap; the map's own controls stay above them */
+.phone .mapwrap { position: absolute; inset: 0 0 calc(var(--peek) + var(--sheet-pad) - var(--sheet-r)) 0; }
+.phone .leaflet-bottom { bottom: var(--sheet-r); }
+.phone .leaflet-control-zoom { display: none; } /* pinch */
+.hud {
+  position: absolute; z-index: 1000; pointer-events: none;
+  top: max(8px, env(safe-area-inset-top, 0px)); left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px));
+  display: grid; justify-items: center; gap: 6px;
+}
+.hud > * { pointer-events: auto; } /* a tap on the town sign must not drop a pin under it */
+.hud-card { justify-self: stretch; display: grid; gap: 8px; padding: 8px; border-radius: 8px; background: var(--rail); box-shadow: 0 2px 10px rgb(0 0 0 / .22); }
+.hud .sign { min-height: 0; padding: 9px 14px; }
+.hud .sign::after { inset: 4px; }
+.hud .sign-name { font-size: 22px; }
+.hud .facts { margin-top: -2px; padding: 0 2px; }
+.hud .t-hint { box-shadow: 0 1px 4px rgb(0 0 0 / .3); border-radius: 4px; }
+.sheet {
+  position: absolute; z-index: 1001; left: 0; right: 0; bottom: 0;
+  display: flex; flex-direction: column;
+  max-height: calc(var(--peek) + var(--sheet-pad)); overflow: hidden;
+  padding: 0 max(16px, env(safe-area-inset-right, 0px)) var(--sheet-pad) max(16px, env(safe-area-inset-left, 0px));
+  background: var(--rail); border-radius: var(--sheet-r) var(--sheet-r) 0 0; box-shadow: 0 -2px 14px rgb(0 0 0 / .2);
+  transition: max-height .25s ease;
+}
+.sheet.open { max-height: 85dvh; overflow-y: auto; overscroll-behavior: contain; }
+.handle {
+  position: sticky; top: 0; z-index: 1; flex: none; height: 26px; margin: 0 -16px; padding: 0;
+  border: 0; background: var(--rail); cursor: grab; touch-action: none; display: grid; place-items: center;
+}
+.handle::before { content: ""; width: 38px; height: 5px; border-radius: 3px; background: var(--faint); opacity: .6; }
+.handle:focus-visible { outline: 2px solid var(--sign); outline-offset: -4px; }
+.peek { display: grid; gap: 10px; }
+/* starts a whole bottom padding below the peek: the collapsed sheet shows none of it */
+.more { display: grid; gap: 16px; padding-top: var(--sheet-pad); }
+.more .settings { margin-top: 0; }
+.peek .actions .btn.primary { flex: 1 1 100%; justify-content: center; padding-block: 14px; font-size: 16px; }
+.peek .result .pts { font-size: 34px; }
+.peek .final .big { font-size: 38px; }
 .rounds > li.rcols { padding-block: 0 6px; font-size: 12px; color: var(--muted); font-weight: 600; overflow-wrap: anywhere; }
 /* Map Tiles policy: Google Maps logo on the map, 16–19 px high, unmodified */
 .leaflet-control.gmaps-logo { display: block; height: 18px; width: auto; margin-bottom: 4px; pointer-events: none; }
