@@ -16,6 +16,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PIN_TAP_PX = 20; // about the pin itself: a tap beside it moves the pin
 const DOUBLE_TAP_MS = 400; // quicker than this is a double-tap or double-click, never a decision
 const BASE_KEY = 'hp:basemap'; // only an explicit pick
+const PIN_KEY = 'hp:pinFirst'; // '0': a mouse click guesses right away
 const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
 
 // One round: a fixed list of towns. `saved` resumes a half-played round at the first unplayed town.
@@ -42,6 +43,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   const [hint, setHint] = useState(() => saved.length < towns.length ? getSavedHint(timerKey, saved.length) : 0);
   const [pending, setPending] = useState<Pt | null>(null);
   const pendingAt = useRef(0);
+  const revealAt = useRef(0);
   const doneAt = useRef(0);
   // without a limit the clock is only the tiebreak: a tab reopened next day must not count the night
   const startKey = timeLimit ? timerKey : undefined;
@@ -51,6 +53,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   const [base, setBaseId] = useState(() => BASEMAPS.find(b => b.id === localStorage.getItem(BASE_KEY))?.id ?? BASEMAPS[0].id);
   const [toast, setToast] = useState<{ name: string; nbs: string[] } | null>(null);
   const [touch, setTouch] = useState(() => matchMedia('(pointer: coarse)').matches);
+  const [pinFirst, setPinFirst] = useState(() => localStorage.getItem(PIN_KEY) !== '0');
   const touchRef = useRef(touch); // read in the click right after pointerdown, before a re-render
 
   const t = useT();
@@ -198,6 +201,11 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
           {settings}
           <div className="eyebrow">{t.map}</div>
           <Segmented label={t.mapStyle} value={base} onChange={handleBaseChange} options={BASEMAPS.map(b => ({ value: b.id, label: b.label }))} />
+          {!touch && <>
+            <div className="eyebrow">{t.mouseClick}</div>
+            <Segmented label={t.mouseClick} value={pinFirst ? 'pin' : 'guess'} onChange={handlePinFirstChange}
+              options={[{ value: 'pin', label: t.pinThenConfirm }, { value: 'guess', label: t.guessAtOnce }]} />
+          </>}
           <LangSelect />
         </section>
       </aside>
@@ -216,15 +224,16 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   }
 
   function renderAsk() {
-    const prompt = pending ? t.promptPending : touch ? t.promptTouch : t.promptMouse;
+    const prompt = pending ? (touch ? t.promptPending : t.promptPendingMouse) : touch ? t.promptTouch : t.promptMouse;
     return <>
       <p className="prompt">{prompt}<small>{touch ? t.subTouch : t.subMouse}</small></p>
       {hint > 0 && <div className="hint"><div className="eyebrow">{t.near}</div>{renderChips(false, hint)}</div>}
       <div className="actions">
-        {(touch || pending) && <button className="btn primary guess" onClick={() => pending && guess(pending)} disabled={!pending}>
-          {pending ? t.guessHere : t.tapMapFirst}{!touch && <kbd>↵</kbd>}
+        {(touch || pinFirst || pending) && <button className="btn primary guess" onClick={() => pending && guess(pending)} disabled={!pending}>
+          {pending ? t.guessHere : touch ? t.tapMapFirst : t.clickMapFirst}{!touch && <kbd>{t.spaceKey}</kbd>}
         </button>}
-        {hintsLeft > 0 && <button className="btn" onClick={giveHint}>{hint === 0 ? t.giveHint : t.anotherHint(hintsLeft)} <kbd>N</kbd></button>}
+        {/* a mouse click must leave focus on the map: Space on a focused hint button would take another hint, not confirm the pin */}
+        {hintsLeft > 0 && <button className="btn" onMouseDown={e => e.preventDefault()} onClick={giveHint}>{hint === 0 ? t.giveHint : t.anotherHint(hintsLeft)} <kbd>N</kbd></button>}
         <button className="btn ghost" onClick={() => guess(null)}>{t.justShowMe}</button>
       </div>
       <p className="worth">{t.worthUpTo(formatNumber(1000 * HINT_MULT[hint]), hint)}</p>
@@ -295,11 +304,17 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     setBaseId(id);
   }
 
-  // touch: a tap drops a pin; confirm with the button or by tapping the pin again (fingers are imprecise)
+  function handlePinFirstChange(v: string) {
+    localStorage.setItem(PIN_KEY, v === 'pin' ? '1' : '0');
+    setPinFirst(v === 'pin');
+  }
+
+  // a tap, or a click with pinFirst, drops a pin; confirm with the button, Space/Enter, or by tapping the pin again (fingers are imprecise)
   function handleMapClick(p: Pt, at: L.Point) {
     if (phase !== 'ask') return;
-    if (!touchRef.current) guess(p);
-    else if (pending && Date.now() - pendingAt.current > DOUBLE_TAP_MS
+    const tap = touchRef.current;
+    if (!tap && !pinFirst) guess(p);
+    else if (tap && pending && Date.now() - pendingAt.current > DOUBLE_TAP_MS
       && at.distanceTo(mapRef.current!.latLngToContainerPoint(toLatLng(pending))) < PIN_TAP_PX) guess(pending);
     else {
       pendingAt.current = Date.now();
@@ -330,6 +345,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     clearTownProgress(timerKey, i);
     setResults(rs => [...rs.slice(0, i), r]);
     setPending(null);
+    revealAt.current = Date.now();
     setPhase('reveal');
     persist(r, i);
   }
@@ -350,7 +366,8 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   }
 
   function advance() {
-    if (phase !== 'reveal' || save !== 'idle') return;
+    // "Next town" sits where "Guess here" was: a double-click must not skip the reveal
+    if (phase !== 'reveal' || save !== 'idle' || Date.now() - revealAt.current < DOUBLE_TAP_MS) return;
     if (i >= towns.length - 1) {
       doneAt.current = Date.now();
       setPhase('done');
