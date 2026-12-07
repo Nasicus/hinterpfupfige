@@ -313,7 +313,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       {o && <p className="oppline"><i className="lg-o" />{opponent!.name}: <b className={getTone(o.pts)}>{o.pts ? '+' + formatNumber(o.pts) : '0'}</b>
         <span>{o.g ? t.kmOff(formatKm(o.d!)) : o.timedOut ? t.timeUpShort : t.skipped} · {formatSecs(o.ms)}{o.hint > 0 && ` · ${t.hintsUsed(o.hint)}`}</span></p>}
       <div className="actions">
-        <button className="btn primary" onClick={advance} disabled={save !== 'idle'}>{isLast ? t.seeSummary : t.nextTown} <kbd>N</kbd></button>
+        <button className="btn primary" onClick={advance} disabled={save !== 'idle'}>{isLast ? t.seeSummary : t.nextTown} <kbd>{t.spaceKey}</kbd></button>
       </div>
       {save === 'saving' && !phone && <p className="worth">{t.saving}</p>} {/* phones: the peek would jump twice per town */}
       {save === 'error' && <p className="worth bad">{t.saveFailed} <button className="linkbtn" onClick={() => persist(results[i], i)}>{t.retry}</button></p>}
@@ -410,9 +410,11 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       if (phase === 'reveal') advance();
       else if (phase === 'ask') giveHint();
       else if (Date.now() - doneAt.current > DOUBLE_TAP_MS) onNext?.(); // a double N doesn't skip the summary
-    } else if ((k === 'Enter' || k === ' ') && pending && !tgt?.closest('button')) {
+    } else if ((k === 'Enter' || k === ' ') && (pending || phase === 'reveal') && !tgt?.closest('button, a')) {
       e.preventDefault();
-      guess(pending);
+      if (e.repeat) return; // a held key would confirm the pin and then skip the reveal
+      if (pending) guess(pending);
+      else advance();
     } else if (k === 'h' || k === 'H') giveHint();
   }
 
