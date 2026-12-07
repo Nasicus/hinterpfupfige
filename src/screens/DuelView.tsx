@@ -6,10 +6,10 @@ import { PushButton } from '../components/PushButton';
 import { ShareButton } from '../components/ShareButton';
 import { CODES } from '../data';
 import {
-  abandonDuel, acceptInvite, createDuel, describe, startRound, getCopyId, getGuesses, getRoundWinner, getNextAction, getOpponent, isRoundDone, getScoreboard, sumPts, getTotals, useDuel, useMyDuels, getWinner, type Duel,
+  abandonDuel, acceptInvite, createDuel, describe, startRound, getCopyId, getGuesses, getRoundWinner, getNextAction, getOpponent, isRoundDone, getScoreboard, getTotals, useDuel, useMyDuels, getWinner, type Duel,
 } from '../duel';
 import { db, getName } from '../firebase';
-import { formatSecs, formatNumber, formatKm, getTone } from '../geo';
+import { formatClock, formatSecs, formatNumber, formatKm, getTally, getTone } from '../geo';
 import { useT, type Dict } from '../i18n';
 import { go, Link, useTitle } from '../router';
 
@@ -134,11 +134,14 @@ function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
         const both = mine && theirs;
         const me = getGuesses(d, uid, r), them = o ? getGuesses(d, o, r) : [];
         const won = getRoundWinner(d, r);
+        const mt = getTally(me), tt = getTally(them);
+        // equal points: time decided, so show it
+        const time = (x: typeof mt) => both && mt.pts === tt.pts && <small>{formatClock(x.ms)}</small>;
         const head = (
           <>
             <span className="rl">{t.roundN(r + 1)}</span>
-            <span className={'rv' + (both && won === uid ? ' rwin' : '')}>{mine ? formatNumber(sumPts(me)) : me.length ? '…' : '–'}</span>
-            <span className={'rv' + (both && won === o ? ' rwin' : '')}>{both ? formatNumber(sumPts(them)) : theirs ? <span title={t.playedHidden}>✓</span> : '–'}</span>
+            <span className={'rv' + (both && won === uid ? ' rwin' : '')}>{mine ? formatNumber(mt.pts) : me.length ? '…' : '–'}{time(mt)}</span>
+            <span className={'rv' + (both && won === o ? ' rwin' : '')}>{both ? formatNumber(tt.pts) : theirs ? <span title={t.playedHidden}>✓</span> : '–'}{time(tt)}</span>
           </>
         );
         if (!both) return <li key={r}><div className="rhead">{head}</div></li>;

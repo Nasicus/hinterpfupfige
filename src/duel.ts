@@ -4,7 +4,7 @@ import {
 import { useEffect, useState } from 'react';
 import { CNAMES, CODES, getPool } from './data';
 import type { Dict } from './i18n';
-import { formatLimit, formatNumber, sample, toSnap, type Guess, type Snap } from './geo';
+import { compareTallies, formatLimit, formatNumber, getTally, sample, toSnap, type Guess, type Snap } from './geo';
 import { db } from './firebase';
 
 // timeLimit: seconds per Gemeinde, 0 = none
@@ -62,25 +62,16 @@ function getProgress(d: Duel): Pick<Duel, 'turn' | 'status'> {
   return { turn: d.players.find(p => getNextAction(d, p)) ?? '', status: d.players.length < 2 ? 'open' : 'active' };
 }
 
-export const sumPts = (gs: Guess[]) => gs.reduce((a, g) => a + g.pts, 0);
+export const getTotals = (d: Duel, uid: string) =>
+  getTally(Array.from({ length: d.settings.rounds }, (_, r) => getGuesses(d, uid, r)).flat());
 
-export function getTotals(d: Duel, uid: string) {
-  let pts = 0, ms = 0;
-  for (let r = 0; r < d.settings.rounds; r++) for (const g of getGuesses(d, uid, r)) { pts += g.pts; ms += g.ms; }
-  return { pts, ms };
-}
-
-type Tally = { pts: number; ms: number };
-// more points, then less time: > 0 means a is better, 0 exactly equal
-const compareTallies = (a: Tally, b: Tally) => a.pts !== b.pts ? a.pts - b.pts : b.ms - a.ms;
-
-// Each round is worth one win, however big the margin, so a bad round can be made up. Equal points: nobody's round
-// (time would hand a 0:0 round to whoever gave up faster). '' = not both done, or a draw.
+// Each round is worth one win, however big the margin, so a bad round can be made up. Equal points: the faster one's.
+// '' = not both done, or exactly the same time too.
 export function getRoundWinner(d: Duel, r: number) {
   const [a, b] = d.players;
   if (!b || !isRoundDone(d, a, r) || !isRoundDone(d, b, r)) return '';
-  const pa = sumPts(getGuesses(d, a, r)), pb = sumPts(getGuesses(d, b, r));
-  return pa > pb ? a : pb > pa ? b : '';
+  const c = compareTallies(getTally(getGuesses(d, a, r)), getTally(getGuesses(d, b, r)));
+  return c > 0 ? a : c < 0 ? b : '';
 }
 
 // rounds won and points, over the rounds both have finished: you never see their score for a round you haven't played
@@ -89,8 +80,8 @@ export function getScoreboard(d: Duel, uid: string) {
   const sb = { me: 0, them: 0, mePts: 0, themPts: 0 };
   for (let r = 0; r < d.rounds.length; r++) {
     if (!o || !isRoundDone(d, uid, r) || !isRoundDone(d, o, r)) continue;
-    sb.mePts += sumPts(getGuesses(d, uid, r));
-    sb.themPts += sumPts(getGuesses(d, o, r));
+    sb.mePts += getTally(getGuesses(d, uid, r)).pts;
+    sb.themPts += getTally(getGuesses(d, o, r)).pts;
     const w = getRoundWinner(d, r);
     if (w === uid) sb.me++;
     else if (w === o) sb.them++;

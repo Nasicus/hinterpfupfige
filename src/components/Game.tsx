@@ -3,7 +3,7 @@ import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { attachBasemap, escapeHtml } from '../basemap';
 import { BASEMAPS, CNAMES, CODES, T } from '../data';
-import { formatClock, formatNumber, HINT_MULT, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getDistance, type Guess, type Pt, type Snap } from '../geo';
+import { compareTallies, formatClock, formatNumber, getTally, HINT_MULT, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getDistance, type Guess, type Pt, type Snap } from '../geo';
 import { LangSelect, useT } from '../i18n';
 import { useTitle } from '../router';
 import { Brand, Segmented } from './Page';
@@ -71,8 +71,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   const town = towns[i];
   const last = results[i];
   const opp = opponent?.guesses;
-  const total = results.reduce((a, r) => a + r.pts, 0);
-  const totalMs = results.reduce((a, r) => a + r.ms, 0);
+  const { pts: total, ms: totalMs } = getTally(results);
   const hintsLeft = town.nb.length - hint;
 
   // ---------- map ----------
@@ -333,14 +332,14 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   }
 
   function renderFinal() {
-    const oppTotal = opp?.reduce((a, r) => a + r.pts, 0);
-    const roundWon = oppTotal != null && total > oppTotal;
-    const roundLost = oppTotal != null && total < oppTotal;
+    const oppTally = opp && getTally(opp);
+    const c = oppTally ? compareTallies({ pts: total, ms: totalMs }, oppTally) : 0;
+    const roundWon = c > 0, roundLost = c < 0;
     return <>
       <div className="final">
         <div className="eyebrow">{t.roundComplete}</div>
         <div className="big">{formatNumber(total)}<span> / {formatNumber(towns.length * 1000)}</span></div>
-        {oppTotal != null && <div className={'best' + (roundWon ? ' new' : '')}>{opponent!.name}: {formatNumber(oppTotal)}{' · '}{roundWon ? t.roundYours : roundLost ? t.roundTheirs : t.roundTied}</div>}
+        {oppTally && <div className={'best' + (roundWon ? ' new' : '')}>{opponent!.name}: {formatNumber(oppTally.pts)}{oppTally.pts === total && ` · ${formatClock(oppTally.ms)}`}{' · '}{roundWon ? t.roundYours : roundLost ? t.roundTheirs : t.roundTied}</div>}
         {summaryNote}
         <div className="best">{t.timeAvg(formatClock(totalMs), formatSecs(totalMs / towns.length))}</div>
       </div>

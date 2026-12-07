@@ -76,6 +76,11 @@ export const toSnap = (t: Town): Snap => ({
   nb: findNeighbors(t).map(n => ({ name: n.name, lat: n.lat, lon: n.lon })),
 });
 
+type Tally = { pts: number; ms: number };
+export const getTally = (gs: Guess[]): Tally => ({ pts: gs.reduce((a, g) => a + g.pts, 0), ms: gs.reduce((a, g) => a + g.ms, 0) });
+// more points, then less time: > 0 means a is better, 0 exactly equal
+export const compareTallies = (a: Tally, b: Tally) => a.pts !== b.pts ? a.pts - b.pts : b.ms - a.ms;
+
 export function scoreGuess(t: Snap, g: Pt | null, hint: number, ms: number, timedOut = false): Guess {
   if (!g) return { g: null, d: null, pts: 0, hint, ms: Math.round(ms), ...(timedOut && { timedOut: true as const }) };
   const d = getDistance(g, t);
