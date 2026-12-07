@@ -3,10 +3,22 @@ import type { LevelId } from './data';
 
 const pluralize = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
+// the start page's "how many Gemeinden" answer, numbers already formatted
+type Facts = { n: string; year: number; largest: string; largestPop: string; most: string; mostN: string; fewest: string[]; fewestN: string };
+
 const en = {
   brandSub: 'Swiss Gemeinde duels',
-  seoTitle: 'Swiss municipalities map quiz · Hinterpfupfige',
-  seoDescription: 'Wo isch das Kaff? The map quiz on Swiss municipalities: find Gemeinden on the map and challenge friends to a duel. Free, in the browser.',
+  seoTitle: (n: string) => `Switzerland map quiz: all ${n} Swiss towns · Hinterpfupfige`,
+  seoDescription: (n: string) => `Find all ${n} Swiss towns and villages (municipalities) on the map. Like GeoGuessr for Switzerland, but free and without sign-up: duel a friend by link or practise canton by canton.`,
+  homeHeading: (n: string) => `Switzerland map quiz: all ${n} Swiss towns and villages`,
+  homeIntro: 'Where is Trubschachen, where is Rebévelier? Pin Swiss towns and villages on the map: duel a friend, practise canton by canton or tour the whole country. Free, no sign-up, no ads.',
+  faqTitle: 'Questions',
+  faq: (f: Facts) => [
+    { q: 'How many municipalities (Gemeinden) does Switzerland have?', a: `${f.n} as of ${f.year}. The largest is ${f.largest} with ${f.largestPop} inhabitants; the canton of ${f.most} has the most (${f.mostN}), ${f.fewest.join(' and ')} the fewest (${f.fewestN} each).` },
+    { q: 'Is there a GeoGuessr for Switzerland?', a: 'Something like it, with Gemeinden instead of street views: you see a name and find the place on the map. Challenge friends to a duel by link: you get the same Gemeinden and each of you plays when it suits. Free, without an account.' },
+    { q: 'Can I use it at school?', a: 'Yes: no sign-up, no ads. Practice filters the Gemeinden by canton and size, so you can do only the cities, or every Gemeinde in the canton of Zurich. The Tour de Suisse brings up each Gemeinde once.' },
+    { q: 'Where does the data come from?', a: 'The list of Gemeinden comes from the Federal Statistical Office (via swiss-maps); names, locations and populations from Wikidata and swisstopo.' },
+  ],
   loading: 'Loading…',
   signInFailed: (e: string) => `Couldn't sign in: ${e}`,
   home: 'Home',
@@ -223,8 +235,17 @@ export type Dict = typeof en;
 // Swiss Standard German: "ss", never "ß"
 const de: Dict = {
   brandSub: 'Gemeinde-Duelle',
-  seoTitle: 'Schweizer Gemeinde-Quiz auf der Karte · Hinterpfupfige',
-  seoDescription: 'Wo isch das Kaff? Das Quiz zu den Schweizer Gemeinden: Finde sie auf der Karte und fordere Freunde zum Duell heraus. Gratis im Browser.',
+  seoTitle: n => `Schweizer Gemeinden-Quiz: alle ${n} auf der Karte · Hinterpfupfige`,
+  seoDescription: n => `Finde alle ${n} Schweizer Gemeinden auf der Karte. Wie GeoGuessr, aber gratis und ohne Anmeldung: im Duell gegen Freunde oder Kanton für Kanton.`,
+  homeHeading: n => `Das Quiz zu allen ${n} Schweizer Gemeinden`,
+  homeIntro: 'Wo liegt Trubschachen, wo Rebévelier? Finde Städte und Dörfer auf der Schweizer Karte: im Duell gegen Freunde, Kanton für Kanton oder einmal quer durch die ganze Schweiz. Gratis, ohne Anmeldung, ohne Werbung.',
+  faqTitle: 'Fragen',
+  faq: f => [
+    { q: 'Wie viele Gemeinden hat die Schweiz?', a: `${f.n}, Stand ${f.year}. Die grösste ist ${f.largest} mit ${f.largestPop} Einwohnern; die meisten Gemeinden hat der Kanton ${f.most} (${f.mostN}), die wenigsten haben ${f.fewest.join(' und ')} (je ${f.fewestN}).` },
+    { q: 'Gibt es ein GeoGuessr für die Schweiz?', a: 'So etwas Ähnliches, mit Gemeinden statt Street View: Du siehst den Namen und suchst den Ort auf der Karte. Fordere Freunde per Link zum Duell heraus: Ihr bekommt dieselben Gemeinden und spielt, wann es euch passt. Gratis und ohne Konto.' },
+    { q: 'Eignet sich das für die Schule?', a: 'Ja: ohne Anmeldung und ohne Werbung. Beim Üben lassen sich die Gemeinden nach Kanton und Grösse filtern, etwa nur die Städte oder alle Gemeinden im Kanton Zürich. Bei der Tour de Suisse kommt jede Gemeinde einmal dran.' },
+    { q: 'Woher kommen die Daten?', a: 'Die Liste der Gemeinden stammt vom Bundesamt für Statistik (über swiss-maps), Namen, Lage und Einwohnerzahlen von Wikidata und swisstopo.' },
+  ],
   loading: 'Lädt…',
   signInFailed: e => `Anmeldung fehlgeschlagen: ${e}`,
   home: 'Startseite',
@@ -431,8 +452,18 @@ const de: Dict = {
 
 const gsw: Dict = {
   brandSub: 'Gmeind-Duell',
-  seoTitle: 'Schwiizer Gmeinde-Quiz uf de Chartä · Hinterpfupfige',
-  seoDescription: 'Wo isch das Kaff? S Quiz zu de Schwiizer Gmeinde: Find si uf de Chartä und forder dini Fründe zum Duell use. Gratis im Browser.',
+  // the title and description stay findable: nobody searches in dialect, and Google shows this page to Swiss searchers
+  seoTitle: n => `Schweizer Gemeinden-Quiz: alli ${n} uf de Chartä · Hinterpfupfige`,
+  seoDescription: n => `S Quiz zu allne ${n} Schweizer Gemeinden. Wie GeoGuessr, aber gratis und ohni Amäldig: find si uf de Chartä, im Duell gäge dini Fründe oder Kanton für Kanton.`,
+  homeHeading: n => `S Quiz zu allne ${n} Schwiizer Gmeinde`,
+  homeIntro: 'Wo isch Trubschachen, wo Rebévelier? Find Städt und Dörfer uf de Schwiizer Chartä: im Duell gäge dini Fründe, Kanton für Kanton oder eimal quer dur di ganz Schwiiz. Gratis, ohni Amäldig, ohni Wärbig.',
+  faqTitle: 'Frage',
+  faq: f => [
+    { q: 'Wie vill Gmeinde hät d Schwiiz?', a: `${f.n}, Stand ${f.year}. Di gröscht isch ${f.largest} mit ${f.largestPop} Iiwohner; di meischte Gmeinde hät de Kanton ${f.most} (${f.mostN}), di wenigschte händ ${f.fewest.join(' und ')} (je ${f.fewestN}).` },
+    { q: 'Gits es GeoGuessr für d Schwiiz?', a: 'Öppis Ähnlichs, mit Gmeinde statt Street View: Du gsehsch de Name und suechsch de Ort uf de Chartä. Forder dini Fründe per Link zum Duell use: Ihr überchömed di gliiche Gmeinde und spieled, wänn s eu passt. Gratis und ohni Konto.' },
+    { q: 'Gaht das au für d Schuel?', a: 'Ja: ohni Amäldig und ohni Wärbig. Bim Üebe chasch d Gmeinde nach Kanton und Grössi filtere, zum Bispil nur d Städt oder alli Gmeinde im Kanton Züri. Bi de Tour de Suisse chunnt jedi Gmeind eimal dra.' },
+    { q: 'Wohär chömed d Date?', a: 'D Lischte vo de Gmeinde isch vom Bundesamt für Statistik (über swiss-maps), Näme, Lag und Iiwohnerzahle vo Wikidata und swisstopo.' },
+  ],
   loading: 'Am Lade…',
   signInFailed: e => `Amälde hät nöd klappt: ${e}`,
   home: 'Startsite',
@@ -648,6 +679,7 @@ const KEY = 'hp:lang';
 
 // start page per language, prerendered for search engines; '/' forwards to one of them (scripts/prerender.mjs)
 export const LANG_PATHS: Record<Lang, string> = { gsw: '/ch', de: '/de', en: '/en' };
+export const HREFLANG: Record<Lang, string> = { gsw: 'de-CH', de: 'de', en: 'en' }; // hreflang has no gsw
 export const getPathLang = (path: string) => (Object.keys(LANG_PATHS) as Lang[]).find(l => LANG_PATHS[l] === path.replace(/\/$/, ''));
 
 // a language URL wins and sticks; otherwise de-CH browsers get Swiss German: it's a game among Swiss friends.
@@ -700,4 +732,14 @@ export function LangSelect() {
     setLang(l);
     if (getPathLang(location.pathname)) history.replaceState(null, '', LANG_PATHS[l]);
   }
+}
+
+// plain links between the start pages, for crawlers: the select in the account menu isn't one. A reload: the path sets the language.
+export function LangLinks() {
+  const { lang } = useContext(LangContext);
+  return (
+    <nav className="langlinks" aria-label={DICTS[lang].language}>
+      {LANGS.map(l => <a key={l.id} href={LANG_PATHS[l.id]} hrefLang={HREFLANG[l.id]} lang={l.id} aria-current={l.id === lang ? 'page' : undefined}>{l.label}</a>)}
+    </nav>
+  );
 }

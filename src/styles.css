@@ -388,6 +388,14 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 @media (prefers-reduced-motion: reduce) { .flip-inner { transition: none; animation: none; } }
 .landing-body { max-width: 520px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
 .landing-body .lead { color: var(--ink); font-size: 17px; }
+.landing-h1 { margin: 0 0 -8px; font: 800 26px/1.15 var(--f-sign); text-wrap: balance; }
+.faq { max-width: 760px; width: 100%; margin: 0 auto; display: grid; gap: 12px; border-top: 1px solid var(--rule); padding-top: 22px; }
+.faq h2 { margin: 0; font-family: var(--f-ui); }
+.faq > div { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 28px; }
+.faq h3 { margin: 0 0 4px; font: 800 16px/1.25 var(--f-sign); }
+.faq p { margin: 0; color: var(--muted); }
+.langlinks { display: flex; gap: 14px; }
+.langlinks a[aria-current] { color: var(--ink); }
 .steps { max-width: 760px; width: 100%; margin: 0 auto; display: grid; gap: 12px; border-top: 1px solid var(--rule); padding-top: 22px; }
 .steps h2 { margin: 0; font-family: var(--f-ui); }
 .steps ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
@@ -405,6 +413,7 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
   .landing-sign .tagline { font-size: clamp(13px, 4vw, 15px); padding: 2px 7px; }
   .landing-sign .flip-back p { font-size: clamp(10px, 3.1vw, 12.5px); line-height: 1.2; } /* German is the longest: 3 lines at 320px */
   .steps ol { grid-template-columns: 1fr; }
+  .faq > div { grid-template-columns: 1fr; }
   .steps li { grid-template-columns: 28px 1fr; align-items: center; gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .dotmap .pin .ring { animation: none; } }

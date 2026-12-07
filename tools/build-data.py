@@ -343,7 +343,7 @@ def main():
             t[0] += " " + CODES[t[1]]
 
     towns.sort(key=lambda t: -t[4])
-    data = {"towns": towns, "codes": CODES, "cnames": CNAMES}
+    data = {"year": int(YEAR), "towns": towns, "codes": CODES, "cnames": CNAMES}
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     print(f"{len(towns)} towns written to {OUT.name}", file=sys.stderr)
 

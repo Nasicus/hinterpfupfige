@@ -10,6 +10,7 @@ export const T: Town[] = (raw.towns as [string, number, number, number, number][
 // canton index = BFS canton number - 1
 export const CODES: string[] = raw.codes;
 export const CNAMES: string[] = raw.cnames;
+export const DATA_YEAR: number = raw.year; // the Gemeinden as of that year
 
 export type LevelId = 'cities' | 'towns' | 'villages' | 'all';
 

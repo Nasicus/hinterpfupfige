@@ -34,13 +34,16 @@ function DotMap() {
   );
 }
 
-export function Landing({ eyebrow, tagline, sign, back, facts, brand, children }: {
+export function Landing({ eyebrow, tagline, sign, back, facts, brand, heading, more, footer, children }: {
   eyebrow?: ReactNode;
   tagline?: string; // the start page's question above the sign, bigger than an eyebrow
   sign: string;
   back?: string; // the sign turns over to show this
   facts?: ReactNode;
   brand?: boolean; // small wordmark on top, for when the sign doesn't say Hinterpfupfige
+  heading?: string; // the page's h1, above the content: the sign then is only a picture of the name
+  more?: ReactNode; // after how the quiz works
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const t = useT();
@@ -57,17 +60,22 @@ export function Landing({ eyebrow, tagline, sign, back, facts, brand, children }
         <div className="landing-sign">
           {eyebrow && <div className="eyebrow">{eyebrow}</div>}
           {tagline && <p className="tagline">{tagline}</p>}
-          {back ? <FlipSign name={sign} back={back} /> : <div className="sign"><h1 className="sign-name">{sign}</h1></div>}
+          {back ? <FlipSign name={sign} back={back} isHeading={!heading} /> : <div className="sign"><SignName name={sign} isHeading={!heading} /></div>}
           {facts && <div className="facts">{facts}</div>}
         </div>
       </section>
-      <main className="landing-body">{children}</main>
+      <main className="landing-body">
+        {heading && <h1 className="landing-h1">{heading}</h1>}
+        {children}
+      </main>
       <section className="steps" aria-labelledby="how">
         <h2 id="how" className="eyebrow">{t.howTitle}</h2>
         <ol>{t.steps.map((s, k) => <li key={k}><span className="stepnum">{k + 1}</span>{s}</li>)}</ol>
         <p className="fairplay">{t.noGoogling}</p>
       </section>
+      {more}
       <footer className="landing-foot">
+        {footer}
         <Link to="/privacy">{t.privacy}</Link>
         <a href={`https://github.com/Nasicus/hinterpfupfige/commit/${__COMMIT__}`} className="commit">{__COMMIT__}</a>
       </footer>
@@ -75,13 +83,16 @@ export function Landing({ eyebrow, tagline, sign, back, facts, brand, children }
   );
 }
 
-function FlipSign({ name, back }: { name: string; back: string }) {
+const SignName = ({ name, isHeading }: { name: string; isHeading: boolean }) =>
+  isHeading ? <h1 className="sign-name">{name}</h1> : <div className="sign-name">{name}</div>;
+
+function FlipSign({ name, back, isHeading }: { name: string; back: string; isHeading: boolean }) {
   const [flipped, setFlipped] = useState(false);
   const [used, setUsed] = useState(false); // the first flip ends the one-time nudge: it would turn the sign back mid-flip
   return (
     <div className={`flip${flipped ? ' flipped' : ''}${used ? ' used' : ''}`} role="button" tabIndex={0} aria-pressed={flipped} onClick={handleFlip} onKeyDown={handleKeyDown}>
       <div className="flip-inner">
-        <div className="sign flip-face" aria-hidden={flipped}><h1 className="sign-name">{name}</h1></div>
+        <div className="sign flip-face" aria-hidden={flipped}><SignName name={name} isHeading={isHeading} /></div>
         <div className="sign flip-face flip-back" aria-hidden={!flipped}><p>{back}</p></div>
       </div>
     </div>

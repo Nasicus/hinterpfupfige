@@ -4,9 +4,8 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const SITE = 'https://hinterpfupfige.ch';
 const dist = new URL('../dist/', import.meta.url);
-const { renderHome, getDict, LANG_PATHS } = await import('../dist-ssr/prerender.js');
+const { renderHome, getDict, HREFLANG, LANG_PATHS, COUNT } = await import('../dist-ssr/prerender.js');
 
-const HREFLANG = { gsw: 'de-CH', de: 'de', en: 'en' };
 const OG_LOCALE = { gsw: 'de_CH', de: 'de_DE', en: 'en_US' };
 const langs = Object.keys(LANG_PATHS);
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -22,9 +21,11 @@ const fontPreloads = readdirSync(new URL('assets/', dist))
   .map(f => `<link rel="preload" href="/assets/${f}" as="font" type="font/woff2" crossorigin>`).join('\n');
 if (!fontPreloads) throw new Error('font files not found in dist/assets');
 
+// x-default is /en, not '/': '/' only forwards (by JS, to /en for unmatched languages), so it can't be a target of its own
+const X_DEFAULT = SITE + LANG_PATHS.en;
 const alternates = [
   ...langs.map(l => `<link rel="alternate" hreflang="${HREFLANG[l]}" href="${SITE}${LANG_PATHS[l]}">`),
-  `<link rel="alternate" hreflang="x-default" href="${SITE}/">`,
+  `<link rel="alternate" hreflang="x-default" href="${X_DEFAULT}">`,
 ].join('\n');
 
 function renderOg(title, description, url, locale) {
@@ -45,19 +46,21 @@ function renderOg(title, description, url, locale) {
 
 function renderPage(lang, url, extraHead = '') {
   const t = getDict(lang);
-  const ld = {
-    '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Hinterpfupfige', url,
-    description: t.seoDescription, inLanguage: HREFLANG[lang], applicationCategory: 'GameApplication',
+  const title = t.seoTitle(COUNT), description = t.seoDescription(COUNT);
+  // WebSite: the site name Google shows above the result
+  const ld = [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Hinterpfupfige', url: `${SITE}/` }, {
+    '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Hinterpfupfige', url, image: `${SITE}/og.png`,
+    description, inLanguage: HREFLANG[lang], applicationCategory: 'GameApplication',
     operatingSystem: 'Any', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'CHF' },
-  };
+  }];
   const head = [
     extraHead,
     fontPreloads,
-    `<title>${esc(t.seoTitle)}</title>`,
-    `<meta name="description" content="${esc(t.seoDescription)}">`,
+    `<title>${esc(title)}</title>`,
+    `<meta name="description" content="${esc(description)}">`,
     `<link rel="canonical" href="${url}">`,
     alternates,
-    renderOg(t.seoTitle, t.seoDescription, url, OG_LOCALE[lang]),
+    renderOg(title, description, url, OG_LOCALE[lang]),
     `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`,
   ].filter(Boolean).join('\n');
   return setSeo(template, head)
@@ -74,7 +77,7 @@ const forward = `<script>(function(){var l=(function(){try{return localStorage.g
 if(!l){l='en';for(var i=0;i<navigator.languages.length;i++){var x=navigator.languages[i];
 if(/^(gsw|de-CH|de-LI)/i.test(x)){l='gsw';break}if(/^de/i.test(x)){l='de';break}if(/^en/i.test(x))break}}
 var p=${JSON.stringify(LANG_PATHS)}[l]||'/en';location.replace(p+location.search+location.hash)})()</script>`;
-writeFileSync(new URL('index.html', dist), renderPage('en', SITE + '/', forward));
+writeFileSync(new URL('index.html', dist), renderPage('en', X_DEFAULT, forward)); // the same page as /en, so its canonical
 
 // duels, the game, new duel: personal or thin, keep them out of search; previews mostly come from invite links
 const gsw = getDict('gsw');
@@ -87,7 +90,7 @@ writeFileSync(new URL('app.html', dist), setSeo(template, [
 
 writeFileSync(new URL('robots.txt', dist), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 const links = [...langs.map(l => `    <xhtml:link rel="alternate" hreflang="${HREFLANG[l]}" href="${SITE}${LANG_PATHS[l]}"/>`),
-  `    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE}/"/>`].join('\n');
+  `    <xhtml:link rel="alternate" hreflang="x-default" href="${X_DEFAULT}"/>`].join('\n');
 writeFileSync(new URL('sitemap.xml', dist), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${langs.map(l => `  <url>\n    <loc>${SITE}${LANG_PATHS[l]}</loc>\n${links}\n  </url>`).join('\n')}

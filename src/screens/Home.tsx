@@ -2,16 +2,17 @@ import { useState } from 'react';
 import { Landing } from '../components/Landing';
 import { Safe } from '../components/Safe';
 import { getOpponent, getScoreboard, useMyDuels, getWinner, type Duel } from '../duel';
-import { useT, type Dict } from '../i18n';
+import { LangLinks, useT, type Dict } from '../i18n';
 import { Link, useTitle } from '../router';
 import { getPracticeSettings, useBest } from '../best';
 import { getProgress, getSettingScope, getTourName, useTours } from '../tour';
 import { formatNumber } from '../geo';
-import { T } from '../data';
+import { CNAMES, CODES, DATA_YEAR, T } from '../data';
 
 export function Home({ uid }: { uid: string | null }) {
   const t = useT();
-  useTitle(t.seoTitle);
+  const n = formatNumber(T.length);
+  useTitle(t.seoTitle(n));
   const duels = useMyDuels(uid);
   const yourTurn = duels?.filter(d => d.turn === uid) ?? [];
   const waiting = duels?.filter(d => d.status !== 'done' && d.turn !== uid) ?? [];
@@ -20,7 +21,9 @@ export function Home({ uid }: { uid: string | null }) {
   for (const d of duels ?? []) if (d.invite) accepted.set(d.invite, (accepted.get(d.invite) ?? 0) + 1);
 
   return (
-    <Landing sign="Hinterpfupfige" tagline="Wo isch das Kaff?" back={t.nameNote(formatNumber(T.length))}>
+    <Landing sign="Hinterpfupfige" tagline="Wo isch das Kaff?" back={t.nameNote(n)} heading={t.homeHeading(n)}
+      more={<Faq />} footer={<LangLinks />}>
+      <p className="lead">{t.homeIntro}</p>
       {/* the spaces between <b> and <span> keep the prerendered text readable for crawlers; flex drops them visually */}
       <section className="modes">
         <h2 className="group">{t.modesTogether}</h2>
@@ -40,6 +43,28 @@ export function Home({ uid }: { uid: string | null }) {
       </section>
     </Landing>
   );
+}
+
+function Faq() {
+  const t = useT();
+  return (
+    <section className="faq" aria-labelledby="faq">
+      <h2 id="faq" className="eyebrow">{t.faqTitle}</h2>
+      <div>{t.faq(getFacts()).map(f => <div key={f.q}><h3>{f.q}</h3><p>{f.a}</p></div>)}</div>
+    </section>
+  );
+}
+
+function getFacts() {
+  const counts = CODES.map((_, c) => T.filter(t => t.c === c).length);
+  const max = Math.max(...counts), min = Math.min(...counts);
+  const largest = T[0]; // T is sorted by population
+  return {
+    n: formatNumber(T.length), year: DATA_YEAR,
+    largest: largest.name, largestPop: formatNumber(largest.pop),
+    most: CNAMES[counts.indexOf(max)], mostN: formatNumber(max),
+    fewest: CNAMES.filter((_, c) => counts[c] === min), fewestN: formatNumber(min),
+  };
 }
 
 // limit: newest first, the rest behind a button
