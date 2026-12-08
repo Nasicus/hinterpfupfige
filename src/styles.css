@@ -293,6 +293,10 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 .t-hint b { font-weight: 500; opacity: .7; }
 .t-hint b:last-child { font-weight: 700; opacity: 1; }
 .t-hint b + b::before { content: "·"; margin: 0 6px; font-weight: 500; opacity: .5; }
+.t-notice {
+  background: var(--map-halo); color: var(--map-ink); font: 500 13px/1.25 var(--f-ui);
+  padding: 6px 11px; border-radius: 4px; box-shadow: 0 1px 4px rgb(0 0 0 / .3);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .sign-name, path.m-target { animation: none; }

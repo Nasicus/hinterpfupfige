@@ -17,6 +17,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PIN_TAP_PX = 20; // about the pin itself: a tap beside it moves the pin
 const DOUBLE_TAP_MS = 400; // quicker than this is a double-tap or double-click, never a decision
 const BASE_KEY = 'hp:basemap'; // only an explicit pick
+let googleFailed = false; // later games start on OSM instead of failing again, until a reload or a pick of Google
 const PIN_KEY = 'hp:pinFirst'; // '0': a mouse click guesses right away
 const PHONE = '(max-width: 860px) and (orientation: portrait)'; // landscape phones get the rail: a sheet would leave no map
 const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
@@ -53,8 +54,12 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   const [qStart, setQStart] = useState(() => saved.length < towns.length ? getQuestionStart(startKey, saved.length) : Date.now());
   const [now, setNow] = useState(() => Date.now());
   const [save, setSave] = useState<'idle' | 'saving' | 'error'>('idle');
-  const [base, setBaseId] = useState(() => BASEMAPS.find(b => b.id === localStorage.getItem(BASE_KEY))?.id ?? BASEMAPS[0].id);
+  const [base, setBaseId] = useState(() => {
+    const id = BASEMAPS.find(b => b.id === localStorage.getItem(BASE_KEY))?.id ?? BASEMAPS[0].id;
+    return id === 'google' && googleFailed ? 'osm' : id;
+  });
   const [toast, setToast] = useState<{ name: string; nbs: string[] } | null>(null);
+  const [mapNotice, setMapNotice] = useState(false);
   const [touch, setTouch] = useState(() => matchMedia('(pointer: coarse)').matches);
   const [pinFirst, setPinFirst] = useState(() => localStorage.getItem(PIN_KEY) !== '0');
   const touchRef = useRef(touch); // read in the click right after pointerdown, before a re-render
@@ -94,7 +99,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     return () => { resize.disconnect(); map.remove(); mapRef.current = null; };
   }, []);
 
-  useEffect(() => attachBasemap(mapRef.current!, base), [base]);
+  useEffect(() => attachBasemap(mapRef.current!, base, handleGoogleFail), [base]);
 
   // Leaflet and document listeners are bound once; the refs point them at this render's handlers
   const clickRef = useRef<(p: Pt, at: L.Point) => void>(() => {});
@@ -164,6 +169,11 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     const id = setTimeout(() => setToast(null), 2500);
     return () => clearTimeout(id);
   }, [toast]);
+  useEffect(() => {
+    if (!mapNotice) return;
+    const id = setTimeout(() => setMapNotice(false), 4500);
+    return () => clearTimeout(id);
+  }, [mapNotice]);
 
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   keyRef.current = handleKey;
@@ -211,16 +221,22 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
         {renderProg()}
       </div>
       {phase === 'ask' && hint > 0 && renderHintNames(town.nb.slice(0, hint).map(n => n.name))}
+      {mapNotice && renderMapNotice()}
     </div>;
   }
 
   function renderToast() {
-    return <div className={'toast' + (toast ? ' show' : '')} aria-hidden="true">
+    return <div className={'toast' + (toast || mapNotice ? ' show' : '')} aria-hidden="true">
       {toast && <>
         <span className="t-name">{toast.name}</span>
         {toast.nbs.length > 0 && renderHintNames(toast.nbs)}
       </>}
+      {mapNotice && renderMapNotice()}
     </div>;
+  }
+
+  function renderMapNotice() {
+    return <span className="t-notice">{t.googleMapDown}</span>;
   }
 
   function renderHintNames(names: string[]) {
@@ -375,7 +391,14 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
 
   function handleBaseChange(id: string) {
     localStorage.setItem(BASE_KEY, id);
+    googleFailed = false;
     setBaseId(id);
+  }
+
+  function handleGoogleFail() {
+    googleFailed = true;
+    setBaseId('osm'); // hp:basemap keeps Google, so the next page load tries it again
+    setMapNotice(true);
   }
 
   function handlePinFirstChange(v: string) {

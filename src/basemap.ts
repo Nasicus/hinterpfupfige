@@ -19,7 +19,9 @@ type CachedSession = { session: string; expiry: number; v: number; hiDpi: boolea
 async function getGoogleSession() {
   const hiDpi = devicePixelRatio > 1;
   const cached = JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null') as CachedSession | null;
-  if (cached?.v === STYLE_VERSION && cached.hiDpi === hiDpi && cached.expiry * 1000 > Date.now() + 3_600_000) return cached.session;
+  if (cached?.v === STYLE_VERSION && cached.hiDpi === hiDpi && cached.expiry * 1000 > Date.now() + 3_600_000) {
+    return { session: cached.session, cached: true };
+  }
   const res = await fetch(`https://tile.googleapis.com/v1/createSession?key=${GOOGLE_KEY}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -29,7 +31,7 @@ async function getGoogleSession() {
   if (!res.ok) throw new Error(`Map Tiles createSession: ${res.status}`);
   const s = await res.json();
   localStorage.setItem(SESSION_KEY, JSON.stringify({ session: s.session, expiry: Number(s.expiry), v: STYLE_VERSION, hiDpi }));
-  return s.session as string;
+  return { session: s.session as string, cached: false };
 }
 
 async function getGoogleCopyright(session: string, map: L.Map) {
@@ -44,9 +46,9 @@ async function getGoogleCopyright(session: string, map: L.Map) {
 
 export const escapeHtml = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
-// Shows a basemap and returns its cleanup. Google falls back to OSM when its session can't be created or its tiles
-// get rejected (daily quota used up, expired session, key changed).
-export function attachBasemap(map: L.Map, id: string) {
+// Shows a basemap and returns its cleanup. Google calls onGoogleFail when its session can't be created or its tiles
+// get rejected (daily quota used up, key changed); the caller switches to another map.
+export function attachBasemap(map: L.Map, id: string, onGoogleFail: () => void) {
   let layer: L.Layer | null = null;
   let logo: L.Control | null = null;
   let copyright = '';
@@ -55,7 +57,7 @@ export function attachBasemap(map: L.Map, id: string) {
   const b = BASEMAPS.find(x => x.id === id) ?? BASEMAPS[0];
 
   if (b.url) layer = L.tileLayer(b.url, b.o).addTo(map);
-  else getGoogleSession().then(showGoogle).catch(showFallback);
+  else getGoogleSession().then(showGoogle, handleFail);
 
   return () => {
     cancelled = true;
@@ -63,13 +65,17 @@ export function attachBasemap(map: L.Map, id: string) {
     layer?.remove();
   };
 
-  function showGoogle(s: string) {
+  function showGoogle({ session: s, cached }: { session: string; cached: boolean }) {
     if (cancelled) return;
+    removeGoogle();
+    layer?.remove();
     session = s;
     layer = L.tileLayer(`https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?session=${s}&key=${GOOGLE_KEY}`, { maxZoom: 18 })
       .once('tileerror', () => {
         localStorage.removeItem(SESSION_KEY);
-        showFallback(new Error('Map Tiles: tile rejected'));
+        // a cached session can go stale before its expiry: one fresh session before giving up
+        if (cached) getGoogleSession().then(showGoogle, handleFail);
+        else handleFail(new Error('Map Tiles: tile rejected'));
       })
       .addTo(map);
     // a control in the attribution's corner stacks above it, so the logo never covers the copyright (policy)
@@ -80,13 +86,10 @@ export function attachBasemap(map: L.Map, id: string) {
     updateCopyright();
   }
 
-  function showFallback(e: unknown) {
+  function handleFail(e: unknown) {
     if (cancelled) return;
     console.warn(e);
-    removeGoogle();
-    layer?.remove();
-    const osm = BASEMAPS.find(x => x.id === 'osm')!;
-    layer = L.tileLayer(osm.url!, osm.o).addTo(map);
+    onGoogleFail();
   }
 
   function removeGoogle() {
