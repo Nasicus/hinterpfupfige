@@ -6,7 +6,7 @@ import { PushButton } from '../components/PushButton';
 import { ShareButton } from '../components/ShareButton';
 import { CODES } from '../data';
 import {
-  abandonDuel, acceptInvite, createDuel, describe, startRound, getCopyId, getGuesses, getRoundWinner, getNextAction, getOpponent, isRoundDone, getScoreboard, getTotals, useDuel, useMyDuels, getWinner, type Duel,
+  abandonDuel, acceptInvite, createDuel, describe, getInviteLabel, startRound, getCopyId, getGuesses, getRoundWinner, getNextAction, getOpponent, isRoundDone, getScoreboard, getTotals, useDuel, useMyDuels, getWinner, type Duel,
 } from '../duel';
 import { db, getName } from '../firebase';
 import { formatClock, formatSecs, formatNumber, formatKm, getTally, getTone } from '../geo';
@@ -42,14 +42,14 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
   // the invite this duel is, or was copied from, and the duels it gave me so far
   const invite = d.invite ?? id;
   const copies = mine?.filter(c => c.invite === invite) ?? [];
-  const isInviteOpen = !!d.invite && !!mine?.some(x => x.id === d.invite);
+  const openInvite = d.invite ? mine?.find(x => x.id === d.invite) : undefined;
 
   return (
     <Page>
       <div className="vs">
         <div className="side"><span>{d.names[uid]}</span><b>{sb.me}</b><small>{formatNumber(sb.mePts)} {t.pts}</small></div>
         <div className="colon">:</div>
-        <div className="side them"><span>{oName ?? '?'}</span><b>{sb.them}</b><small>{formatNumber(sb.themPts)} {t.pts}</small></div>
+        <div className="side them"><span>{oName ?? (d.invitee ? `${d.invitee}?` : '?')}</span><b>{sb.them}</b><small>{formatNumber(sb.themPts)} {t.pts}</small></div>
       </div>
       <p className="status">{getStatusText(d, uid, t)}</p>
       <div className="actions">
@@ -62,7 +62,7 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
       </div>
       {d.status === 'open' && <p className="worth">{t.shareHint}</p>}
       {d.status === 'open' && <Accepted copies={copies} />}
-      {isInviteOpen && <p className="worth"><Link to={`/d/${invite}`}>{t.yourInvite}</Link>: {t.rowAccepted(copies.length)}</p>}
+      {openInvite && <p className="worth"><Link to={`/d/${invite}`}>{getInviteLabel(openInvite, t)}</Link>: {t.rowAccepted(copies.length)}</p>}
       <RoundsTable d={d} uid={uid} />
       <p className="worth">{describe(d.settings, t)}</p>
       {d.status === 'open' && d.createdBy === uid &&
@@ -85,7 +85,7 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
   async function handleRematch() {
     setBusy(true);
     try {
-      const nid = await createDuel(uid, getName() || d!.names[uid], d!.settings, { uid: o!, name: oName!, rematchOf: id });
+      const nid = await createDuel(uid, getName() || d!.names[uid], d!.settings, { opponent: { uid: o!, name: oName!, rematchOf: id } });
       go(`/d/${nid}/play`);
     } catch {
       setBusy(false);

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Landing } from '../components/Landing';
 import { Safe } from '../components/Safe';
-import { getOpponent, getScoreboard, useMyDuels, getWinner, type Duel } from '../duel';
+import { getInviteLabel, getOpponent, getScoreboard, useMyDuels, getWinner, type Duel } from '../duel';
 import { LangLinks, useT, type Dict } from '../i18n';
 import { Link, useTitle } from '../router';
 import { getPracticeSettings, useBest } from '../best';
@@ -93,7 +93,7 @@ function DuelRow({ d, uid }: { d: Duel; uid: string }) {
   return (
     <li>
       <Link to={`/d/${d.id}`} className="duelrow">
-        <span className="who">{o ? d.names[o] : <i>{t.yourInvite}</i>}<small>{getStatus(d, uid, t)}</small></span>
+        <span className="who">{o ? d.names[o] : <i>{getInviteLabel(d, t)}</i>}<small>{getStatus(d, uid, t)}</small></span>
         {o && <span className="score">{sb.me} : {sb.them}</span>}
       </Link>
     </li>

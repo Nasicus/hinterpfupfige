@@ -23,6 +23,7 @@ export type Duel = {
   status: 'open' | 'active' | 'done';
   abandonedBy?: string; // the player who ended it early: done, without a winner
   invite?: string; // the open duel it was copied from: everyone who accepts an invite link gets their own duel
+  invitee?: string; // whom an open duel is meant for, a note for the inviter to tell invites apart
   createdAt: Timestamp | null;
   updatedAt: Timestamp | null;
 };
@@ -89,6 +90,8 @@ export function getScoreboard(d: Duel, uid: string) {
   return sb;
 }
 
+export const getInviteLabel = (d: Duel, t: Dict) => d.invitee ? t.inviteFor(d.invitee) : t.yourInvite;
+
 export function describe(s: Settings, t: Dict) {
   const region = s.canton ? CNAMES[CODES.indexOf(s.canton)] : t.allOfSwitzerlandLower;
   const time = s.timeLimit ? t.timePerTown(formatLimit(s.timeLimit)) : t.unlimitedTime;
@@ -107,12 +110,14 @@ export function getWinner(d: Duel) {
 
 // ---------- writes ----------
 
-// a rematch seats the opponent right away; rematchOf lets firestore.rules check that the two already played
-export async function createDuel(uid: string, name: string, settings: Settings, opponent?: { uid: string; name: string; rematchOf: string }) {
+// opponent: a rematch, seated right away, rematchOf lets firestore.rules check that the two already played; else an open duel
+export async function createDuel(uid: string, name: string, settings: Settings,
+  { opponent, invitee }: { opponent?: { uid: string; name: string; rematchOf: string }; invitee?: string } = {}) {
   const ref = doc(collection(db, 'duels'));
   const d = {
     createdBy: uid,
     ...(opponent && { rematchOf: opponent.rematchOf }),
+    ...(!opponent && invitee && { invitee }),
     players: opponent ? [uid, opponent.uid] : [uid],
     names: { [uid]: name, ...(opponent && { [opponent.uid]: opponent.name }) },
     settings,
