@@ -805,6 +805,23 @@ export function LangProvider({ children, initial }: { children: ReactNode; initi
 
 export const useT = () => DICTS[useContext(LangContext).lang];
 export const useLang = () => useContext(LangContext).lang;
+
+// relative within a week, a date before
+export function useAgo() {
+  const lang = useLang();
+  const t = DICTS[lang];
+  return (ms: number) => {
+    const min = Math.floor((Date.now() - ms) / 60000);
+    if (min < 1) return t.justNow;
+    if (min < 60) return t.ago(min, 'min');
+    if (min < 24 * 60) return t.ago(Math.floor(min / 60), 'h');
+    if (min < 7 * 24 * 60) return t.ago(Math.floor(min / (24 * 60)), 'd');
+    const date = new Date(ms);
+    const year = date.getFullYear() !== new Date().getFullYear() ? '2-digit' : undefined;
+    return date.toLocaleDateString(HREFLANG[lang], { day: 'numeric', month: 'short', year });
+  };
+}
+
 export const getDict = (l: Lang) => DICTS[l];
 
 export function LangSelect() {

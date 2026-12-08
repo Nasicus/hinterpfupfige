@@ -182,7 +182,7 @@ export const startRound = (id: string, uid: string, r: number) => mutate(id, d =
 export const saveGuess = (id: string, uid: string, r: number, idx: number, g: Guess) => mutate(id, d => {
   const gs = getGuesses(d, uid, r);
   if (gs.length !== idx || getNextAction(d, uid)?.r !== r) return null;
-  return { results: { ...d.results, [uid]: { ...d.results[uid], [`r${r}`]: [...gs, g] } } };
+  return { results: { ...d.results, [uid]: { ...d.results[uid], [`r${r}`]: [...gs, { ...g, at: Date.now() }] } } };
 });
 
 // A guest's seat in each of its duels moves to its account (account.ts). A duel between the two stays

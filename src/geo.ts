@@ -3,7 +3,8 @@ import { T, type Town } from './data';
 export type Pt = { lat: number; lon: number };
 // a town as frozen into a duel: survives data rebuilds and yearly Gemeinde mergers
 export type Snap = { name: string; c: number; lat: number; lon: number; pop: number; nb: { name: string; lat: number; lon: number }[] };
-export type Guess = { g: Pt | null; d: number | null; pts: number; hint: number; ms: number; timedOut?: true };
+// at: when it was saved, client clock; duels only, and only since Dec 2026
+export type Guess = { g: Pt | null; d: number | null; pts: number; hint: number; ms: number; timedOut?: true; at?: number };
 
 const rad = Math.PI / 180;
 export function getDistance(a: Pt, b: Pt) {

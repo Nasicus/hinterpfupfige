@@ -10,7 +10,7 @@ import {
 } from '../duel';
 import { db, getName } from '../firebase';
 import { formatClock, formatSecs, formatNumber, formatKm, getTally, getTone } from '../geo';
-import { useT, type Dict } from '../i18n';
+import { useAgo, useT, type Dict } from '../i18n';
 import { go, Link, useTitle } from '../router';
 
 export function DuelView({ id, uid }: { id: string; uid: string }) {
@@ -131,6 +131,7 @@ function getStatusText(d: Duel, uid: string, t: Dict) {
 
 function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
   const t = useT();
+  const ago = useAgo();
   const o = getOpponent(d, uid);
   return (
     <ol className="rounds">
@@ -141,11 +142,12 @@ function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
         const me = getGuesses(d, uid, r), them = o ? getGuesses(d, o, r) : [];
         const won = getRoundWinner(d, r);
         const mt = getTally(me), tt = getTally(them);
+        const at = Math.max(0, ...[...me, ...them].map(g => g.at ?? 0)); // the round's last guess, by either
         // equal points: time decided, so show it
         const time = (x: typeof mt) => both && mt.pts === tt.pts && <small>{formatClock(x.ms)}</small>;
         const head = (
           <>
-            <span className="rl">{t.roundN(r + 1)}</span>
+            <span className="rlabel"><span className="rl">{t.roundN(r + 1)}</span>{at > 0 && <small className="rago">{ago(at)}</small>}</span>
             <span className={'rv' + (both && won === uid ? ' rwin' : '')}>{mine ? formatNumber(mt.pts) : me.length ? '…' : '–'}{time(mt)}</span>
             <span className={'rv' + (both && won === o ? ' rwin' : '')}>{both ? formatNumber(tt.pts) : theirs ? <span title={t.playedHidden}>✓</span> : '–'}{time(tt)}</span>
           </>
