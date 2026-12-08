@@ -10,7 +10,7 @@ export function usePush(uid: string | null) {
   const [, setTick] = useState(0);
   const state = getPushState();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   return { state, busy, error, enable: handleEnable, mute: handleMute };
 
   async function handleEnable() {
@@ -20,7 +20,7 @@ export function usePush(uid: string | null) {
     try {
       await enablePush(uid, lang);
     } catch (e) {
-      setError((e as { code?: string }).code ?? String(e));
+      setError(e);
     } finally {
       setBusy(false);
       setTick(n => n + 1);
@@ -44,7 +44,7 @@ export function PushLine({ push }: { push: Push }) {
   if (state === 'denied') return <p className="worth">{t.pushBlocked}</p>;
   return <>
     <button className="btn" onClick={push.enable} disabled={busy}><BellIcon />{t.pushEnable}</button>
-    {error && <p className="worth bad">{t.pushFailed(error)}</p>}
+    {error != null && <p className="worth bad">{isBravePushOff(error) ? t.pushBrave : t.pushFailed(toErrorText(error))}</p>}
   </>;
 }
 
@@ -64,6 +64,17 @@ export function PushBell({ push }: { push: Push }) {
 // the duel page's "notify me", outside the menu
 export function PushButton({ uid }: { uid: string }) {
   return <PushLine push={usePush(uid)} />;
+}
+
+// pushManager.subscribe throws a DOMException, whose code is a number; Firebase's errors have a string code
+function toErrorText(e: unknown) {
+  const code = (e as { code?: unknown }).code;
+  return typeof code === 'string' ? code : e instanceof Error ? e.message : String(e);
+}
+
+// Brave has no push service until "Use Google services for push messaging" is on, subscribing aborts
+function isBravePushOff(e: unknown) {
+  return 'brave' in navigator && e instanceof DOMException && e.name === 'AbortError';
 }
 
 function BellIcon({ filled, off }: { filled?: boolean; off?: boolean }) {
