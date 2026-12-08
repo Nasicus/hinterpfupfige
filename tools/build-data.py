@@ -3,9 +3,11 @@
 
 Which municipalities exist: swiss-maps topojson (BFS numbers, one file per year).
 Names (German label), population, canton: Wikidata.
-Coordinates: swisstopo settlement ("Ort") of the same name inside the municipality, else Wikidata
-(merged ones like Val-de-Ruz). Wikidata points are often arcminute-rounded (~1 km off) or just
-somewhere in the municipality (Cevio, 8 km).
+Coordinates: OpenStreetMap admin_centre, else a place node of the same name inside the municipality,
+so the pin sits on the OSM basemap's label (Emmen), and on the seat where it's not the namesake
+(Rotkreuz for Risch). Else swisstopo settlement, else Wikidata: its points are often arcminute-rounded
+(~1 km off) or just somewhere in the municipality (Cevio, 8 km). swisstopo label points alone put
+Emmen 2 km off, in a forest.
 
 Usage: python3 tools/build-data.py [year]   (default 2026)
 """
@@ -28,6 +30,8 @@ YEAR = sys.argv[1] if len(sys.argv) > 1 else "2026"
 SWISS_MAPS = f"https://cdn.jsdelivr.net/npm/swiss-maps@4.7.0/{YEAR}/ch-combined.json"
 # QLever's Wikidata mirror: query.wikidata.org takes the same query but rate-limits down to 1 req/min
 WIKIDATA = "https://qlever.dev/api/wikidata"
+OVERPASS = ("https://overpass.osm.ch/api/interpreter",
+            "https://overpass-api.de/api/interpreter")
 GEOADMIN_SEARCH = "https://api3.geo.admin.ch/rest/services/api/SearchServer"
 SWISSNAMES = ("https://data.geo.admin.ch/ch.swisstopo.swissnames3d/swissnames3d_2025/"
               "swissnames3d_2025_2056.csv.zip")
@@ -48,11 +52,11 @@ CNAMES = ["Zürich", "Bern", "Luzern", "Uri", "Schwyz", "Obwalden", "Nidwalden",
 SIZES = ["< 20", "20 bis 49", "50 bis 99", "100 bis 999", "1'000 bis 1'999", "2'000 bis 9'999",
          "10'000 bis 49'999", "50'000 bis 100'000", "> 100'000"]
 
+PLACE_RANK = {"city": 4, "town": 3, "village": 2, "hamlet": 1}
+STOP_WORDS = {"val", "mont", "haut", "bas", "près"}
+
 # German names Wikidata doesn't use as label, keyed by BFS number
 NAME_FIX = {2196: "Freiburg"}  # label is "Freiburg im Üechtland"
-# (lon, lat) by BFS number where both sources miss: Lausanne's Wikidata point is rounded, the swisstopo
-# polygon centre sits in Prélaz; this is Place de la Palud
-COORD_FIX = {5586: (6.6323, 46.5222)}
 
 # "mul" label is the fallback for the few items without a German one
 SPARQL = """
@@ -72,23 +76,48 @@ SELECT ?bfs ?labelDe ?labelMul ?coord ?pop ?popdate ?cantonCode WHERE {
 }
 """
 
+OVERPASS_RELS = """
+[out:json][timeout:120];
+rel["boundary"="administrative"]["admin_level"="8"]["swisstopo:BFS_NUMMER"](45.8,5.9,47.9,10.6)->.m;
+(.m; node(r.m:"admin_centre"););
+out body;
+"""
 
-def fetch_json(url, accept=None, tries=4):
+OVERPASS_PLACES = """
+[out:json][timeout:120];
+node["place"~"^(city|town|village|hamlet)$"]["name"](45.8,5.9,47.9,10.6);
+out body;
+"""
+
+
+def fetch_json(url, accept=None, data=None, tries=4):
     headers = {"User-Agent": UA}
     if accept:
         headers["Accept"] = accept
     for attempt in range(tries):
         try:
-            req = urllib.request.Request(url, headers=headers)
+            req = urllib.request.Request(url, data=data, headers=headers)
             with urllib.request.urlopen(req, timeout=300) as r:
                 return json.load(r)
         except urllib.error.HTTPError as err:
-            # query services rate-limit hard at times (query.wikidata.org down to 1 req/min)
-            if err.code != 429 or attempt == tries - 1:
+            if err.code not in (429, 502, 503, 504) or attempt == tries - 1:
                 raise
-            wait = int(err.headers.get("Retry-After") or 60)
-            print(f"rate-limited, retrying in {wait}s", file=sys.stderr)
+            wait = int(err.headers.get("Retry-After") or (15 * (attempt + 1)))
+            print(f"HTTP {err.code}, retrying in {wait}s", file=sys.stderr)
             time.sleep(wait)
+
+
+def fetch_overpass(query):
+    payload = urllib.parse.urlencode({"data": query}).encode()
+    for endpoint in OVERPASS:
+        try:
+            res = fetch_json(endpoint, data=payload, tries=3)
+            if "remark" in res:  # a timeout still answers 200, with partial elements
+                raise RuntimeError(res["remark"])
+            return res
+        except Exception as err:
+            print(f"Overpass {endpoint} failed: {err}", file=sys.stderr)
+    raise RuntimeError("every Overpass endpoint failed")
 
 
 def decode_arcs(topo):
@@ -122,9 +151,10 @@ def polygons(geom, arcs):
 
 def name_keys(name):
     """Spellings that should match: 'Reinach (BL)' = 'Reinach BL' ~ 'Reinach', 'b.' = 'bei',
-    'Saint-Imier' = 'St-Imier', 'd’Oex' = 'd'Oex'."""
+    'Saint-Imier' = 'St-Imier', 'S. Antonino' = 'Sant'Antonino', 'd’Oex' = 'd'Oex'."""
     n = re.sub(r"\bb\.\s*", "bei ", name.casefold().replace("’", "'").replace("œ", "oe"))
     n = re.sub(r"\bsainte?-", lambda m: "ste-" if m[0] == "sainte-" else "st-", n)
+    n = re.sub(r"\bs\.\s*", "sant'", n)
     n = " ".join(n.replace("(", " ").replace(")", " ").split())
     keys = {n}
     m = re.fullmatch(r"(.+) ([a-z]{2})", n)
@@ -138,25 +168,75 @@ def heads(key):
     return {h for m in re.finditer(r"[ \-/–]", key) if len(h := key[:m.start()].strip()) >= 3}
 
 
+def strip_qualifier(key):
+    """'wohlen bei bern' -> 'wohlen', 'langnau am albis' -> 'langnau'."""
+    m = re.match(r"^(.+?)\s+(?:bei|am|im|an der|in der)\s+", key)
+    return m[1] if m and len(m[1]) >= 3 else None
+
+
+def split_compound(key):
+    """Double names like 'brig-glis' or 'ilanz/glion' -> [(0, 'brig'), (1, 'glis')].
+    Skips valley/French phrases like 'val-de-travers'."""
+    if re.search(r"\b(?:de|du|des|en|sur|sous|les|la|le|lès|au|aux|d'|di)\b", key):
+        return []
+    segs = [s.strip() for s in re.split(r"\s*[-/–]\s*", key) if len(s.strip()) >= 3]
+    if len(segs) < 2:
+        return []
+    return [(idx, s) for idx, s in enumerate(segs) if s not in STOP_WORDS]
+
+
+def load_osm():
+    """OSM municipalities by BFS number -> (admin_centre node, name), and place nodes on a 5 km grid."""
+    rels_data = fetch_overpass(OVERPASS_RELS)["elements"]
+    rel_nodes = {el["id"]: el for el in rels_data if el["type"] == "node"}
+    osm_rels = {}
+    for el in rels_data:
+        if el["type"] != "relation":
+            continue
+        tags = el.get("tags", {})
+        b = tags.get("swisstopo:BFS_NUMMER")
+        if not b or not b.isdigit():
+            continue
+        ac = next((rel_nodes[m["ref"]] for m in el.get("members", [])
+                   if m["type"] == "node" and m["role"] == "admin_centre" and m["ref"] in rel_nodes), None)
+        osm_rels[int(b)] = (ac, tags.get("name"))
+
+    pgrid = {}
+    for nd in fetch_overpass(OVERPASS_PLACES)["elements"]:
+        tags = nd.get("tags", {})
+        pl = tags.get("place")
+        if pl not in PLACE_RANK:
+            continue
+        e_km, n_km = lv95_km(nd["lon"], nd["lat"])
+        pop_s = tags.get("population", "").replace("'", "").replace(" ", "")
+        pop = int(pop_s) if pop_s.isdigit() else 0
+        inames = {tags.get(k, "") for k in ("name", "name:de", "alt_name", "short_name")} - {""}
+        ikeys = {k for n in inames for k in name_keys(n)}
+        item = (e_km, n_km, PLACE_RANK[pl], pop, nd["lon"], nd["lat"], ikeys)
+        pgrid.setdefault((int(e_km // 5), int(n_km // 5)), []).append(item)
+    return osm_rels, pgrid
+
+
 def load_places():
-    """swissNAMES3D settlements, as (by name key, by head of a longer name) -> [(e_km, n_km, size, name)].
-    German exonyms (Genf, Sitten) included. E/N can be 2 km off the village (Tuggen), so it serves
-    to find the name: search_ort has the real point."""
+    """swissNAMES3D settlements, as (by name key, by head of a longer name, 5 km grid) -> [(e_km, n_km,
+    size, name)]. German exonyms (Genf, Sitten) included. E/N can be 2 km off the village (Tuggen), so it
+    serves to find the name: search_ort has the real point."""
     req = urllib.request.Request(SWISSNAMES, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=300) as r:
         z = zipfile.ZipFile(io.BytesIO(r.read()))
-    exact, longer = {}, {}
+    exact, longer, ogrid = {}, {}, {}
     with z.open("swissNAMES3D_PLY.csv") as f:
         for row in csv.DictReader(io.TextIOWrapper(f, "utf-8-sig"), delimiter=";"):
             if row["OBJEKTART"] != "Ort":
                 continue
             size = SIZES.index(row["EINWOHNERKATEGORIE"]) if row["EINWOHNERKATEGORIE"] in SIZES else 0
             p = (float(row["E"]) / 1000, float(row["N"]) / 1000, size, row["NAME"])
+            ogrid.setdefault((int(p[0] // 5), int(p[1] // 5)), []).append(p)
             for k in name_keys(row["NAME"]):
                 exact.setdefault(k, []).append(p)
                 for h in heads(k):
                     longer.setdefault(h, []).append(p)
-    return exact, longer
+    return exact, longer, ogrid
 
 
 def search_ort(name):
@@ -228,6 +308,82 @@ def centroid(r):
     return cx / (6 * a), cy / (6 * a)
 
 
+def query_grid(grid, rings_km, near):
+    xs = [p[0] for r in rings_km for p in r]
+    ys = [p[1] for r in rings_km for p in r]
+    minx, maxx, miny, maxy = min(xs) - 0.5, max(xs) + 0.5, min(ys) - 0.5, max(ys) + 0.5
+    return [
+        p
+        for gx in range(int(minx // 5), int(maxx // 5) + 1)
+        for gy in range(int(miny // 5), int(maxy // 5) + 1)
+        for p in grid.get((gx, gy), ())
+        if minx <= p[0] <= maxx and miny <= p[1] <= maxy and near(p[:2])
+    ]
+
+
+def match_osm_place(in_muni, keys, ref):
+    """Match an OSM place node inside the municipality: exact name, qualifier-stripped, or compound part."""
+    stripped = {q for k in keys if (q := strip_qualifier(k))}
+    parts = {}
+    for k in keys:
+        for idx, seg in split_compound(k):
+            parts[seg] = min(parts.get(seg, idx), idx)
+
+    exact_hits, strip_hits, part_hits = [], [], []
+    for item in in_muni:
+        ikeys = item[6]
+        if ikeys & keys:
+            exact_hits.append(item)
+        elif ikeys & stripped:
+            strip_hits.append(item)
+        else:
+            idxs = [idx for seg, idx in parts.items()
+                    if any(ik == seg or ik.startswith(seg + "-") or ik.startswith(seg + " ") for ik in ikeys)]
+            if idxs:
+                part_hits.append((min(idxs), item))
+
+    def get_rank(it, idx=0):
+        return (it[2], it[3], -idx, -math.dist(it[:2], ref) if ref else 0)
+
+    if exact_hits:
+        best = max(exact_hits, key=get_rank)
+        return (best[4], best[5]), "osm_exact"
+    if strip_hits:
+        best = max(strip_hits, key=get_rank)
+        return (best[4], best[5]), "osm_strip"
+    if part_hits:
+        best = max(part_hits, key=lambda x: get_rank(x[1], x[0]))[1]
+        return (best[4], best[5]), "osm_part"
+    return None, None
+
+
+def pick_coord(ac, keys, good, polys, rings_km, pgrid, places):
+    """((lon, lat), None) or (None, swissNAMES3D Ort to look up with search_ort), and the source."""
+    ref = lv95_km(*good[0]) if good else None
+    # border tolerance only because the topojson is simplified
+    near = lambda pt: inside(pt, rings_km) or edge_dist(pt, rings_km) < 0.3
+    by_size = lambda p: (p[2], -math.dist(p[:2], ref) if ref else 0)
+    if ac and near(lv95_km(ac["lon"], ac["lat"])):
+        return (ac["lon"], ac["lat"]), None, "osm_ac"
+    coord, src = match_osm_place(query_grid(pgrid, rings_km, near), keys, ref)
+    if coord:
+        return coord, None, src
+    exact, longer, ogrid = places
+    # same name, else qualified ('Egg b. Zürich', 'Davos Platz'), else first part ('Brig-Glis')
+    for cands in ([p for k in keys for p in exact.get(k, [])],
+                  [p for k in keys for p in longer.get(k, [])],
+                  [p for k in keys for h in heads(k) for p in exact.get(h, [])]):
+        if hits := {p for p in cands if near(p[:2])}:
+            return None, max(hits, key=by_size), "sn_match"
+    if good and not coarse(good[0]):
+        return good[0], None, "wd_fine"
+    if in_muni := query_grid(ogrid, rings_km, near):
+        return None, max(in_muni, key=by_size), "sn_biggest"
+    if good:
+        return good[0], None, "wd_coarse"
+    return centroid(max((p[0] for p in polys), key=lambda r: abs(area(r)))), None, "centroid"
+
+
 def main():
     topo = fetch_json(SWISS_MAPS)
     arcs = decode_arcs(topo)
@@ -237,7 +393,8 @@ def main():
     country = [r for g in topo["objects"]["country"]["geometries"] for poly in polygons(g, arcs)
                for r in poly]
     country = [[lv95_km(*p) for p in r] for r in country]
-    exact, longer = load_places()
+    osm_rels, pgrid = load_osm()
+    places = load_places()
 
     rows = fetch_json(f"{WIKIDATA}?{urllib.parse.urlencode({'query': SPARQL})}",
                       "application/sparql-results+json")["results"]["bindings"]
@@ -266,7 +423,7 @@ def main():
     if missing:
         print(f"not on Wikidata as municipality, skipped: BFS {missing}", file=sys.stderr)
 
-    picked, moved, unmatched = [], [], []
+    picked, sources, moved = [], Counter(), []
     for bfs, e in wd.items():
         if not (e["name"] and e["coords"] and e["pops"] and e["canton"] in CODES):
             print(f"incomplete on Wikidata, skipped: BFS {bfs} {e}", file=sys.stderr)
@@ -278,36 +435,24 @@ def main():
         good = ([c for c in e["coords"] if inside(lv95_km(*c), rings_km)]
                 or [c for c in e["coords"] if edge_dist(lv95_km(*c), rings_km) < 1.5
                     and inside(lv95_km(*c), country)])
-        # border tolerance only because the topojson is simplified
-        near = lambda p: inside(p[:2], rings_km) or edge_dist(p[:2], rings_km) < 0.3
-        keys = {k for n in e["labels"] | {name} for k in name_keys(n)}
-        # same name, else qualified ('Egg b. Zürich', 'Davos Platz'), else first part ('Brig-Glis')
-        for cands in ([p for k in keys for p in exact.get(k, [])],
-                      [p for k in keys for p in longer.get(k, [])],
-                      [p for k in keys for h in heads(k) for p in exact.get(h, [])]):
-            if hits := {p for p in cands if near(p)}:
-                break
-        ort = None
-        if hits:
-            ref = lv95_km(*good[0]) if good else None
-            ort = max(hits, key=lambda p: (p[2], -math.dist(p[:2], ref) if ref else 0))
-        elif good:
-            unmatched.append(name)
-        else:
-            print(f"{e['name']}: Wikidata coordinate outside municipality, using centroid",
-                  file=sys.stderr)
-        picked.append((bfs, e, name, good, ort, polys))
+        ac, rel_name = osm_rels.get(bfs, (None, None))
+        keys = {k for n in e["labels"] | {name, rel_name or ""} if n for k in name_keys(n)}
+        coord, ort, src = pick_coord(ac, keys, good, polys, rings_km, pgrid, places)
+        if src == "centroid":
+            print(f"{name}: no coordinate inside municipality, using centroid", file=sys.stderr)
+        sources[src] += 1
+        picked.append((e, name, good, coord, ort))
 
     with ThreadPoolExecutor(4) as ex:
-        ort_names = sorted({o[3] for *_, o, _ in picked if o})
+        ort_names = sorted({o[3] for *_, o in picked if o})
         labels = dict(zip(ort_names, ex.map(search_ort, ort_names)))
 
     towns = []
-    for bfs, e, name, good, ort, polys in picked:
-        if bfs in COORD_FIX:
-            lon, lat = COORD_FIX[bfs]
-        elif ort:
-            pts = [(not exact, math.dist(p, ort[:2]), p) for p, exact in labels[ort[3]]
+    for e, name, good, coord, ort in picked:
+        if coord:
+            lon, lat = coord
+        else:
+            pts = [(not is_exact, math.dist(p, ort[:2]), p) for p, is_exact in labels[ort[3]]
                    if math.dist(p, ort[:2]) < 3]
             if pts:
                 lon, lat = wgs84(*min(pts)[2])
@@ -315,18 +460,13 @@ def main():
                 lon, lat = good[0]
             else:
                 lon, lat = wgs84(*ort[:2])
-        elif good:
-            lon, lat = good[0]
-        else:
-            lon, lat = centroid(max((p[0] for p in polys), key=lambda r: abs(area(r))))
         if good and (d := math.dist(lv95_km(lon, lat), lv95_km(*good[0]))) > 2:
             moved.append((d, name))
         pop = int(e["pops"][max(e["pops"])])  # latest dated value
         towns.append([name, CODES.index(e["canton"]),
                       round(lat, 5), round(lon, 5), pop])
 
-    print(f"no swisstopo settlement, Wikidata coordinate kept ({len(unmatched)}): "
-          + ", ".join(sorted(unmatched)), file=sys.stderr)
+    print(f"coordinate sources: {dict(sources.most_common())}", file=sys.stderr)
     print(f"moved >2 km from Wikidata ({len(moved)}): "
           + ", ".join(f"{n} {d:.1f}" for d, n in sorted(moved, reverse=True)), file=sys.stderr)
 
