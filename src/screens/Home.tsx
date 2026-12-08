@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Landing } from '../components/Landing';
 import { Safe } from '../components/Safe';
 import { getInviteLabel, getOpponent, getScoreboard, useMyDuels, getWinner, type Duel } from '../duel';
-import { LangLinks, useT, type Dict } from '../i18n';
+import { HREFLANG, LangLinks, useLang, useT, type Dict, type Lang } from '../i18n';
 import { Link, useTitle } from '../router';
 import { getPracticeSettings, useBest } from '../best';
 import { getProgress, getSettingScope, getTourName, useTours } from '../tour';
@@ -88,13 +88,17 @@ function DuelList({ title, duels, uid, limit }: { title: string; duels: Duel[]; 
 
 function DuelRow({ d, uid }: { d: Duel; uid: string }) {
   const t = useT();
+  const lang = useLang();
   const o = getOpponent(d, uid);
   const sb = getScoreboard(d, uid);
   return (
     <li>
       <Link to={`/d/${d.id}`} className="duelrow">
         <span className="who">{o ? d.names[o] : <i>{getInviteLabel(d, t)}</i>}<small>{getStatus(d, uid, t)}</small></span>
-        {o && <span className="score">{sb.me} : {sb.them}</span>}
+        <span className="when">
+          {o && <span className="score">{sb.me} : {sb.them}</span>}
+          <small>{formatAgo(o ? d.updatedAt : d.createdAt, t, lang)}</small>
+        </span>
       </Link>
     </li>
   );
@@ -111,6 +115,19 @@ function getStatus(d: Duel, uid: string, t: Dict) {
   if (d.turn === uid) return `${r} · ${t.rowYourTurn}`;
   if (!o) return `${r} · ${t.rowWaitingAccept}`;
   return `${r} · ${t.rowWaitingFor(d.names[o])}`;
+}
+
+// relative within a week, a date before; null is a write still pending
+function formatAgo(ts: Duel['updatedAt'], t: Dict, lang: Lang) {
+  const ms = ts?.toMillis() ?? Date.now();
+  const min = Math.floor((Date.now() - ms) / 60000);
+  if (min < 1) return t.justNow;
+  if (min < 60) return t.ago(min, 'min');
+  if (min < 24 * 60) return t.ago(Math.floor(min / 60), 'h');
+  if (min < 7 * 24 * 60) return t.ago(Math.floor(min / (24 * 60)), 'd');
+  const date = new Date(ms);
+  const year = date.getFullYear() !== new Date().getFullYear() ? '2-digit' : undefined;
+  return date.toLocaleDateString(HREFLANG[lang], { day: 'numeric', month: 'short', year });
 }
 
 // the progress of the tour last played; nothing before the first town
