@@ -620,7 +620,7 @@ const gsw: Dict = {
   rowWaitingAccept: 'am Warte, bis öpper aanimmt',
   rowAccepted: n => n === 1 ? '1 hät aagnoh' : `${n} händ aagnoh`,
   rowWaitingFor: name => `${name} isch dra`,
-  justNow: 'grad äbe',
+  justNow: 'vor churzem',
   ago: (n, unit) => unit === 'd' ? `vor ${n} ${pluralize(n, 'Tag', 'Täg')}` : `vor ${n} ${unit === 'h' ? 'Std.' : 'Min.'}`,
   youWon: 'Gunne',
   theyWon: name => `${name} hät gunne`,
