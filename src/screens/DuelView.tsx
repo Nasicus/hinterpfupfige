@@ -16,6 +16,7 @@ import { go, Link, useTitle } from '../router';
 export function DuelView({ id, uid }: { id: string; uid: string }) {
   const t = useT();
   const { duel: d, error, loading } = useDuel(id, uid);
+  const mine = useMyDuels(uid);
   useTitle(!d ? 'Hinterpfupfige'
     : d.players.includes(uid) ? `${d.players.map(p => d.names[p]).join(' vs ')} · Hinterpfupfige`
     : `${t.challengesYou(d.names[d.players[0]])} · Hinterpfupfige`);
@@ -38,6 +39,10 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
   const oName = o ? d.names[o] : null;
   const action = getNextAction(d, uid);
   const sb = getScoreboard(d, uid);
+  // the invite this duel is, or was copied from, and the duels it gave me so far
+  const invite = d.invite ?? id;
+  const copies = mine?.filter(c => c.invite === invite) ?? [];
+  const isInviteOpen = !!d.invite && !!mine?.some(x => x.id === d.invite);
 
   return (
     <Page>
@@ -56,11 +61,12 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
         {(d.status === 'open' || d.turn === o) && <PushButton uid={uid} />}
       </div>
       {d.status === 'open' && <p className="worth">{t.shareHint}</p>}
-      {d.status === 'open' && <Accepted id={id} uid={uid} />}
+      {d.status === 'open' && <Accepted copies={copies} />}
+      {isInviteOpen && <p className="worth"><Link to={`/d/${invite}`}>{t.yourInvite}</Link>: {t.rowAccepted(copies.length)}</p>}
       <RoundsTable d={d} uid={uid} />
       <p className="worth">{describe(d.settings, t)}</p>
       {d.status === 'open' && d.createdBy === uid &&
-        <p><button className="linkbtn" data-armed={armed || undefined} onClick={handleDelete}>{armed ? t.sureClickAgain : t.deleteInvite}</button></p>}
+        <p><button className="linkbtn" data-armed={armed || undefined} onClick={handleDelete}>{armed ? t.sureClickAgain : t.deleteInvite(copies.length > 0)}</button></p>}
       {d.status === 'active' &&
         <p><button className="linkbtn" data-armed={armed || undefined} onClick={handleAbandon}>{armed ? t.sureClickAgain : t.abandonDuel}</button></p>}
     </Page>
@@ -175,9 +181,8 @@ function Cell({ g }: { g?: { pts: number; d: number | null; timedOut?: true } })
 }
 
 // who took the invite so far, each into their own duel
-function Accepted({ id, uid }: { id: string; uid: string }) {
+function Accepted({ copies }: { copies: Duel[] }) {
   const t = useT();
-  const copies = useMyDuels(uid)?.filter(c => c.invite === id) ?? [];
   if (!copies.length) return null;
   return (
     <p className="worth">
