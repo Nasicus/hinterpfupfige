@@ -25,6 +25,7 @@ const interpolate = (...stops: (number | ExpressionSpecification)[]) =>
   ['interpolate', ['linear'], ['zoom'], ...stops] as ExpressionSpecification;
 const filterRoads = (classes: string[]): ExpressionSpecification =>
   ['all', ['match', ['get', 'class'], classes, true, false], ['!=', ['get', 'brunnel'], 'tunnel']];
+const excludeNameWith = (word: string): ExpressionSpecification => ['!', ['in', word, ['downcase', ['to-string', ['get', 'name']]]]];
 // swisstopo luminosity runs from -15 (deep shade) to -1
 const getShadeOpacity = (k: number): ExpressionSpecification => ['*', ['-', 0, ['get', 'luminosity']], k];
 
@@ -92,7 +93,9 @@ export const LIGHT_STYLE: StyleSpecification = {
     { id: 'lake-label-line', type: 'symbol', source: 'omt', 'source-layer': 'water_name', minzoom: 7, filter: ['==', ['geometry-type'], 'LineString'],
       layout: { 'text-field': NAME, 'text-font': ['Noto Sans Italic'], 'text-size': interpolate(7, 11, 12, 14), 'symbol-placement': 'line', 'text-letter-spacing': 0.1 },
       paint: { 'text-color': C.waterText, ...HALO } },
-    { id: 'lake-label', type: 'symbol', source: 'omt', 'source-layer': 'water_name', minzoom: 9, filter: ['==', ['geometry-type'], 'Point'],
+    // small lakes come as points from Leaflet 15, like old-town fountains (class 'lake' too)
+    { id: 'lake-label', type: 'symbol', source: 'omt', 'source-layer': 'water_name', minzoom: 9,
+      filter: ['all', ['==', ['geometry-type'], 'Point'], ...['brunnen', 'fontaine', 'fontana'].map(excludeNameWith)],
       layout: { 'text-field': NAME, 'text-font': ['Noto Sans Italic'], 'text-size': interpolate(9, 11, 12, 13) },
       paint: { 'text-color': C.waterText, ...HALO } },
     // city districts (Oerlikon, Altstetten), not Zürich's numbered Kreise
