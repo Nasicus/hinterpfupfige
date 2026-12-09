@@ -1,6 +1,6 @@
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl';
 
-// Our own calm map: Google's 2024 palette without its POIs, shields, transit and hamlets. OpenMapTiles schema from
+// Our own calm map: Google's 2024 palette without its POIs, shields and transit, hamlets only from Leaflet zoom 14. OpenMapTiles schema from
 // OpenFreeMap (free, no key, no request limit), relief from swisstopo (Switzerland only). MapLibre zoom = Leaflet zoom - 1.
 
 export const LIGHT_ATTRIBUTION = '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org">OpenMapTiles</a> ' +
@@ -79,6 +79,10 @@ export const LIGHT_STYLE: StyleSpecification = {
       filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
       paint: { 'line-color': C.country, 'line-width': interpolate(4, 1, 12, 2) } },
 
+    // first = lowest label priority. A few tiny Gemeinden are only a hamlet in OSM (Cerentino, Buseno)
+    { id: 'hamlet', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 13, filter: ['==', ['get', 'class'], 'hamlet'],
+      layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': interpolate(13, 11, 16, 13), 'text-padding': 3 },
+      paint: { 'text-color': C.quarterText, ...HALO } },
     // big lakes come as centrelines, small ones as points
     { id: 'lake-label-line', type: 'symbol', source: 'omt', 'source-layer': 'water_name', minzoom: 7, filter: ['==', ['geometry-type'], 'LineString'],
       layout: { 'text-field': NAME, 'text-font': ['Noto Sans Italic'], 'text-size': interpolate(7, 11, 12, 14), 'symbol-placement': 'line', 'text-letter-spacing': 0.1 },
