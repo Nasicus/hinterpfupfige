@@ -53,9 +53,11 @@ export const LIGHT_STYLE: StyleSpecification = {
     { id: 'wood', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['==', ['get', 'class'], 'wood'], paint: { 'fill-color': C.wood } },
     { id: 'relief', type: 'fill', source: 'relief', 'source-layer': 'hillshade', filter: ['<', ['get', 'luminosity'], 0],
       paint: { 'fill-color': C.relief, 'fill-antialias': false,
-        // swisstopo's z12 tiles (Leaflet 13) add the in-between shade levels: up to 3× darker in the Mittelland hills
-        'fill-opacity': interpolate(6, getShadeOpacity(0.008), 10, getShadeOpacity(0.005), 11, getShadeOpacity(0.0045),
-          12, getShadeOpacity(0.0022), 13, getShadeOpacity(0.002)) } },
+        // swisstopo's z12 tiles (Leaflet 13) add the in-between shade levels: up to 3× darker in the Mittelland hills.
+        // step, not interpolate: each tile keeps its own zoom's opacity, so z11 tiles don't go pale while z12 loads.
+        'fill-opacity': ['step', ['zoom'], getShadeOpacity(0.008), 7, getShadeOpacity(0.00725), 8, getShadeOpacity(0.0065),
+          9, getShadeOpacity(0.00575), 10, getShadeOpacity(0.005), 11, getShadeOpacity(0.0045), 12, getShadeOpacity(0.0022),
+          13, getShadeOpacity(0.002)] } },
     { id: 'river', type: 'line', source: 'omt', 'source-layer': 'waterway', minzoom: 8,
       filter: ['all', ['match', ['get', 'class'], ['river', 'canal'], true, false], ['!=', ['get', 'brunnel'], 'tunnel']],
       paint: { 'line-color': C.water, 'line-width': interpolate(8, 0.8, 12, 2, 15, 4) } },
