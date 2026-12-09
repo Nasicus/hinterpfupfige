@@ -53,7 +53,9 @@ export const LIGHT_STYLE: StyleSpecification = {
     { id: 'wood', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['==', ['get', 'class'], 'wood'], paint: { 'fill-color': C.wood } },
     { id: 'relief', type: 'fill', source: 'relief', 'source-layer': 'hillshade', filter: ['<', ['get', 'luminosity'], 0],
       paint: { 'fill-color': C.relief, 'fill-antialias': false,
-        'fill-opacity': interpolate(6, getShadeOpacity(0.008), 10, getShadeOpacity(0.005), 13, getShadeOpacity(0.0035)) } },
+        // swisstopo's z12 tiles (Leaflet 13) add the in-between shade levels: up to 3× darker in the Mittelland hills
+        'fill-opacity': interpolate(6, getShadeOpacity(0.008), 10, getShadeOpacity(0.005), 11, getShadeOpacity(0.0045),
+          12, getShadeOpacity(0.0022), 13, getShadeOpacity(0.002)) } },
     { id: 'river', type: 'line', source: 'omt', 'source-layer': 'waterway', minzoom: 8,
       filter: ['all', ['match', ['get', 'class'], ['river', 'canal'], true, false], ['!=', ['get', 'brunnel'], 'tunnel']],
       paint: { 'line-color': C.water, 'line-width': interpolate(8, 0.8, 12, 2, 15, 4) } },
