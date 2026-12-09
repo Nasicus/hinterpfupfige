@@ -70,7 +70,7 @@ const en = {
   howTitle: 'How the quiz works',
   noGoogling: <><b>No googling.</b> Honour code.</>,
   steps: [
-    'You get a Gemeinde (a Swiss municipality), somewhere between Genf and Romanshorn.',
+    'You get a Gemeinde (a Swiss municipality), somewhere between Geneva and Romanshorn.',
     'Drop your pin on the map. Closer means more points; hints cost some.',
     'Challenge someone with a link. Same Gemeinden for both of you, round by round.',
   ] as [string, string, string],

@@ -13,10 +13,11 @@ const C = {
   canton: '#6b7680', country: '#5f6870', text: '#303030', textSoft: '#444444', countryText: '#7a7f84', quarterText: '#6d7277',
 };
 
-// German where OSM has it (Genf, Freiburg, Delsberg), like the town names in the game. Except where OSM's German name is a
-// historic one the game doesn't use (Tschamboss, Zippis, Münster for Moutier): checked against all Gemeinden.
-const LOCAL_NAMES = ['Bulle', 'Buseno', 'Chalais', 'Chamoson', 'Chippis', 'Faoug', 'Grimisuat', 'Lens', 'Mesocco', 'Minusio', 'Moutier',
-  'Nendaz', 'Pierrafortscha', 'Sagogn', 'Samedan', 'Sembrancher', 'Sommeri'];
+// German where OSM has it (Oberhofen am Thunersee, not Oberhofen; Mailand), like most town names in the game. Local where
+// the game uses the local name (Genève, Delémont) or OSM's German one is historic (Tschamboss): checked against all Gemeinden.
+const LOCAL_NAMES = ['Bulle', 'Buseno', 'Chalais', 'Chamoson', 'Chippis', 'Courgevaux', 'Delémont', 'Evilard', 'Faoug', 'Fribourg',
+  'Genève', 'Grimisuat', 'Gruyères', 'Lens', 'Mesocco', 'Meyriez', 'Minusio', 'Moutier', 'Nendaz', 'Neuchâtel', 'Pierrafortscha',
+  'Porrentruy', 'Sagogn', 'Samedan', 'Sembrancher', 'Sierre', 'Sion', 'Sommeri'];
 const NAME: ExpressionSpecification =
   ['match', ['get', 'name'], LOCAL_NAMES, ['get', 'name'], ['coalesce', ['get', 'name:de'], ['get', 'name']]];
 const HALO = { 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.5 };

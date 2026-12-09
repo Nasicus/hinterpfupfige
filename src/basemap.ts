@@ -25,7 +25,7 @@ async function getGoogleSession() {
   const res = await fetch(`https://tile.googleapis.com/v1/createSession?key=${GOOGLE_KEY}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    // German labels like the game's town names; 2x + highDpi keeps labels normal-sized but sharp on retina
+    // German labels like most of the game's town names; 2x + highDpi keeps labels normal-sized but sharp on retina
     body: JSON.stringify({ mapType: 'roadmap', language: 'de', region: 'CH', styles: STYLES, ...(hiDpi && { scale: 'scaleFactor2x', highDpi: true }) }),
   });
   if (!res.ok) throw new Error(`Map Tiles createSession: ${res.status}`);

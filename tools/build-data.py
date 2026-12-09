@@ -2,7 +2,7 @@
 """Rebuilds the town list in src/data/towns.json.
 
 Which municipalities exist: swiss-maps topojson (BFS numbers, one file per year).
-Names (German label), population, canton: Wikidata.
+Names (German label, NAME_FIX for local ones), population, canton: Wikidata.
 Coordinates: OpenStreetMap admin_centre, else a place node of the same name inside the municipality,
 so the pin sits on the OSM basemap's label (Emmen), and on the seat where it's not the namesake
 (Rotkreuz for Risch). Else swisstopo settlement, else Wikidata: its points are often arcminute-rounded
@@ -55,8 +55,10 @@ SIZES = ["< 20", "20 bis 49", "50 bis 99", "100 bis 999", "1'000 bis 1'999", "2'
 PLACE_RANK = {"city": 4, "town": 3, "village": 2, "hamlet": 1}
 STOP_WORDS = {"val", "mont", "haut", "bas", "près"}
 
-# German names Wikidata doesn't use as label, keyed by BFS number
-NAME_FIX = {2196: "Freiburg"}  # label is "Freiburg im Üechtland"
+# Names other than Wikidata's German label, keyed by BFS number: the local name instead of the German exonym
+# (Genf, Delsberg)
+NAME_FIX = {6621: "Genève", 6458: "Neuchâtel", 2196: "Fribourg", 6266: "Sion", 6248: "Sierre", 6711: "Delémont",
+            6800: "Porrentruy", 2135: "Gruyères", 372: "Evilard", 2271: "Meyriez", 2250: "Courgevaux"}
 
 # "mul" label is the fallback for the few items without a German one
 SPARQL = """

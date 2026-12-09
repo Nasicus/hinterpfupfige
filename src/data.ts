@@ -30,7 +30,7 @@ export const getPool = (minPop: number, canton: string): Town[] => getCantonTown
 export const fitMinPop = (minPop: number, canton: string) =>
   POP_STEPS.find(s => s <= minPop && getPool(s, canton).length > 0) ?? 0;
 
-// German names in every language, like the town names
+// German names in every language
 export const CANTON_OPTIONS = CODES.map((code, j) => ({ code, name: CNAMES[j] })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
 // first = default; light and google have no url: MapLibre with our style, Google's tiles need a session (basemap.ts)
