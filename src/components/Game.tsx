@@ -20,7 +20,7 @@ const DOUBLE_TAP_MS = 400; // quicker than this is a double-tap or double-click,
 const BASE_KEY = 'hp:basemap'; // only an explicit pick
 let googleFailed = false; // later games start on OSM instead of failing again, until a reload or a pick of Google
 const PIN_KEY = 'hp:pinFirst'; // '0': a mouse click guesses right away
-const COUNT_MARKS = [15, 10, 5, 3, 2, 1]; // seconds left that flash over the map and beep
+const COUNT_MARKS = [15, 10, 5, 3, 2, 1]; // seconds left that flash over the map and beep; the clock turns red at the first mark
 const PHONE = '(max-width: 860px) and (orientation: portrait)'; // landscape phones get the rail: a sheet would leave no map
 const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
 
@@ -274,7 +274,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       </div>
       <div className="tally">
         <span>{t.townOf(Math.min(i + 1, towns.length), towns.length)}</span>
-        <span className={'clock' + (phase === 'ask' && limitMs && timeLeft <= 10_000 ? ' low' : '')} title={t.time}>{clockText}</span>
+        <span className={'clock' + (phase === 'ask' && limitMs && timeLeft <= COUNT_MARKS[0] * 1000 ? ' low' : '')} title={t.time}>{clockText}</span>
         <span><b>{formatNumber(total)}</b> {t.pts}</span>
       </div>
     </div>;
