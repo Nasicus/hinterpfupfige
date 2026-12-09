@@ -20,7 +20,7 @@ const DOUBLE_TAP_MS = 400; // quicker than this is a double-tap or double-click,
 const BASE_KEY = 'hp:basemap'; // only an explicit pick
 let failedBase = ''; // later games start on OSM instead of failing again, until a reload or a pick of that map
 const PIN_KEY = 'hp:pinFirst'; // '0': a mouse click guesses right away
-const COUNT_MARKS = [15, 10, 5, 3, 2, 1]; // seconds left that flash over the map and beep; the clock turns red at the first mark
+const COUNT_MARKS = [15, 10, 5, 4, 3, 2, 1]; // seconds left that flash over the map and beep; the clock turns red at the first mark
 const PHONE = '(max-width: 860px) and (orientation: portrait)'; // landscape phones get the rail: a sheet would leave no map
 const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
 
