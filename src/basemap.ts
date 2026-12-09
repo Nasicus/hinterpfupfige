@@ -46,6 +46,39 @@ async function getGoogleCopyright(session: string, map: L.Map) {
 
 export const escapeHtml = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
+let lightLayer: Promise<L.MaplibreGL> | null = null;
+// Leaflet's zoom-animation element, which the plugin listens on
+const getProxy = (map: L.Map) => (map as L.Map & { _proxy: HTMLElement })._proxy;
+
+// MapLibre, about 470 KB gzipped with its worker, only loads for the light map. One instance serves every game: a new
+// one per round blinks while WebGL, its worker and the style start up, so between Leaflet maps it only moves its canvas.
+async function createLight() {
+  const [{ MaplibreGL }, { setWorkerUrl }, { default: workerUrl }, { LIGHT_STYLE, LIGHT_ATTRIBUTION }] = await Promise.all([
+    import('@maplibre/maplibre-gl-leaflet'), import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl-worker.mjs?url'),
+    import('./lightstyle'), import('maplibre-gl/dist/maplibre-gl.css'),
+  ]);
+  setWorkerUrl(workerUrl); // MapLibre looks for its worker next to its own module, which bundling moves
+  // the plugin creates its MapLibre in onAdd and destroys it in onRemove
+  const Kept: new (o: L.LeafletMaplibreGLOptions) => L.MaplibreGL = MaplibreGL.extend({
+    onAdd(map: L.Map) {
+      if (!this._glMap) return MaplibreGL.prototype.onAdd.call(this, map);
+      map.getPane(this.getPaneName())!.appendChild(this._container);
+      this._zooming = false;
+      L.DomUtil.setTransform(this._glMap._actualCanvas, L.point(0, 0), 1); // the last game may have ended mid-zoom
+      this._resizeContainer();
+      this._glMap.resize();
+      this._update();
+      if (map.options.zoomAnimation) L.DomEvent.on(getProxy(map), L.DomUtil.TRANSITION_END, this._transitionEnd, this);
+    },
+    onRemove(map: L.Map) {
+      const proxy = getProxy(map); // gone already when the whole map is being removed
+      if (proxy) L.DomEvent.off(proxy, L.DomUtil.TRANSITION_END, this._transitionEnd, this);
+      this._container.remove();
+    },
+  });
+  return new Kept({ style: LIGHT_STYLE, attributionControl: { customAttribution: LIGHT_ATTRIBUTION } });
+}
+
 // Shows a basemap and returns its cleanup. onFail: Google's session or tiles got rejected (daily quota used up, key
 // changed), or the light map can't draw (no WebGL2) or load; the caller switches to another map.
 export function attachBasemap(map: L.Map, id: string, onFail: () => void) {
@@ -87,23 +120,26 @@ export function attachBasemap(map: L.Map, id: string, onFail: () => void) {
     updateCopyright();
   }
 
-  // MapLibre, about 470 KB gzipped with its worker, only loads for this map
   async function showLight() {
     if (!document.createElement('canvas').getContext('webgl2')) throw new Error('Light map: no WebGL2');
-    const [{ maplibreGL }, { setWorkerUrl }, { default: workerUrl }, { LIGHT_STYLE, LIGHT_ATTRIBUTION }] = await Promise.all([
-      import('@maplibre/maplibre-gl-leaflet'), import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl-worker.mjs?url'),
-      import('./lightstyle'), import('maplibre-gl/dist/maplibre-gl.css'),
-    ]);
+    lightLayer ??= createLight().catch(e => { lightLayer = null; throw e; });
+    const light = await lightLayer;
     if (cancelled) return;
-    setWorkerUrl(workerUrl); // MapLibre looks for its worker next to its own module, which bundling moves
-    const light = maplibreGL({ style: LIGHT_STYLE, attributionControl: { customAttribution: LIGHT_ATTRIBUTION } });
+    const fresh = !light.getMaplibreMap();
     layer = light.addTo(map);
+    if (!fresh) return;
     // until the first view is drawn, an error means OpenFreeMap or its fonts can't be reached; later ones are single tiles.
     // Without swisstopo's relief the map still works.
-    let drawn = false;
+    let settled = false;
     const gl = light.getMaplibreMap();
-    gl.once('idle', () => (drawn = true));
-    gl.on('error', e => { if (!drawn && (e as { sourceId?: string }).sourceId !== 'relief') handleFail(e.error); });
+    gl.once('idle', () => (settled = true));
+    gl.on('error', e => {
+      if (settled || (e as { sourceId?: string }).sourceId === 'relief') return;
+      settled = true;
+      lightLayer = null; // picking it again starts over
+      light.once('remove', () => gl.remove()); // Kept.onRemove keeps it, a broken one has to go
+      handleFail(e.error);
+    });
   }
 
   function handleFail(e: unknown) {
