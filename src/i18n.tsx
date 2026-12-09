@@ -123,7 +123,7 @@ const en = {
   justNow: 'just now',
   ago: (n: number, unit: 'min' | 'h' | 'd') => unit === 'd' ? `${n} ${pluralize(n, 'day', 'days')} ago` : `${n} ${unit} ago`,
   youWon: 'You won',
-  theyWon: (name: string) => `${name} won`,
+  youLost: 'You lost',
   draw: 'Draw',
   abandoned: 'Abandoned',
 
@@ -377,7 +377,7 @@ const de: Dict = {
   justNow: 'gerade eben',
   ago: (n, unit) => unit === 'd' ? `vor ${n} ${pluralize(n, 'Tag', 'Tagen')}` : `vor ${n} ${unit === 'h' ? 'Std.' : 'Min.'}`,
   youWon: 'Gewonnen',
-  theyWon: name => `${name} hat gewonnen`,
+  youLost: 'Verloren',
   draw: 'Unentschieden',
   abandoned: 'Abgebrochen',
 
@@ -623,7 +623,7 @@ const gsw: Dict = {
   justNow: 'vor churzem',
   ago: (n, unit) => unit === 'd' ? `vor ${n} ${pluralize(n, 'Tag', 'Täg')}` : `vor ${n} ${unit === 'h' ? 'Std.' : 'Min.'}`,
   youWon: 'Gunne',
-  theyWon: name => `${name} hät gunne`,
+  youLost: 'Verlore',
   draw: 'Unentschiedä',
   abandoned: 'Abbroche',
 

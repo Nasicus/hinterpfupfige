@@ -109,7 +109,7 @@ function getStatus(d: Duel, uid: string, t: Dict) {
   if (d.abandonedBy) return t.abandoned;
   if (d.status === 'done') {
     const w = getWinner(d);
-    return w === uid ? t.youWon : w ? t.theyWon(d.names[w]) : t.draw;
+    return w === uid ? t.youWon : w ? t.youLost : t.draw;
   }
   const r = t.rowRound(Math.max(d.rounds.length, 1), d.settings.rounds);
   if (d.turn === uid) return `${r} · ${t.rowYourTurn}`;
