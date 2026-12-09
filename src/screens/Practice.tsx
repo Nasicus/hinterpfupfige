@@ -17,8 +17,8 @@ export function Practice({ uid }: { uid: string | null }) {
   useTitle(`${t.practice} · Hinterpfupfige`);
   const [s, setS] = useState(() => takeCantonFromUrl(PRACTICE_KEY, getPracticeSettings()));
   const restartTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  // the scope a round started with counts for its best, whatever the settings say by its end
-  const [game, setGame] = useState(() => ({ n: 0, towns: pickTowns(s.minPop, s.canton), scope: getSettingScope(s.minPop, s.canton), bySettings: false }));
+  // the scope a round started with counts for its best, whatever the settings say by its end; its time limit holds until the debounced restart
+  const [game, setGame] = useState(() => ({ n: 0, towns: pickTowns(s.minPop, s.canton), scope: getSettingScope(s.minPop, s.canton), timeLimit: s.timeLimit, bySettings: false }));
   const [record, setRecord] = useState<{ n: number; prev: number; total: number } | null>(null); // n: the round it's for
 
   return (
@@ -29,7 +29,7 @@ export function Practice({ uid }: { uid: string | null }) {
       sheetOpenAtStart={game.bySettings}
       heading={t.practiceHeading(ROUND)}
       canton={s.canton}
-      timeLimit={s.timeLimit}
+      timeLimit={game.timeLimit}
       onDone={handleDone}
       summaryNote={record?.n === game.n && (record.total > record.prev
         ? <div className="best new">{t.bestNew(record.prev ? formatNumber(record.prev) : '')}</div>
@@ -58,7 +58,7 @@ export function Practice({ uid }: { uid: string | null }) {
 
   function restart(v: PracticeSettings, bySettings = false) {
     setRecord(null);
-    setGame(g => ({ n: g.n + 1, towns: pickTowns(v.minPop, v.canton), scope: getSettingScope(v.minPop, v.canton), bySettings }));
+    setGame(g => ({ n: g.n + 1, towns: pickTowns(v.minPop, v.canton), scope: getSettingScope(v.minPop, v.canton), timeLimit: v.timeLimit, bySettings }));
   }
 
   function handleDone(results: Guess[]) {

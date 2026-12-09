@@ -455,6 +455,17 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 .fairplay b { color: var(--bad); }
 .worth.fairplay { font-size: 12px; margin-top: -8px; }
 .clock.low { color: var(--bad); }
+/* the last seconds of a time limit, flashed over the map */
+.count {
+  position: absolute; z-index: 1000; left: 50%; top: 50%; pointer-events: none;
+  font: 800 clamp(88px, 22vmin, 180px)/1 var(--f-sign); font-variant-numeric: tabular-nums;
+  color: var(--map-pin); -webkit-text-stroke: 4px var(--map-halo); paint-order: stroke fill;
+  text-shadow: 0 2px 14px rgb(0 0 0 / .3);
+  transform: translate(-50%, -50%); opacity: 0; animation: count .9s ease-out;
+}
+@keyframes count { from { opacity: .9; transform: translate(-50%, -50%) scale(1.3); } }
+@keyframes count-fade { from { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .count { animation-name: count-fade; } }
 .custom-time { align-items: center; gap: 8px; color: var(--muted); }
 .custom-time input { max-width: 110px; }
 .vs .side small { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }

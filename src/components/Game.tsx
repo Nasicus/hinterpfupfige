@@ -6,6 +6,7 @@ import { BASEMAPS, CNAMES, CODES, T } from '../data';
 import { compareTallies, formatClock, formatNumber, getTally, HINT_MULT, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getDistance, type Guess, type Pt, type Snap } from '../geo';
 import { LangSelect, useT } from '../i18n';
 import { useTitle } from '../router';
+import { isSoundOn, playBeep, setSoundOn, unlockAudio } from '../sound';
 import { Brand, Segmented } from './Page';
 import { Sheet } from './Sheet';
 
@@ -19,6 +20,7 @@ const DOUBLE_TAP_MS = 400; // quicker than this is a double-tap or double-click,
 const BASE_KEY = 'hp:basemap'; // only an explicit pick
 let googleFailed = false; // later games start on OSM instead of failing again, until a reload or a pick of Google
 const PIN_KEY = 'hp:pinFirst'; // '0': a mouse click guesses right away
+const COUNT_MARKS = [15, 10, 5, 3, 2, 1]; // seconds left that flash over the map and beep
 const PHONE = '(max-width: 860px) and (orientation: portrait)'; // landscape phones get the rail: a sheet would leave no map
 const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
 
@@ -62,6 +64,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   const [mapNotice, setMapNotice] = useState(false);
   const [touch, setTouch] = useState(() => matchMedia('(pointer: coarse)').matches);
   const [pinFirst, setPinFirst] = useState(() => localStorage.getItem(PIN_KEY) !== '0');
+  const [sound, setSound] = useState(isSoundOn);
   const touchRef = useRef(touch); // read in the click right after pointerdown, before a re-render
   const phone = useMediaQuery(PHONE);
   const [sheetOpen, setSheetOpen] = useState(sheetOpenAtStart);
@@ -157,8 +160,28 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   const limitMs = timeLimit * 1000;
   const timeLeft = limitMs - (now - qStart);
   useEffect(() => {
-    if (phase === 'ask' && limitMs && timeLeft <= 0) guess(pending, !pending);
+    if (phase === 'ask' && limitMs && timeLeft <= 0) {
+      playBeep(1320, 0.4);
+      guess(pending, !pending);
+    }
   }, [now, phase]);
+
+  // only marks below the limit: a 10 s limit doesn't open on a flashing 10
+  const secsLeft = Math.ceil(timeLeft / 1000);
+  const countMark = phase === 'ask' && limitMs && secsLeft < timeLimit && COUNT_MARKS.includes(secsLeft) ? secsLeft : 0;
+  useEffect(() => {
+    if (countMark) playBeep(countMark <= 3 ? 880 : 660);
+  }, [countMark]);
+  useEffect(() => {
+    if (!limitMs) return;
+    unlockAudio(); // desktop browsers allow it once the page had any click, like the one that started this game
+    document.addEventListener('pointerup', unlockAudio, true);
+    document.addEventListener('keydown', unlockAudio, true);
+    return () => {
+      document.removeEventListener('pointerup', unlockAudio, true);
+      document.removeEventListener('keydown', unlockAudio, true);
+    };
+  }, [limitMs]);
 
   useEffect(() => {
     if (phase === 'ask') setToast({ name: town.name, nbs: [] });
@@ -192,6 +215,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       <main className="mapwrap">
         <div ref={mapEl} className="map asking" />
         {phone ? renderHud() : renderToast()}
+        {countMark > 0 && <div key={countMark} className="count" aria-hidden="true">{countMark}</div>}
       </main>
       {phone
         ? <Sheet peek={renderNow()} open={sheetOpen} onOpenChange={setSheetOpen} onPeekResize={setPeek}>
@@ -265,6 +289,11 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
         <div className="eyebrow">{t.mouseClick}</div>
         <Segmented label={t.mouseClick} value={pinFirst ? 'pin' : 'guess'} onChange={handlePinFirstChange}
           options={[{ value: 'pin', label: t.pinThenConfirm }, { value: 'guess', label: t.guessAtOnce }]} />
+      </>}
+      {limitMs > 0 && <>
+        <div className="eyebrow">{t.countdownSound}</div>
+        <Segmented label={t.countdownSound} value={sound ? 'on' : 'off'} onChange={handleSoundChange}
+          options={[{ value: 'on', label: t.on }, { value: 'off', label: t.off }]} />
       </>}
       <LangSelect />
     </section>;
@@ -404,6 +433,12 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   function handlePinFirstChange(v: string) {
     localStorage.setItem(PIN_KEY, v === 'pin' ? '1' : '0');
     setPinFirst(v === 'pin');
+  }
+
+  function handleSoundChange(v: string) {
+    setSoundOn(v === 'on');
+    setSound(v === 'on');
+    unlockAudio();
   }
 
   // a tap, or a click with pinFirst, drops a pin; confirm with the button, Space/Enter, or by tapping the pin again (fingers are imprecise)

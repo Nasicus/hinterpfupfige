@@ -256,6 +256,9 @@ const en = {
   mouseClick: 'Click on the map',
   pinThenConfirm: 'Pin, then confirm',
   guessAtOnce: 'Guesses right away',
+  countdownSound: 'Countdown sound',
+  on: 'On',
+  off: 'Off',
   language: 'Language',
   verdicts: { timeUp: "Time's up!", skipped: 'Now you know', hammer: 'Spot on!', veryGood: 'Very good', notBad: 'Not bad', roughly: 'Roughly…', lost: 'Where are you?!' },
 };
@@ -504,6 +507,9 @@ const de: Dict = {
   mouseClick: 'Klick auf die Karte',
   pinThenConfirm: 'Pin, dann bestätigen',
   guessAtOnce: 'Gilt sofort',
+  countdownSound: 'Countdown-Ton',
+  on: 'An',
+  off: 'Aus',
   language: 'Sprache',
   verdicts: { timeUp: 'Zeit abgelaufen!', skipped: 'Jetzt weisst du es', hammer: 'Volltreffer!', veryGood: 'Sehr gut', notBad: 'Nicht schlecht', roughly: 'Ungefähr…', lost: 'Wo bist du?!' },
 };
@@ -750,6 +756,9 @@ const gsw: Dict = {
   mouseClick: 'Klick uf d Chartä',
   pinThenConfirm: 'Pin, dänn bestätige',
   guessAtOnce: 'Gilt sofort',
+  countdownSound: 'Countdown-Ton',
+  on: 'Aa',
+  off: 'Uus',
   language: 'Sprach',
   verdicts: { timeUp: 'Ziit abgloffe!', skipped: 'Jetzt weisch es', hammer: 'Hammer!', veryGood: 'Sehr guet', notBad: 'Nöd schlecht', roughly: 'Ungfähr…', lost: 'Wo bisch du?!' },
 };
