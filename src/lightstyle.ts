@@ -1,4 +1,5 @@
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl';
+import { T } from './data';
 
 // Our own calm map: Google's 2024 palette without its POIs, shields and transit, hamlets only from Leaflet zoom 14.
 // OpenMapTiles schema from OpenFreeMap (free, no key, no request limit), relief from swisstopo (Switzerland only).
@@ -27,6 +28,23 @@ const interpolate = (...stops: (number | ExpressionSpecification)[]) =>
 const filterRoads = (classes: string[]): ExpressionSpecification =>
   ['all', ['match', ['get', 'class'], classes, true, false], ['!=', ['get', 'brunnel'], 'tunnel']];
 const excludeNameWith = (word: string): ExpressionSpecification => ['!', ['in', word, ['downcase', ['to-string', ['get', 'name']]]]];
+// Gemeinden without an OSM place of their name near the pin, mostly merged ones named after a valley or region (Surses
+// at Tinizong, Hautemorges at Apples; has_namesake in build-data.py): their name goes under the seat's, which stays.
+const UNLABELED = {
+  type: 'FeatureCollection' as const,
+  features: T.filter(t => t.unlabeled).map(t => ({
+    type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [t.lon, t.lat] }, properties: { name: t.name, pop: t.pop },
+  })),
+};
+
+// under the seat's label, else above; listed before OSM's labels, so those are placed first and stay
+const GEMEINDE_LABEL: LayerSpecification = {
+  id: 'gemeinde', type: 'symbol', source: 'unlabeled', minzoom: 9,
+  layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': interpolate(9, 12, 14, 14), 'text-padding': 3,
+    'text-variable-anchor-offset': ['top', [0, 1.4], 'bottom', [0, -1.4]] },
+  paint: { 'text-color': C.textSoft, ...HALO },
+};
+
 // swisstopo luminosity runs from -15 (deep shade) to -1
 const getShadeOpacity = (k: number): ExpressionSpecification => ['*', ['-', 0, ['get', 'luminosity']], k];
 
@@ -47,6 +65,7 @@ export const LIGHT_STYLE: StyleSpecification = {
   sources: {
     omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
     relief: { type: 'vector', url: 'https://vectortiles.geo.admin.ch/tiles/ch.swisstopo.relief.vt/v1.0.0/tiles.json' },
+    unlabeled: { type: 'geojson', data: UNLABELED },
   },
   layers: [
     { id: 'land', type: 'background', paint: { 'background-color': C.land } },
@@ -104,6 +123,7 @@ export const LIGHT_STYLE: StyleSpecification = {
       filter: ['all', ['match', ['get', 'class'], ['suburb', 'quarter'], true, false], ['!', ['in', 'Kreis ', NAME]]],
       layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': interpolate(11, 11, 14, 13), 'text-padding': 3 },
       paint: { 'text-color': C.quarterText, ...HALO } },
+    GEMEINDE_LABEL,
     { id: 'village', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 9, filter: ['==', ['get', 'class'], 'village'],
       layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': interpolate(9, 12, 14, 14), 'text-padding': 3 },
       paint: { 'text-color': C.textSoft, ...HALO } },

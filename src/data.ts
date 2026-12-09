@@ -1,11 +1,11 @@
 import type L from 'leaflet';
 import raw from './data/towns.json';
 
-export type Town = { i: number; name: string; c: number; lat: number; lon: number; pop: number };
+export type Town = { i: number; name: string; c: number; lat: number; lon: number; pop: number; unlabeled: boolean };
 
-// [name, canton index, lat, lon, population], sorted by population desc
-export const T: Town[] = (raw.towns as [string, number, number, number, number][]).map(([name, c, lat, lon, pop], i) => ({
-  i, name, c, lat, lon, pop,
+// [name, canton index, lat, lon, population, 1 = no OSM place of its name near the pin], sorted by population desc
+export const T: Town[] = (raw.towns as [string, number, number, number, number, number?][]).map(([name, c, lat, lon, pop, u], i) => ({
+  i, name, c, lat, lon, pop, unlabeled: u === 1,
 }));
 // canton index = BFS canton number - 1
 export const CODES: string[] = raw.codes;
