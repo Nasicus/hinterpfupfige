@@ -46,9 +46,9 @@ async function getGoogleCopyright(session: string, map: L.Map) {
 
 export const escapeHtml = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
-// Shows a basemap and returns its cleanup. Google calls onGoogleFail when its session can't be created or its tiles
-// get rejected (daily quota used up, key changed); the caller switches to another map.
-export function attachBasemap(map: L.Map, id: string, onGoogleFail: () => void) {
+// Shows a basemap and returns its cleanup. onFail: Google's session or tiles got rejected (daily quota used up, key
+// changed), or the light map can't draw (no WebGL2) or load; the caller switches to another map.
+export function attachBasemap(map: L.Map, id: string, onFail: () => void) {
   let layer: L.Layer | null = null;
   let logo: L.Control | null = null;
   let copyright = '';
@@ -56,7 +56,8 @@ export function attachBasemap(map: L.Map, id: string, onGoogleFail: () => void) 
   let session = '';
   const b = BASEMAPS.find(x => x.id === id) ?? BASEMAPS[0];
 
-  if (b.url) layer = L.tileLayer(b.url, b.o).addTo(map);
+  if (b.id === 'light') showLight().catch(handleFail);
+  else if (b.url) layer = L.tileLayer(b.url, b.o).addTo(map);
   else getGoogleSession().then(showGoogle, handleFail);
 
   return () => {
@@ -86,10 +87,29 @@ export function attachBasemap(map: L.Map, id: string, onGoogleFail: () => void) 
     updateCopyright();
   }
 
+  // MapLibre, about 470 KB gzipped with its worker, only loads for this map
+  async function showLight() {
+    if (!document.createElement('canvas').getContext('webgl2')) throw new Error('Light map: no WebGL2');
+    const [{ maplibreGL }, { setWorkerUrl }, { default: workerUrl }, { LIGHT_STYLE, LIGHT_ATTRIBUTION }] = await Promise.all([
+      import('@maplibre/maplibre-gl-leaflet'), import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl-worker.mjs?url'),
+      import('./lightstyle'), import('maplibre-gl/dist/maplibre-gl.css'),
+    ]);
+    if (cancelled) return;
+    setWorkerUrl(workerUrl); // MapLibre looks for its worker next to its own module, which bundling moves
+    const light = maplibreGL({ style: LIGHT_STYLE, attributionControl: { customAttribution: LIGHT_ATTRIBUTION } });
+    layer = light.addTo(map);
+    // until the first view is drawn, an error means OpenFreeMap or its fonts can't be reached; later ones are single tiles.
+    // Without swisstopo's relief the map still works.
+    let drawn = false;
+    const gl = light.getMaplibreMap();
+    gl.once('idle', () => (drawn = true));
+    gl.on('error', e => { if (!drawn && (e as { sourceId?: string }).sourceId !== 'relief') handleFail(e.error); });
+  }
+
   function handleFail(e: unknown) {
     if (cancelled) return;
     console.warn(e);
-    onGoogleFail();
+    onFail();
   }
 
   function removeGoogle() {

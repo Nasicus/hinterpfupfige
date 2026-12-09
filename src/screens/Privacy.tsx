@@ -46,9 +46,9 @@ function German() {
       Data Privacy Framework zertifiziert, für andere Länder gelten Standardvertragsklauseln.</p>
 
     <h3>Karten</h3>
-    <p>Die Kartenbilder lädt dein Browser direkt beim Kartenanbieter, der dabei deine IP-Adresse sieht: standardmässig OpenStreetMap
-      über den Server der FOSSGIS e.V. (Deutschland), sonst swisstopo (Bundesamt für Landestopografie) oder, nur wenn du sie wählst, Google Maps.
-      Die Schriften kommen von dieser Website selbst.</p>
+    <p>Die Karte lädt dein Browser direkt bei den Kartenanbietern, die dabei deine IP-Adresse sehen: standardmässig OpenFreeMap
+      (Kartendaten und die Schrift der Karte) und swisstopo (Bundesamt für Landestopografie, das Relief), sonst OpenStreetMap über den Server
+      der FOSSGIS e.V. (Deutschland), swisstopo oder, nur wenn du sie wählst, Google Maps. Die übrigen Schriften kommen von dieser Website selbst.</p>
 
     <h3>Daten</h3>
     <p>Gemeinde-Positionen © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a> (ODbL) und © swisstopo, Namen und Einwohnerzahlen von Wikidata, die Gemeindeliste vom Bundesamt für Statistik (BFS).</p>
@@ -92,8 +92,9 @@ function English() {
       for other countries, standard contractual clauses apply.</p>
 
     <h3>Maps</h3>
-    <p>Your browser loads the map images directly from the map provider, who sees your IP address: by default OpenStreetMap via the
-      server of FOSSGIS e.V. (Germany), otherwise swisstopo (Federal Office of Topography) or, only if you pick it, Google Maps. Fonts come from this website itself.</p>
+    <p>Your browser loads the map directly from the map providers, who see your IP address: by default OpenFreeMap (map data and the
+      map's font) and swisstopo (Federal Office of Topography, the relief), otherwise OpenStreetMap via the server of FOSSGIS e.V. (Germany),
+      swisstopo or, only if you pick it, Google Maps. All other fonts come from this website itself.</p>
 
     <h3>Data</h3>
     <p>Municipality positions © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) and © swisstopo, names and population from Wikidata, the list of municipalities from the Federal Statistical Office (FSO).</p>

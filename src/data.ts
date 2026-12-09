@@ -33,8 +33,9 @@ export const fitMinPop = (minPop: number, canton: string) =>
 // German names in every language, like the town names
 export const CANTON_OPTIONS = CODES.map((code, j) => ({ code, name: CNAMES[j] })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
-// first = default; google: no url, its tiles need a session (basemap.ts)
+// first = default; light and google have no url: MapLibre with our style, Google's tiles need a session (basemap.ts)
 export const BASEMAPS: { id: string; label: string; url?: string; o?: L.TileLayerOptions }[] = [
+  { id: 'light', label: 'Standard' },
   { id: 'osm', label: 'OSM', url: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
     o: { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' } },
   { id: 'google', label: 'Google' },

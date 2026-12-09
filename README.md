@@ -33,7 +33,7 @@ Decisions are in [PLAN.md](PLAN.md), ideas in [BACKLOG.md](BACKLOG.md).
 
 ## Data
 - **Gemeinden:** the municipality list and boundaries via [swiss-maps](https://github.com/interactivethings/swiss-maps) (Bundesamt für Statistik (BFS), GEOSTAT); names, population and cantons from [Wikidata](https://www.wikidata.org) (CC0); positions from [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) and © swisstopo ([swissNAMES3D](https://www.swisstopo.admin.ch/en/landscape-model-swissnames3d)).
-- **Maps:** [OpenStreetMap](https://www.openstreetmap.org/copyright), Google Maps (Map Tiles API) and [swisstopo](https://www.swisstopo.admin.ch), loaded at runtime; none of their tiles are in this repo.
+- **Maps:** our own style (`src/lightstyle.ts`) on [OpenFreeMap](https://openfreemap.org) vector tiles (© [OpenMapTiles](https://www.openmaptiles.org), [OpenStreetMap](https://www.openstreetmap.org/copyright)) with swisstopo relief, plus [OpenStreetMap](https://www.openstreetmap.org/copyright), Google Maps (Map Tiles API) and [swisstopo](https://www.swisstopo.admin.ch), loaded at runtime; none of their tiles are in this repo.
 
 ## License
 The code is [MIT](LICENSE). Not covered: `src/data/towns.json`, which as it holds OpenStreetMap data is under the

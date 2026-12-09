@@ -18,7 +18,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PIN_TAP_PX = 20; // about the pin itself: a tap beside it moves the pin
 const DOUBLE_TAP_MS = 400; // quicker than this is a double-tap or double-click, never a decision
 const BASE_KEY = 'hp:basemap'; // only an explicit pick
-let googleFailed = false; // later games start on OSM instead of failing again, until a reload or a pick of Google
+let failedBase = ''; // later games start on OSM instead of failing again, until a reload or a pick of that map
 const PIN_KEY = 'hp:pinFirst'; // '0': a mouse click guesses right away
 const COUNT_MARKS = [15, 10, 5, 3, 2, 1]; // seconds left that flash over the map and beep; the clock turns red at the first mark
 const PHONE = '(max-width: 860px) and (orientation: portrait)'; // landscape phones get the rail: a sheet would leave no map
@@ -58,7 +58,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   const [save, setSave] = useState<'idle' | 'saving' | 'error'>('idle');
   const [base, setBaseId] = useState(() => {
     const id = BASEMAPS.find(b => b.id === localStorage.getItem(BASE_KEY))?.id ?? BASEMAPS[0].id;
-    return id === 'google' && googleFailed ? 'osm' : id;
+    return id === failedBase ? 'osm' : id;
   });
   const [toast, setToast] = useState<{ name: string; nbs: string[] } | null>(null);
   const [mapNotice, setMapNotice] = useState(false);
@@ -86,7 +86,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   useEffect(() => {
     const map = L.map(mapEl.current!, {
       zoomSnap: 1, zoomDelta: 1, wheelPxPerZoomLevel: 90, // fractional zoom leaves seams between tiles
-      minZoom: 7, maxBounds: CH.pad(0.3), maxBoundsViscosity: 0.7,
+      minZoom: 7, maxZoom: 18, maxBounds: CH.pad(0.3), maxBoundsViscosity: 0.7, // the light map sets no limit of its own
       doubleClickZoom: false, boxZoom: false,
     });
     map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
@@ -102,7 +102,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     return () => { resize.disconnect(); map.remove(); mapRef.current = null; };
   }, []);
 
-  useEffect(() => attachBasemap(mapRef.current!, base, handleGoogleFail), [base]);
+  useEffect(() => attachBasemap(mapRef.current!, base, handleBaseFail), [base]);
 
   // Leaflet and document listeners are bound once; the refs point them at this render's handlers
   const clickRef = useRef<(p: Pt, at: L.Point) => void>(() => {});
@@ -260,7 +260,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   }
 
   function renderMapNotice() {
-    return <span className="t-notice">{t.googleMapDown}</span>;
+    return <span className="t-notice">{t.mapDown}</span>;
   }
 
   function renderHintNames(names: string[]) {
@@ -420,13 +420,13 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
 
   function handleBaseChange(id: string) {
     localStorage.setItem(BASE_KEY, id);
-    googleFailed = false;
+    failedBase = '';
     setBaseId(id);
   }
 
-  function handleGoogleFail() {
-    googleFailed = true;
-    setBaseId('osm'); // hp:basemap keeps Google, so the next page load tries it again
+  function handleBaseFail() {
+    failedBase = base;
+    setBaseId('osm'); // hp:basemap keeps the pick, so the next page load tries it again
     setMapNotice(true);
   }
 

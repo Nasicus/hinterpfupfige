@@ -22,6 +22,10 @@ Ideas not built yet: [BACKLOG.md](BACKLOG.md).
 - **Town names stay visible on the map.** People could google anyway (same as Quizduell and GeoGuessr).
 - **Scoring is the same as in practice** (distance × hint multiplier) per Gemeinde. Each round won counts one, however big the margin,
   so a bad round can be made up; equal points in a round: the faster one's. Level on rounds: total points, then time.
+- **Default map: our own style** (`src/lightstyle.ts`, Google's palette, calmer) on OpenFreeMap vector tiles, drawn by MapLibre inside
+  Leaflet so gestures and overlays stay Leaflet's. OpenFreeMap has no key and no request limit; Google's Map Tiles API ran into its
+  daily quota (3,000 tiles, kept within the free tier) after a few games, and caching tiles beyond their HTTP headers isn't allowed.
+  Relief from swisstopo, which the map picker already used, so no extra provider.
 - **Google tiles only through the official Map Tiles API** (Google logo and the API's copyright line are required). The unofficial tile URL isn't a documented API and skips keys and billing. The key lives in its own billed Cloud project `hinterpfupfige-maps`.
 - **Domain:** hinterpfupfige.ch (Infomaniak; `hinterpfupfigen.ch` and the www's redirect, set in Firebase Hosting). The site's own
   `web.app`/`firebaseapp.com` addresses can't redirect server-side without looping .ch too, so `index.html` sends them over with a
