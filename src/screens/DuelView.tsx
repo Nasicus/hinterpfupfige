@@ -22,6 +22,7 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
     : `${t.challengesYou(d.names[d.players[0]])} · Hinterpfupfige`);
   const [busy, setBusy] = useState(false);
   const [armed, setArmed] = useState(false);
+  const [abandoning, setAbandoning] = useState(false);
   // accepted this invite before: straight to the duel it gave you, also once the invite is deleted
   const isStranger = !loading && (!d || (!d.players.includes(uid) && d.players.length === 1));
   useEffect(() => {
@@ -67,7 +68,7 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
       <p className="worth">{describe(d.settings, t)}</p>
       {d.status === 'open' && d.createdBy === uid &&
         <p><button className="linkbtn" data-armed={armed || undefined} onClick={handleDelete}>{armed ? t.sureClickAgain : t.deleteInvite(copies.length > 0)}</button></p>}
-      {d.status === 'active' &&
+      {d.status === 'active' && !abandoning &&
         <p><button className="linkbtn" data-armed={armed || undefined} onClick={handleAbandon}>{armed ? t.sureClickAgain : t.abandonDuel}</button></p>}
     </Page>
   );
@@ -94,14 +95,19 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
 
   async function handleDelete() {
     if (!armed) { setArmed(true); setTimeout(() => setArmed(false), 3000); return; }
+    go('/', true); // first: the delete shows locally at once, this page would flash "not found" until the server confirms
     await deleteDoc(doc(db, 'duels', id));
-    go('/', true);
   }
 
   async function handleAbandon() {
     if (!armed) { setArmed(true); setTimeout(() => setArmed(false), 3000); return; }
-    setArmed(false);
-    await abandonDuel(id, uid);
+    // hidden, not reset: a transaction isn't applied locally, the ended duel only arrives with the next snapshot
+    setAbandoning(true);
+    try {
+      await abandonDuel(id, uid);
+    } catch {
+      setAbandoning(false);
+    }
   }
 }
 
