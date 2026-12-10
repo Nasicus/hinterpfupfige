@@ -128,6 +128,9 @@ b.good { color: var(--good); } b.mid { color: var(--mid); } b.bad { color: var(-
 
 /* ---------- brand ---------- */
 .brandlink { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+/* the installed app has no back button, and a logo alone doesn't read as one */
+.brandlink::before { content: ''; flex: none; width: 9px; height: 9px; margin: 0 -5px 0 3px; border: solid var(--muted); border-width: 0 0 2px 2px; transform: rotate(45deg); }
+.brandlink:hover::before { border-color: var(--ink); }
 .flag {
   flex: none; width: 26px; height: 26px; border-radius: 3px;
   background:
@@ -361,7 +364,7 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
   padding: 28px max(20px, env(safe-area-inset-right, 0px)) 36px max(20px, env(safe-area-inset-left, 0px));
   display: flex; flex-direction: column; gap: 28px;
 }
-/* where the other pages have theirs (.page's width and top), so flag and avatar don't jump between pages */
+/* where the other pages have theirs (.page's width and top), so the avatar doesn't jump between pages */
 .landing-top { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 520px; margin: 0 auto; min-height: 42px; }
 .wordmark { font: 800 18px/1 var(--f-sign); font-stretch: 112%; letter-spacing: -0.01em; }
 .landing-hero { position: relative; display: grid; place-items: center; min-height: 260px; }
