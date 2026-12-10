@@ -1,7 +1,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { attachBasemap, escapeHtml } from '../basemap';
+import { attachBasemap, escapeHtml, hideGemeindeLabels } from '../basemap';
 import { BASEMAPS, CNAMES, CODES, T } from '../data';
 import { compareTallies, formatClock, formatNumber, getTally, HINT_MULT, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getDistance, type Guess, type Pt, type Snap } from '../geo';
 import { LangSelect, useT } from '../i18n';
@@ -126,6 +126,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     const overlay = overlayRef.current!;
     overlay.clearLayers();
     mapEl.current!.classList.toggle('asking', phase === 'ask');
+    hideGemeindeLabels(phase === 'ask' ? [] : phase === 'done' ? towns.filter((_, j) => results[j]).map(x => x.name) : [town, ...town.nb].map(x => x.name));
     if (phase === 'done') {
       towns.forEach((x, j) => {
         const r = results[j];

@@ -1,4 +1,5 @@
 import L from 'leaflet';
+import type { Map as GlMap } from 'maplibre-gl';
 import { BASEMAPS } from './data';
 
 // not a secret: restricted to our domains and the Map Tiles API, in its own billed Cloud project
@@ -47,6 +48,8 @@ async function getGoogleCopyright(session: string, map: L.Map) {
 export const escapeHtml = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 let lightLayer: Promise<L.MaplibreGL> | null = null;
+let lightGl: GlMap | null = null; // once its style has loaded
+let hiddenLabels: string[] = [];
 // Leaflet's zoom-animation element, which the plugin listens on
 const getProxy = (map: L.Map) => (map as L.Map & { _proxy: HTMLElement })._proxy;
 
@@ -77,6 +80,12 @@ async function createLight() {
     },
   });
   return new Kept({ style: LIGHT_STYLE, attributionControl: { customAttribution: LIGHT_ATTRIBUTION } });
+}
+
+// The game's markers name these towns; the light map's own label for a merged Gemeinde would repeat it.
+export function hideGemeindeLabels(names: string[]) {
+  hiddenLabels = names;
+  lightGl?.setGlobalStateProperty('hidden', names);
 }
 
 // Shows a basemap and returns its cleanup. onFail: Google's session or tiles got rejected (daily quota used up, key
@@ -132,11 +141,18 @@ export function attachBasemap(map: L.Map, id: string, onFail: () => void) {
     // Without swisstopo's relief the map still works.
     let settled = false;
     const gl = light.getMaplibreMap();
+    // again after a lost WebGL context (phones, after a while in the background): its style is rebuilt with a fresh state
+    gl.on('style.load', () => {
+      lightGl = gl;
+      gl.setGlobalStateProperty('hidden', hiddenLabels);
+    });
+    gl.on('webglcontextlost', () => (lightGl = null));
     gl.once('idle', () => (settled = true));
     gl.on('error', e => {
       if (settled || (e as { sourceId?: string }).sourceId === 'relief') return;
       settled = true;
       lightLayer = null; // picking it again starts over
+      lightGl = null;
       light.once('remove', () => gl.remove()); // Kept.onRemove keeps it, a broken one has to go
       handleFail(e.error);
     });

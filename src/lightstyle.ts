@@ -37,9 +37,10 @@ const UNLABELED = {
   })),
 };
 
-// under the seat's label, else above; listed before OSM's labels, so those are placed first and stay
+// under the seat's label, else above; listed before OSM's labels, so those are placed first and stay.
+// Not while a game marker names the town (hideGemeindeLabels).
 const GEMEINDE_LABEL: LayerSpecification = {
-  id: 'gemeinde', type: 'symbol', source: 'unlabeled', minzoom: 9,
+  id: 'gemeinde', type: 'symbol', source: 'unlabeled', minzoom: 9, filter: ['!', ['in', ['get', 'name'], ['global-state', 'hidden']]],
   layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': interpolate(9, 12, 14, 14), 'text-padding': 3,
     'text-variable-anchor-offset': ['top', [0, 1.4], 'bottom', [0, -1.4]] },
   paint: { 'text-color': C.textSoft, ...HALO },
@@ -62,6 +63,7 @@ function makeRoad(id: string, classes: string[], minzoom: number, color: string,
 export const LIGHT_STYLE: StyleSpecification = {
   version: 8,
   glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  state: { hidden: { default: [] } },
   sources: {
     omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
     relief: { type: 'vector', url: 'https://vectortiles.geo.admin.ch/tiles/ch.swisstopo.relief.vt/v1.0.0/tiles.json' },
