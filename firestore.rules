@@ -4,146 +4,172 @@ rules_version = '2';
 // and strangers out of duels they didn't join.
 service cloud.firestore {
   match /databases/{database}/documents {
-    // a signed-in account's nickname, shared by its devices (src/firebase.ts)
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(uid) { return isSignedIn() && request.auth.uid == uid; }
+    function isName(n) { return n is string && n.size() <= 24; }
+
     match /users/{uid} {
-      allow get: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name']) && request.resource.data.name is string
-        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 24;
-    }
+      // a signed-in account's nickname, shared by its devices (src/firebase.ts)
+      function isProfile(d) {
+        return d.keys().hasOnly(['name']) && isName(d.name) && d.name.size() > 0;
+      }
+      allow get: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isProfile(request.resource.data);
 
-    // tour progress per scope (src/tour.ts): only its owner
-    match /users/{uid}/tours/{scope} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['seen', 'cycles', 'timeLimit', 'updatedAt'])
-        && request.resource.data.seen is list && request.resource.data.seen.size() <= 3000
-        && request.resource.data.cycles is int
-        && request.resource.data.timeLimit is int
-        && request.resource.data.updatedAt == request.time;
-    }
+      // tour progress per scope (src/tour.ts): only its owner
+      match /tours/{scope} {
+        function isTour(d) {
+          return d.keys().hasOnly(['seen', 'cycles', 'timeLimit', 'updatedAt'])
+            && d.seen is list && d.seen.size() <= 3000
+            && d.cycles is int && d.timeLimit is int
+            && d.updatedAt == request.time;
+        }
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isTour(request.resource.data);
+      }
 
-    // push tokens per device (src/push.ts); only the sending function reads them
-    match /users/{uid}/devices/{token} {
-      allow delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && token.size() <= 512
-        && request.resource.data.keys().hasOnly(['lang', 'updatedAt'])
-        && request.resource.data.lang in ['en', 'de', 'gsw']
-        && request.resource.data.updatedAt == request.time;
-    }
+      // push tokens per device (src/push.ts); only the sending function reads them
+      match /devices/{token} {
+        function isDevice(d) {
+          return d.keys().hasOnly(['lang', 'updatedAt'])
+            && d.lang in ['en', 'de', 'gsw']
+            && d.updatedAt == request.time;
+        }
+        allow delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && token.size() <= 512 && isDevice(request.resource.data);
+      }
 
-    // best practice round per scope (src/best.ts): only its owner; a round has at most 10 towns, 1250 each in canton mode
-    match /users/{uid}/bests/{scope} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['best', 'updatedAt'])
-        && request.resource.data.best is int && request.resource.data.best >= 0 && request.resource.data.best <= 12500
-        && request.resource.data.updatedAt == request.time;
+      // best practice round per scope (src/best.ts): only its owner; a round has at most 10 towns, 1250 each in canton mode
+      match /bests/{scope} {
+        function isBest(d) {
+          return d.keys().hasOnly(['best', 'updatedAt'])
+            && d.best is int && d.best >= 0 && d.best <= 12500
+            && d.updatedAt == request.time;
+        }
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isBest(request.resource.data);
+      }
     }
 
     // consent for one guest-to-account move (src/account.ts), deleted once the seats moved
     match /merges/{uid} {
-      allow create, update: if request.auth != null && request.auth.uid == uid && request.resource.data.keys().hasOnly(['from', 'at']);
-      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if isOwner(uid) && request.resource.data.keys().hasOnly(['from', 'at']);
+      allow delete: if isOwner(uid);
     }
 
     match /duels/{id} {
-      function uid() { return request.auth.uid; }
-      function after() { return request.resource.data; }
-      function before() { return resource.data; }
-      function changes() { return after().diff(before()).affectedKeys(); }
-      function onlyOwnResults() { return after().results.diff(before().results).affectedKeys().hasOnly([uid()]); }
+      function isTurn(d) { return d.turn == '' || d.turn in d.players; }
+      function swap(v, from, to) { return v == from ? to : v; }
 
-      // ids are unguessable, the link is the invite: an open duel shows to anyone with it, a full one only to its players,
-      // a missing one to anyone (accepting an invite checks whether its copy exists yet)
-      allow get: if request.auth != null && (resource == null || uid() in resource.data.players || resource.data.players.size() == 1);
-      allow list: if request.auth != null && uid() in resource.data.players;
+      function isRekeyed(prevMap, nextMap, from, to) {
+        let diff = nextMap.diff(prevMap);
+        return diff.removedKeys() == [from].toSet()
+          && diff.addedKeys() == [to].toSet()
+          && diff.changedKeys().size() == 0
+          && nextMap[to] == prevMap[from];
+      }
 
-      function isName(n) { return n is string && n.size() <= 24; }
-      function isTurn() { return after().turn == '' || after().turn in after().players; }
-
-      allow create: if request.auth != null && (isNew() || isCopy());
+      function isBaseCreate(d, u) {
+        return d.createdAt == request.time && d.updatedAt == request.time
+          && isTurn(d)
+          && d.names.keys().hasOnly(d.players) && isName(d.names[u])
+          && d.results.keys().hasOnly(d.players);
+      }
 
       // auto ids have no '_': the fixed ids of invite copies stay free for the one they belong to
-      function isNew() {
-        let d = after();
+      function isOpenDuel(d, u) {
         let s = d.settings;
-        return d.createdBy == uid() && !id.matches('.*_.*')
-          && d.players[0] == uid()
-          && (d.players.size() == 1 || isRematch())
-          && d.names.keys().hasOnly(d.players) && isName(d.names[uid()])
-          && d.results.keys().hasOnly(d.players)
+        let map = s.get('map', '');
+        return !id.matches('.*_.*')
+          && d.createdBy == u && d.players == [u] && d.rounds == []
+          && isBaseCreate(d, u)
           && s.rounds is int && s.rounds <= 6 && s.minPop is int && s.timeLimit is int
-          && s.get('map', '') is string && s.get('map', '').size() <= 16 && s.get('cantonStep', false) is bool
-          && d.rounds == []
-          && (!('invitee' in d) || (d.players.size() == 1 && isName(d.invitee)))
-          && d.createdAt == request.time && d.updatedAt == request.time
-          && isTurn();
+          && map is string && map.size() <= 16 && s.get('cantonStep', false) is bool
+          && (!('invitee' in d) || isName(d.invitee));
+      }
+
+      // a rematch seats the opponent right away: only someone who already shares a duel with the creator, with an empty seat
+      function isRematch(d, u) {
+        let opp = d.players[1];
+        let old = get(/databases/$(database)/documents/duels/$(d.rematchOf)).data;
+        return !id.matches('.*_.*') && 'rematchOf' in d && d.rematchOf is string
+          && d.createdBy == u && d.players.size() == 2 && d.players[0] == u && opp != u
+          && d.rounds == [] && !('invitee' in d)
+          && isBaseCreate(d, u) && d.results[opp] == {}
+          && u in old.players && opp in old.players
+          && d.names[opp] == old.names[opp] && d.settings == old.settings;
       }
 
       // accepting an open duel (src/duel.ts, acceptInvite): a copy at a fixed id per person, the inviter's seat,
       // name, round and results exactly as in the open duel, the one accepting in the second seat with nothing played
-      function isCopy() {
-        let t = get(/databases/$(database)/documents/duels/$(after().invite)).data;
+      function isInviteCopy(d, u) {
+        let t = get(/databases/$(database)/documents/duels/$(d.invite)).data;
         let c = t.players[0];
-        return id == after().invite + '_' + uid()
-          && t.players.size() == 1 && c != uid()
-          && after().players == [c, uid()] && after().createdBy == c
-          && after().names.keys().hasOnly([c, uid()]) && after().names[c] == t.names[c] && isName(after().names[uid()])
-          && after().results.keys().hasOnly([c, uid()]) && after().results[c] == t.results[c] && after().results[uid()] == {}
-          && after().settings == t.settings && after().rounds == t.rounds
-          && after().createdAt == request.time && after().updatedAt == request.time
-          && isTurn();
+        return 'invite' in d && d.invite is string && id == d.invite + '_' + u
+          && isBaseCreate(d, u) && d.results[u] == {}
+          && t.players.size() == 1 && c != u
+          && d.players == [c, u] && d.createdBy == c
+          && d.names[c] == t.names[c] && d.results[c] == t.results[c]
+          && d.settings == t.settings && d.rounds == t.rounds;
       }
-
-      // a rematch seats the opponent right away: only someone who already shares a duel with the creator, with an empty seat
-      function isRematch() {
-        let old = get(/databases/$(database)/documents/duels/$(after().rematchOf)).data;
-        let opp = after().players[1];
-        return after().players.size() == 2 && opp != uid() && uid() in old.players && opp in old.players
-          && after().names[opp] == old.names[opp] && after().results[opp] == {};
-      }
-
-      allow update: if request.auth != null && after().updatedAt == request.time && (move() || transfer() || abandon());
 
       // rounds only grow, one at a time, started by the writer
-      function move() {
-        let n = before().rounds.size();
-        return uid() in before().players && !('abandonedBy' in before())
-          && changes().hasOnly(['rounds', 'results', 'turn', 'status', 'updatedAt'])
-          && onlyOwnResults() && isTurn()
-          && (after().rounds == before().rounds
-            || (n < before().settings.rounds && after().rounds.size() == n + 1 && (n == 0 || after().rounds[0:n] == before().rounds)
-              && after().rounds[n].by == uid() && after().rounds[n].towns is list && after().rounds[n].towns.size() <= 10));
+      function isAddedRound(prev, next, u) {
+        let n = prev.rounds.size();
+        let added = next.rounds[n];
+        return n < prev.settings.rounds && next.rounds.size() == n + 1
+          && (n == 0 || next.rounds[0:n] == prev.rounds)
+          && added.by == u && added.towns is list && added.towns.size() <= 10;
+      }
+
+      function isMove(prev, next, u) {
+        return u in prev.players && !('abandonedBy' in prev)
+          && next.updatedAt == request.time
+          && next.diff(prev).affectedKeys().hasOnly(['rounds', 'results', 'turn', 'status', 'updatedAt'])
+          && next.results.diff(prev.results).affectedKeys().hasOnly([u])
+          && isTurn(next)
+          && (next.rounds == prev.rounds || isAddedRound(prev, next, u));
       }
 
       // either player ends a running duel early, for both, without a winner
-      function abandon() {
-        return uid() in before().players && before().status == 'active'
-          && changes().hasOnly(['abandonedBy', 'turn', 'status', 'updatedAt'])
-          && after().abandonedBy == uid() && after().status == 'done' && after().turn == '';
+      function isAbandon(prev, next, u) {
+        return u in prev.players && prev.status == 'active'
+          && next.updatedAt == request.time
+          && next.diff(prev).affectedKeys().hasOnly(['abandonedBy', 'turn', 'status', 'updatedAt'])
+          && next.abandonedBy == u && next.status == 'done' && next.turn == '';
       }
 
       // a guest hands its seat to its account (src/account.ts): only to an account that consented via
       // merges/{it} = { from: this guest }, in the same position, keeping its name and results; the opponent's and the rounds stay untouched
-      function transfer() {
-        let to = after().players.removeAll(before().players);
-        let others = before().players.removeAll([uid()]);
-        return uid() in before().players && !(uid() in after().players)
-          && to.size() == 1 && after().players.size() == before().players.size()
-          && after().players[before().players.size() - 1] == (before().players[before().players.size() - 1] == uid() ? to[0] : before().players[before().players.size() - 1])
-          && after().players[0] == (before().players[0] == uid() ? to[0] : before().players[0])
-          && get(/databases/$(database)/documents/merges/$(to[0])).data.from == uid()
-          && changes().hasOnly(['players', 'names', 'results', 'createdBy', 'turn', 'updatedAt']) && isTurn()
-          && after().createdBy == (before().createdBy == uid() ? to[0] : before().createdBy)
-          && after().names[to[0]] == before().names[uid()] && !(uid() in after().names)
-          && after().results[to[0]] == before().results[uid()] && !(uid() in after().results)
-          && (others.size() == 0
-            || (after().names[others[0]] == before().names[others[0]] && after().results[others[0]] == before().results[others[0]]));
+      function isTransfer(prev, next, u) {
+        let p = prev.players;
+        let to = p[0] == u ? next.players[0] : next.players[1];
+        return !(u in next.players) && u in p
+          && next.updatedAt == request.time
+          && next.players.size() == p.size() && p.size() <= 2 && !(to in p)
+          && next.players == (p.size() == 1 ? [to] : (p[0] == u ? [to, p[1]] : [p[0], to]))
+          && next.diff(prev).affectedKeys().hasOnly(['players', 'names', 'results', 'createdBy', 'turn', 'updatedAt'])
+          && next.createdBy == swap(prev.createdBy, u, to)
+          && next.turn == swap(prev.turn, u, to)
+          && isRekeyed(prev.names, next.names, u, to)
+          && isRekeyed(prev.results, next.results, u, to)
+          && get(/databases/$(database)/documents/merges/$(to)).data.from == u;
       }
 
-      allow delete: if request.auth != null && before().createdBy == uid() && before().players.size() == 1;
+      // ids are unguessable, the link is the invite: an open duel shows to anyone with it, a full one only to its players,
+      // a missing one to anyone (accepting an invite checks whether its copy exists yet)
+      allow get: if isSignedIn() && (resource == null || request.auth.uid in resource.data.players || resource.data.players.size() == 1);
+      allow list: if isSignedIn() && request.auth.uid in resource.data.players;
+
+      allow create: if isSignedIn() && isOpenDuel(request.resource.data, request.auth.uid);
+      allow create: if isSignedIn() && isRematch(request.resource.data, request.auth.uid);
+      allow create: if isSignedIn() && isInviteCopy(request.resource.data, request.auth.uid);
+
+      allow update: if isSignedIn() && isMove(resource.data, request.resource.data, request.auth.uid);
+      allow update: if isSignedIn() && isAbandon(resource.data, request.resource.data, request.auth.uid);
+      allow update: if isSignedIn() && isTransfer(resource.data, request.resource.data, request.auth.uid);
+
+      allow delete: if isSignedIn() && resource.data.createdBy == request.auth.uid && resource.data.players.size() == 1;
     }
   }
 }
