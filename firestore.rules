@@ -67,18 +67,18 @@ service cloud.firestore {
 
       // auto ids have no '_': the fixed ids of invite copies stay free for the one they belong to
       function isNew() {
-        return after().createdBy == uid() && !id.matches('.*_.*')
-          && after().players[0] == uid()
-          && (after().players.size() == 1 || isRematch())
-          && after().names.keys().hasOnly(after().players) && isName(after().names[uid()])
-          && after().results.keys().hasOnly(after().players)
-          && after().settings.rounds is int && after().settings.rounds <= 6
-          && after().settings.minPop is int && after().settings.timeLimit is int
-          && (!('map' in after().settings) || (after().settings.map is string && after().settings.map.size() <= 16))
-          && (!('cantonStep' in after().settings) || after().settings.cantonStep is bool)
-          && after().rounds == []
-          && (!('invitee' in after()) || (after().players.size() == 1 && isName(after().invitee)))
-          && after().createdAt == request.time && after().updatedAt == request.time
+        let d = after();
+        let s = d.settings;
+        return d.createdBy == uid() && !id.matches('.*_.*')
+          && d.players[0] == uid()
+          && (d.players.size() == 1 || isRematch())
+          && d.names.keys().hasOnly(d.players) && isName(d.names[uid()])
+          && d.results.keys().hasOnly(d.players)
+          && s.rounds is int && s.rounds <= 6 && s.minPop is int && s.timeLimit is int
+          && s.get('map', '') is string && s.get('map', '').size() <= 16 && s.get('cantonStep', false) is bool
+          && d.rounds == []
+          && (!('invitee' in d) || (d.players.size() == 1 && isName(d.invitee)))
+          && d.createdAt == request.time && d.updatedAt == request.time
           && isTurn();
       }
 
