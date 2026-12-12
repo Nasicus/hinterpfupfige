@@ -102,13 +102,15 @@ export function describe(s: Settings, t: Dict) {
   return [t.describe(s.rounds, s.perRound, size, region), time, hasCantonStep(s) && t.cantonFirstLower, map].filter(Boolean).join(' · ');
 }
 
-// more rounds won; level on rounds: total points, then less time; '' = draw
-export function getWinner(d: Duel) {
+// more rounds won; level on rounds: total points, then less time; winner '' = draw
+export function getOutcome(d: Duel): { winner: string; by: 'rounds' | 'pts' | 'time' | 'draw' } {
   const [a, b] = d.players;
   const sb = getScoreboard(d, a);
-  if (sb.me !== sb.them) return sb.me > sb.them ? a : b;
-  const c = compareTallies(getTotals(d, a), getTotals(d, b));
-  return c > 0 ? a : c < 0 ? b : '';
+  if (sb.me !== sb.them) return { winner: sb.me > sb.them ? a : b, by: 'rounds' };
+  const ta = getTotals(d, a), tb = getTotals(d, b);
+  const c = compareTallies(ta, tb);
+  if (!c) return { winner: '', by: 'draw' };
+  return { winner: c > 0 ? a : b, by: ta.pts !== tb.pts ? 'pts' : 'time' };
 }
 
 // ---------- writes ----------

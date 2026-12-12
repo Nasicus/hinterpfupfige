@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Landing } from '../components/Landing';
 import { Safe } from '../components/Safe';
-import { getInviteLabel, getOpponent, getScoreboard, useMyDuels, getWinner, type Duel } from '../duel';
+import { getInviteLabel, getOpponent, getOutcome, getScoreboard, useMyDuels, type Duel } from '../duel';
 import { LangLinks, useAgo, useT, type Dict } from '../i18n';
 import { Link, useTitle } from '../router';
 import { getBestScope, getPracticeSettings, useBest } from '../best';
@@ -108,7 +108,7 @@ function getStatus(d: Duel, uid: string, t: Dict) {
   const o = getOpponent(d, uid);
   if (d.abandonedBy) return t.abandoned;
   if (d.status === 'done') {
-    const w = getWinner(d);
+    const { winner: w } = getOutcome(d);
     return w === uid ? t.youWon : w ? t.youLost : t.draw;
   }
   const r = t.rowRound(Math.max(d.rounds.length, 1), d.settings.rounds);

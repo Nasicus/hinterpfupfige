@@ -6,7 +6,7 @@ import { PushButton } from '../components/PushButton';
 import { ShareButton } from '../components/ShareButton';
 import { CODES } from '../data';
 import {
-  abandonDuel, acceptInvite, createRematch, describe, getInviteLabel, startRound, getCopyId, getGuesses, getRoundWinner, getNextAction, getOpponent, isRoundDone, getScoreboard, getTotals, useDuel, useMyDuels, getWinner, type Duel,
+  abandonDuel, acceptInvite, createRematch, describe, getInviteLabel, startRound, getCopyId, getGuesses, getOutcome, getRoundWinner, getNextAction, getOpponent, isRoundDone, getScoreboard, getTotals, useDuel, useMyDuels, type Duel,
 } from '../duel';
 import { db, getName } from '../firebase';
 import { formatClock, formatSecs, formatNumber, formatKm, getTally, getTone } from '../geo';
@@ -117,17 +117,15 @@ function getStatusText(d: Duel, uid: string, t: Dict) {
   if (d.abandonedBy) return d.abandonedBy === uid ? t.statusYouAbandoned
     : d.names[d.abandonedBy] ? t.statusTheyAbandoned(d.names[d.abandonedBy]) : `${t.abandoned}.`;
   if (d.status === 'done') {
-    const w = getWinner(d);
+    const { winner: w, by } = getOutcome(d);
     if (!w) return t.statusDraw;
-    const sb = getScoreboard(d, uid);
     const me = getTotals(d, uid), them = getTotals(d, o!);
-    // how it was decided: rounds, then points, then time
     if (w === uid) {
-      if (sb.me !== sb.them) return t.statusWon;
-      return me.pts !== them.pts ? t.statusWonOnPoints(formatNumber(me.pts), formatNumber(them.pts)) : t.statusWonFaster(formatSecs(me.ms), formatSecs(them.ms));
+      if (by === 'rounds') return t.statusWon;
+      return by === 'pts' ? t.statusWonOnPoints(formatNumber(me.pts), formatNumber(them.pts)) : t.statusWonFaster(formatSecs(me.ms), formatSecs(them.ms));
     }
-    if (sb.me !== sb.them) return t.statusLost(d.names[w]);
-    return me.pts !== them.pts ? t.statusLostOnPoints(d.names[w], formatNumber(them.pts), formatNumber(me.pts))
+    if (by === 'rounds') return t.statusLost(d.names[w]);
+    return by === 'pts' ? t.statusLostOnPoints(d.names[w], formatNumber(them.pts), formatNumber(me.pts))
       : t.statusLostSlower(d.names[w], formatSecs(them.ms), formatSecs(me.ms));
   }
   if (d.turn === uid) return t.statusYourTurn;
