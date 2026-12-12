@@ -21,10 +21,11 @@ export const getBestScope = (s: PracticeSettings) => getSettingScope(s.minPop, s
 
 // 0 = no round played for this setting yet; null while loading
 export function useBest(uid: string, scope: string) {
-  const [best, setBest] = useState<{ scope: string; best: number } | null>(null);
+  const key = `${uid}:${scope}`;
+  const [best, setBest] = useState<{ key: string; best: number } | null>(null);
   useEffect(() => onSnapshot(doc(db, 'users', uid, 'bests', scope),
-    s => setBest({ scope, best: s.data()?.best ?? 0 }), () => setBest({ scope, best: 0 })), [uid, scope]);
-  return best?.scope === scope ? best.best : null;
+    s => setBest({ key, best: s.data()?.best ?? 0 }), () => setBest({ key, best: 0 })), [uid, scope, key]);
+  return best?.key === key ? best.best : null; // never the previous account's or setting's best
 }
 
 // keeps the higher score; returns the best before this round (0 = first round for this setting)

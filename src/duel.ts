@@ -177,7 +177,7 @@ export const getCopyId = (invite: string, uid: string) => `${invite}_${uid}`;
 export function acceptInvite(id: string, uid: string, name: string) {
   const ref = doc(db, 'duels', getCopyId(id, uid));
   return runTransaction(db, async tx => {
-    const [ts, cs] = [await tx.get(doc(db, 'duels', id)), await tx.get(ref)];
+    const [ts, cs] = await Promise.all([tx.get(doc(db, 'duels', id)), tx.get(ref)]);
     if (cs.exists()) return fromSnap(cs);
     if (!ts.exists()) throw new Error('Invite not found');
     const t = fromSnap(ts), c = t.players[0];
