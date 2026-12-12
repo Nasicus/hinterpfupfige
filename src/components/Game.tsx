@@ -149,8 +149,8 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       return;
     }
     if (phase === 'ask') {
-      const c = step === 'canton' ? (pending ? findCanton(pending) : -1) : picked ?? -1;
-      if (c >= 0) L.polygon(CANTON_SHAPES[c], { className: 'm-canton ' + (step === 'canton' ? '' : cantonRight ? 'good' : 'bad'), interactive: false }).addTo(overlay);
+      const c = step === 'canton' && pending ? findCanton(pending) : -1; // the result shows under the name, not on the map
+      if (c >= 0) L.polygon(CANTON_SHAPES[c], { className: 'm-canton', interactive: false }).addTo(overlay);
       if (pending) makeDot(pending, 9, 'm-pending').addTo(overlay);
       return;
     }
@@ -162,7 +162,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     }
     if (last?.g) { makeLine(last.g, town, '').addTo(overlay); makeDot(last.g, 7, 'm-guess').addTo(overlay); }
     makeDot(town, 9, 'm-target').bindTooltip(escapeHtml(town.name), makeTooltip('t-target')).addTo(overlay);
-  }, [phase, i, pending, results, opp, town, towns, last, opponent, step, picked, cantonRight]);
+  }, [phase, i, pending, results, opp, town, towns, last, opponent, step]);
 
   // ---------- clock, toast, keys ----------
   useEffect(() => {
@@ -537,7 +537,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     pickedAt.current = Date.now();
     setPicked(c);
     if (timerKey) localStorage.setItem(`hp:qc:${timerKey}:${i}`, String(c));
-    setPending(null);
+    setPending(p); // stays for the town: who knows the spot already confirms again
   }
 
   function persist(r: Guess, idx: number) {
