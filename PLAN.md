@@ -38,6 +38,8 @@ Ideas not built yet: [BACKLOG.md](BACKLOG.md).
 - The creator picks the settings: rounds, Gemeinden per round, minimum inhabitants (slider) and/or canton, time per Gemeinde (default 1 min),
   and optionally the one map both play on.
   Defaults (5 × 3, from 10'000 inhabitants) make a challenge one tap.
+- **Canton mode** (duels, practice, tour; only across all of Switzerland): each town starts with a click into its canton,
+  +250 if right, on the town's own clock and without hints. A wrong canton isn't revealed until the town is.
 - Invite by link, to one person or a group: whoever accepts gets their own copy of the open duel, with a nickname.
 - Both players get the same Gemeinden.
 - Turns work like Quizduell: the player whose turn it is plays the open round, then starts the next one.

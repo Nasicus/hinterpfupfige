@@ -173,6 +173,7 @@ b.good { color: var(--good); } b.mid { color: var(--mid); } b.bad { color: var(-
 .facts { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: -6px; }
 .cant { font-weight: 600; color: var(--ink); }
 .cant.unknown { color: var(--muted); font-weight: 500; }
+.cant.good { color: var(--good); } .cant.bad { color: var(--bad); }
 
 .prompt { margin: 0; font-size: 14.5px; }
 .prompt small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
@@ -268,6 +269,10 @@ path.m-line.opp { stroke: var(--map-opp); }
 path.m-line.good { stroke: #1b8a4c; } path.m-line.mid { stroke: #b97c06; } path.m-line.bad { stroke: #c23a2c; }
 path.m-done { fill-opacity: 1; stroke: var(--map-halo); stroke-width: 2.5; stroke-opacity: 1; }
 path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-done.bad { fill: #c23a2c; }
+/* canton mode: the canton under the pin, then the one picked */
+path.m-canton { fill: var(--map-pin); fill-opacity: .12; stroke: var(--map-pin); stroke-width: 2; stroke-opacity: .8; }
+path.m-canton.good { fill: #1b8a4c; stroke: #1b8a4c; }
+path.m-canton.bad { fill: #c23a2c; stroke: #c23a2c; }
 @keyframes pop { from { transform: scale(0); } }
 
 .leaflet-tooltip.tt {

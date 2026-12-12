@@ -4,15 +4,20 @@ import { collection, doc, getDocsFromServer, onSnapshot, runTransaction, serverT
 import { useEffect, useState } from 'react';
 import { fitMinPop } from './data';
 import { db } from './firebase';
+import { hasCantonStep } from './geo';
+import { getSettingScope } from './tour';
 
 export const PRACTICE_KEY = 'hp:practice';
-export type PracticeSettings = { minPop: number; canton: string; timeLimit: number };
+export type PracticeSettings = { minPop: number; canton: string; timeLimit: number; cantonStep: boolean };
 
 export function getPracticeSettings(): PracticeSettings {
   const saved = JSON.parse(globalThis.localStorage?.getItem(PRACTICE_KEY) ?? '{}');
   const canton = saved.canton ?? '';
-  return { canton, timeLimit: saved.timeLimit ?? 60, minPop: fitMinPop(saved.minPop ?? 10000, canton) };
+  return { canton, timeLimit: saved.timeLimit ?? 60, minPop: fitMinPop(saved.minPop ?? 10000, canton), cantonStep: saved.cantonStep === true };
 }
+
+// canton mode scores up to 1250 a town: a best of its own
+export const getBestScope = (s: PracticeSettings) => getSettingScope(s.minPop, s.canton) + (hasCantonStep(s) ? '_cantonStep' : '');
 
 // 0 = no round played for this setting yet; null while loading
 export function useBest(uid: string, scope: string) {

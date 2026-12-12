@@ -6,13 +6,14 @@ import type { Dict } from './i18n';
 
 // the picker for a new tour remembers its last choice
 export const TOUR_KEY = 'hp:tour';
-export type TourSettings = { minPop: number; canton: string; timeLimit: number };
+// cantonStep: a preference for every tour, not part of one: progress is the same either way
+export type TourSettings = { minPop: number; canton: string; timeLimit: number; cantonStep: boolean };
 
 // the whole of Switzerland by default: that's the tour worth bragging about
 export function getTourSettings(): TourSettings {
   const saved = JSON.parse(globalThis.localStorage?.getItem(TOUR_KEY) ?? '{}');
   const canton = saved.canton ?? '';
-  return { canton, timeLimit: saved.timeLimit ?? 60, minPop: fitMinPop(saved.minPop ?? 0, canton) };
+  return { canton, timeLimit: saved.timeLimit ?? 60, minPop: fitMinPop(saved.minPop ?? 0, canton), cantonStep: saved.cantonStep === true };
 }
 
 // "Tour de Suisse": every Gemeinde of a scope (size + canton) once, then it starts over. Kept in users/{uid}/tours/{scope}

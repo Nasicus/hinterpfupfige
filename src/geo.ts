@@ -4,7 +4,8 @@ export type Pt = { lat: number; lon: number };
 // a town as frozen into a duel: survives data rebuilds and yearly Gemeinde mergers
 export type Snap = { name: string; c: number; lat: number; lon: number; pop: number; nb: { name: string; lat: number; lon: number }[] };
 // at: when it was saved, client clock; duels only, and only since Dec 2026
-export type Guess = { g: Pt | null; d: number | null; pts: number; hint: number; ms: number; timedOut?: true; at?: number };
+// cantonRight: canton mode only, undefined without; pts includes its bonus
+export type Guess = { g: Pt | null; d: number | null; pts: number; hint: number; ms: number; timedOut?: true; at?: number; cantonRight?: boolean };
 
 const rad = Math.PI / 180;
 export function getDistance(a: Pt, b: Pt) {
@@ -16,6 +17,9 @@ export function getDistance(a: Pt, b: Pt) {
 // 1000 within 500 m, ~600 at 10 km, ~350 at 20 km, ~100 at 45 km
 const getPoints = (d: number) => d <= 0.5 ? 1000 : Math.round(1000 * Math.exp(-(d - 0.5) / 20));
 export const HINT_MULT = [1, 0.7, 0.5, 0.35, 0.25]; // index = neighbours revealed
+export const CANTON_BONUS = 250; // canton mode: the right canton, clicked before the town; hints don't touch it
+// within one canton there's nothing to pick
+export const hasCantonStep = (s: { cantonStep?: boolean; canton: string }) => !!s.cantonStep && !s.canton;
 export const getTone = (p: number) => p >= 700 ? 'good' : p >= 300 ? 'mid' : 'bad';
 export function getVerdict(r: Guess) {
   if (r.timedOut) return 'timeUp';
@@ -82,9 +86,14 @@ export const getTally = (gs: Guess[]): Tally => ({ pts: gs.reduce((a, g) => a + 
 // more points, then less time: > 0 means a is better, 0 exactly equal
 export const compareTallies = (a: Tally, b: Tally) => a.pts !== b.pts ? a.pts - b.pts : b.ms - a.ms;
 
-export function scoreGuess(t: Snap, g: Pt | null, hint: number, ms: number, timedOut = false): Guess {
-  if (!g) return { g: null, d: null, pts: 0, hint, ms: Math.round(ms), ...(timedOut && { timedOut: true as const }) };
+export function scoreGuess(t: Snap, g: Pt | null, hint: number, ms: number, timedOut = false, cantonRight?: boolean): Guess {
+  const bonus = cantonRight ? CANTON_BONUS : 0;
+  const canton = cantonRight !== undefined && { cantonRight };
+  if (!g) return { g: null, d: null, pts: bonus, hint, ms: Math.round(ms), ...(timedOut && { timedOut: true as const }), ...canton };
   const d = getDistance(g, t);
   const round5 = (x: number) => Math.round(x * 1e5) / 1e5;
-  return { g: { lat: round5(g.lat), lon: round5(g.lon) }, d: Math.round(d * 100) / 100, pts: Math.round(getPoints(d) * HINT_MULT[hint]), hint, ms: Math.round(ms) };
+  return {
+    g: { lat: round5(g.lat), lon: round5(g.lon) }, d: Math.round(d * 100) / 100, pts: Math.round(getPoints(d) * HINT_MULT[hint]) + bonus,
+    hint, ms: Math.round(ms), ...canton,
+  };
 }

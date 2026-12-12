@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { takeCantonFromUrl } from '../cantons';
+import { CantonStepPicker } from '../components/CantonStepPicker';
 import { Game } from '../components/Game';
 import { Page } from '../components/Page';
 import { TimeLimitPicker } from '../components/TimeLimitPicker';
 import { TownsPicker } from '../components/TownsPicker';
-import { formatLimit, formatNumber, sample, toSnap, type Snap } from '../geo';
+import { formatLimit, formatNumber, hasCantonStep, sample, toSnap, type Snap } from '../geo';
 import { useT } from '../i18n';
 import { useTitle } from '../router';
 import {
@@ -14,26 +15,31 @@ import {
 
 const BATCH = 10;
 
-type Play = { n: number; scope: string; timeLimit: number; towns: Snap[] };
+type Play = { n: number; scope: string; timeLimit: number; towns: Snap[]; bySettings: boolean };
 
 export function Tour({ uid }: { uid: string }) {
   const t = useT();
   const tours = useTours(uid);
   const [play, setPlay] = useState<Play | null>(null);
   const [finished, setFinished] = useState(false);
+  const [cantonStep, setCantonStep] = useState(() => getTourSettings().cantonStep);
 
   if (!play) return <Overview tours={tours} onPlay={startBatch} />;
 
   const tour = tours?.find(x => x.scope === play.scope);
   const { seen, total } = getProgress(play.scope, tour?.seen ?? []);
+  const { canton } = parseScope(play.scope);
   return (
     <Game
       key={play.n}
       towns={play.towns}
       saved={[]}
       heading={`${t.tour} · ${t.tourStatus(formatNumber(seen), formatNumber(total), tour?.cycles ?? 0)}`}
-      canton={parseScope(play.scope).canton}
+      canton={canton}
       timeLimit={play.timeLimit}
+      cantonStep={hasCantonStep({ cantonStep, canton })}
+      sheetOpenAtStart={play.bySettings}
+      settings={!canton && <CantonStepPicker value={cantonStep} onChange={handleCantonStep} />}
       onGuess={handleGuess}
       onNext={() => startBatch(play.scope, play.timeLimit)}
       doneActions={<>
@@ -44,18 +50,25 @@ export function Tour({ uid }: { uid: string }) {
     />
   );
 
+  // a new batch, like practice after a settings change: a town mustn't switch modes halfway
+  function handleCantonStep(v: boolean) {
+    setCantonStep(v);
+    localStorage.setItem(TOUR_KEY, JSON.stringify({ ...getTourSettings(), cantonStep: v }));
+    startBatch(play!.scope, play!.timeLimit, true);
+  }
+
   function handleGuess(_: unknown, idx: number) {
     const keys = getScopePool(play!.scope).map(toTownKey);
     return markSeen(uid, play!.scope, toTownKey(play!.towns[idx]), keys, play!.timeLimit).then(done => { if (done) setFinished(true); });
   }
 
   // unseen towns first; when none are left (e.g. after merging progress), the whole pool: the next guess completes the tour
-  function startBatch(scope: string, timeLimit: number) {
+  function startBatch(scope: string, timeLimit: number, bySettings = false) {
     const seenKeys = new Set(tours?.find(x => x.scope === scope)?.seen);
     const pool = getScopePool(scope);
     const unseen = pool.filter(town => !seenKeys.has(toTownKey(town)));
     setFinished(false);
-    setPlay(p => ({ n: (p?.n ?? 0) + 1, scope, timeLimit, towns: sample(unseen.length ? unseen : pool, BATCH).map(toSnap) }));
+    setPlay(p => ({ n: (p?.n ?? 0) + 1, scope, timeLimit, towns: sample(unseen.length ? unseen : pool, BATCH).map(toSnap), bySettings }));
   }
 }
 

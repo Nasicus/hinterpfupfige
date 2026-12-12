@@ -4,8 +4,8 @@ import { Safe } from '../components/Safe';
 import { getInviteLabel, getOpponent, getScoreboard, useMyDuels, getWinner, type Duel } from '../duel';
 import { LangLinks, useAgo, useT, type Dict } from '../i18n';
 import { Link, useTitle } from '../router';
-import { getPracticeSettings, useBest } from '../best';
-import { getProgress, getSettingScope, getTourName, useTours } from '../tour';
+import { getBestScope, getPracticeSettings, useBest } from '../best';
+import { getProgress, getTourName, useTours } from '../tour';
 import { formatNumber } from '../geo';
 import { CNAMES, CODES, DATA_YEAR, T } from '../data';
 import { CantonLinks } from './Canton';
@@ -132,7 +132,6 @@ function TourMeter({ uid }: { uid: string }) {
 // the best round for the practice setting last played; nothing before the first round
 function PracticeRecord({ uid }: { uid: string }) {
   const t = useT();
-  const { minPop, canton } = getPracticeSettings();
-  const best = useBest(uid, getSettingScope(minPop, canton));
+  const best = useBest(uid, getBestScope(getPracticeSettings()));
   return best ? <small>{t.recordIs(formatNumber(best))}</small> : null;
 }

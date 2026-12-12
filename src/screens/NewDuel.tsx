@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { NameGate, Page, Segmented } from '../components/Page';
 import { TimeLimitPicker } from '../components/TimeLimitPicker';
+import { CantonStepPicker } from '../components/CantonStepPicker';
 import { TownsPicker } from '../components/TownsPicker';
 import { BASEMAPS, fitMinPop, getPool } from '../data';
 import { createDuel, DEFAULT_SETTINGS, type Settings } from '../duel';
@@ -16,8 +17,8 @@ export function NewDuel({ uid }: { uid: string }) {
   useTitle(`${t.newDuel} · Hinterpfupfige`);
   const [s, setS] = useState<Settings>(() => {
     // picked, not spread: an older browser's settings may carry fields duels no longer have
-    const { rounds, perRound, minPop, canton, timeLimit, map } = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(LAST_KEY) ?? '{}') };
-    return { rounds, perRound, canton, timeLimit, minPop: fitMinPop(minPop, canton), map: BASEMAPS.some(b => b.id === map) ? map : '' };
+    const { rounds, perRound, minPop, canton, timeLimit, map, cantonStep } = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(LAST_KEY) ?? '{}') };
+    return { rounds, perRound, canton, timeLimit, minPop: fitMinPop(minPop, canton), map: BASEMAPS.some(b => b.id === map) ? map : '', cantonStep: cantonStep === true };
   });
   const [invitee, setInvitee] = useState('');
   const [busy, setBusy] = useState(false);
@@ -46,6 +47,7 @@ export function NewDuel({ uid }: { uid: string }) {
             {t.poolInfo(total, formatNumber(n))}
             {n < total && t.poolTooSmall}
           </p>
+          {!s.canton && <CantonStepPicker value={!!s.cantonStep} onChange={cantonStep => setS({ ...s, cantonStep })} />}
           <div className="eyebrow">{t.map}</div>
           <Segmented label={t.map} value={s.map ?? ''} onChange={map => setS({ ...s, map })} columns={3}
             options={[{ value: '', label: t.anyMap }, ...BASEMAPS.map(b => ({ value: b.id, label: b.label }))]} />

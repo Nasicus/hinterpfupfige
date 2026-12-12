@@ -2,8 +2,9 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { attachBasemap, escapeHtml, hideGemeindeLabels } from '../basemap';
+import { CANTON_SHAPES, findCanton } from '../cantonShapes';
 import { BASEMAPS, CNAMES, CODES, T } from '../data';
-import { compareTallies, formatClock, formatNumber, getTally, HINT_MULT, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getDistance, type Guess, type Pt, type Snap } from '../geo';
+import { CANTON_BONUS, compareTallies, formatClock, formatNumber, getTally, HINT_MULT, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getDistance, type Guess, type Pt, type Snap } from '../geo';
 import { LangSelect, useT } from '../i18n';
 import { useTitle } from '../router';
 import { isSoundOn, playBeep, setSoundOn, unlockAudio } from '../sound';
@@ -25,7 +26,7 @@ const PHONE = '(max-width: 860px) and (orientation: portrait)'; // landscape pho
 const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
 
 // One round: a fixed list of towns. `saved` resumes a half-played round at the first unplayed town.
-export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton, doneActions, onNext, summaryNote, settings, fairPlay, timeLimit = 0, timerKey, sheetOpenAtStart = false, lockedBase, lockFailActions }: {
+export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton, doneActions, onNext, summaryNote, settings, fairPlay, timeLimit = 0, timerKey, sheetOpenAtStart = false, lockedBase, lockFailActions, cantonStep = false }: {
   towns: Snap[];
   saved: Guess[];
   onGuess?: (g: Guess, idx: number) => Promise<unknown>;
@@ -43,12 +44,15 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   timerKey?: string; // duels: per-town progress a reload must not reset (hints; the start time when there's a limit)
   lockedBase?: string; // duels: the one map allowed, never a fallback (PLAN.md)
   lockFailActions?: ReactNode; // next to Retry, when the locked map can't show
+  cantonStep?: boolean; // canton mode: each town starts with a click into its canton, on the town's clock, without hints
 }) {
   useTitle(`${heading} · Hinterpfupfige`);
   const [results, setResults] = useState<Guess[]>(saved);
   const [i, setI] = useState(Math.min(saved.length, towns.length - 1));
   const [phase, setPhase] = useState<Phase>(saved.length >= towns.length ? 'done' : 'ask');
   const [hint, setHint] = useState(() => saved.length < towns.length ? getSavedHint(timerKey, saved.length) : 0);
+  const [picked, setPicked] = useState(() => getSavedCanton(timerKey, saved.length)); // canton clicked for this town, -1 = outside
+  const pickedAt = useRef(0);
   const [pending, setPending] = useState<Pt | null>(null);
   const pendingAt = useRef(0);
   const revealAt = useRef(0);
@@ -86,6 +90,8 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   const opp = opponent?.guesses;
   const { pts: total, ms: totalMs } = getTally(results);
   const hintsLeft = town.nb.length - hint;
+  const step = cantonStep && picked === null ? 'canton' : 'town';
+  const cantonRight = cantonStep ? picked === town.c : undefined;
   const baseLabel = BASEMAPS.find(b => b.id === base)?.label ?? base;
 
   // ---------- map ----------
@@ -143,6 +149,8 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       return;
     }
     if (phase === 'ask') {
+      const c = step === 'canton' ? (pending ? findCanton(pending) : -1) : picked ?? -1;
+      if (c >= 0) L.polygon(CANTON_SHAPES[c], { className: 'm-canton ' + (step === 'canton' ? '' : cantonRight ? 'good' : 'bad'), interactive: false }).addTo(overlay);
       if (pending) makeDot(pending, 9, 'm-pending').addTo(overlay);
       return;
     }
@@ -154,7 +162,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     }
     if (last?.g) { makeLine(last.g, town, '').addTo(overlay); makeDot(last.g, 7, 'm-guess').addTo(overlay); }
     makeDot(town, 9, 'm-target').bindTooltip(escapeHtml(town.name), makeTooltip('t-target')).addTo(overlay);
-  }, [phase, i, pending, results, opp, town, towns, last, opponent]);
+  }, [phase, i, pending, results, opp, town, towns, last, opponent, step, picked, cantonRight]);
 
   // ---------- clock, toast, keys ----------
   useEffect(() => {
@@ -169,7 +177,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   useEffect(() => {
     if (phase === 'ask' && limitMs && timeLeft <= 0) {
       playBeep(1320, 0.4);
-      guess(pending, !pending);
+      guess(pending, !pending || step === 'canton');
     }
   }, [now, phase]);
 
@@ -322,18 +330,23 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   }
 
   function renderSign() {
-    const show = phase === 'reveal';
+    const show = phase === 'reveal' || (phase === 'ask' && cantonRight);
     return <>
       <div className="sign"><div className="sign-name" lang="de" key={i}>{town.name}</div></div>
       <div className="facts">
         <span>{t.inhabitants(formatNumber(town.pop))}</span>
-        <span className={'cant' + (show ? '' : ' unknown')} title={show ? CNAMES[town.c] : undefined}>{show ? t.cantonName(CNAMES[town.c]) : t.cantonUnknown}</span>
+        {phase === 'ask' && cantonRight === false && step === 'town'
+          ? <span className="cant bad">{t.cantonWrong}</span>
+          : <span className={'cant' + (show ? '' : ' unknown') + (phase === 'ask' && cantonRight ? ' good' : '')} title={show ? CNAMES[town.c] : undefined}>
+            {show ? t.cantonName(CNAMES[town.c]) : t.cantonUnknown}{phase === 'ask' && cantonRight && ` +${CANTON_BONUS}`}
+          </span>}
       </div>
     </>;
   }
 
   function renderPrompt() {
-    const prompt = pending ? (touch ? t.promptPending : t.promptPendingMouse) : touch ? t.promptTouch : t.promptMouse;
+    const prompt = step === 'canton' ? (touch ? t.promptCantonTouch : t.promptCantonMouse)
+      : pending ? (touch ? t.promptPending : t.promptPendingMouse) : touch ? t.promptTouch : t.promptMouse;
     return <>
       <p className="prompt">{prompt}<small>{touch ? t.subTouch : t.subMouse}</small></p>
       {hint > 0 && <div className="hint"><div className="eyebrow">{t.near}</div>{renderChips(false, hint)}</div>}
@@ -343,17 +356,17 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   function renderAskActions() {
     return <div className="actions">
       {(touch || pinFirst || pending) && <button className="btn primary" onClick={() => pending && guess(pending)} disabled={!pending}>
-        {pending ? t.guessHere : touch ? t.tapMapFirst : t.clickMapFirst}{!touch && <kbd>{t.spaceKey}</kbd>}
+        {pending ? (step === 'canton' ? t.thisCanton : t.guessHere) : touch ? t.tapMapFirst : t.clickMapFirst}{!touch && <kbd>{t.spaceKey}</kbd>}
       </button>}
       {/* a mouse click must leave focus on the map: Space on a focused hint button would take another hint, not confirm the pin */}
-      {hintsLeft > 0 && <button className="btn" onMouseDown={e => e.preventDefault()} onClick={giveHint}>{hint === 0 ? t.giveHint : t.anotherHint(hintsLeft)} <kbd>N</kbd></button>}
+      {hintsLeft > 0 && step === 'town' && <button className="btn" onMouseDown={e => e.preventDefault()} onClick={giveHint}>{hint === 0 ? t.giveHint : t.anotherHint(hintsLeft)} <kbd>N</kbd></button>}
       <button className="btn ghost" onClick={() => guess(null)}>{t.justShowMe}</button>
     </div>;
   }
 
   function renderAskNotes() {
     return <>
-      <p className="worth">{t.worthUpTo(formatNumber(1000 * HINT_MULT[hint]), hint)}</p>
+      <p className="worth">{t.worthUpTo(formatNumber(1000 * HINT_MULT[hint] + (step === 'canton' || cantonRight ? CANTON_BONUS : 0)), hint)}</p>
       {fairPlay && <p className="worth fairplay">{t.noGoogling}</p>}
     </>;
   }
@@ -364,10 +377,10 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     return <>
       <div className={'result ' + getTone(r.pts)}>
         <div className="pts">{r.pts ? '+' + formatNumber(r.pts) : '0'}</div>
-        <div className="verdict"><b>{t.verdicts[getVerdict(r)]}</b><span>{[r.g ? t.kmOff(formatKm(r.d!)) : r.timedOut ? '' : t.skippedCap, r.hint > 0 ? t.hintsUsed(r.hint) : ''].filter(Boolean).join(' · ')}</span></div>
+        <div className="verdict"><b>{t.verdicts[getVerdict(r)]}</b><span>{[r.g ? t.kmOff(formatKm(r.d!)) : r.timedOut ? '' : t.skippedCap, r.hint > 0 ? t.hintsUsed(r.hint) : '', getCantonText(r)].filter(Boolean).join(' · ')}</span></div>
       </div>
       {o && <p className="oppline"><i className="lg-o" />{opponent!.name}: <b className={getTone(o.pts)}>{o.pts ? '+' + formatNumber(o.pts) : '0'}</b>
-        <span>{o.g ? t.kmOff(formatKm(o.d!)) : o.timedOut ? t.timeUpShort : t.skipped} · {formatSecs(o.ms)}{o.hint > 0 && ` · ${t.hintsUsed(o.hint)}`}</span></p>}
+        <span>{o.g ? t.kmOff(formatKm(o.d!)) : o.timedOut ? t.timeUpShort : t.skipped} · {formatSecs(o.ms)}{o.hint > 0 && ` · ${t.hintsUsed(o.hint)}`}{o.cantonRight !== undefined && ` · ${getCantonText(o)}`}</span></p>}
       <div className="actions">
         <button className="btn primary" onClick={advance} disabled={save !== 'idle'}>{isLast ? t.seeSummary : t.nextTown} <kbd>{t.spaceKey}</kbd></button>
       </div>
@@ -395,7 +408,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     return <>
       <div className="final">
         <div className="eyebrow">{t.roundComplete}</div>
-        <div className="big">{formatNumber(total)}<span> / {formatNumber(towns.length * 1000)}</span></div>
+        <div className="big">{formatNumber(total)}<span> / {formatNumber(towns.length * (1000 + (cantonStep ? CANTON_BONUS : 0)))}</span></div>
         {oppTally && <div className={'best' + (roundWon ? ' new' : '')}>{opponent!.name}: {formatNumber(oppTally.pts)}{oppTally.pts === total && ` · ${formatClock(oppTally.ms)}`}{' · '}{roundWon ? t.roundYours : roundLost ? t.roundTheirs : t.roundTied}</div>}
         {summaryNote}
         <div className="best">{t.timeAvg(formatClock(totalMs), formatSecs(totalMs / towns.length))}</div>
@@ -418,6 +431,10 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
         </button></li>;
       })}
     </ol>;
+  }
+
+  function getCantonText(r: Guess) {
+    return r.cantonRight === undefined ? '' : r.cantonRight ? t.cantonBonus(CANTON_BONUS) : t.cantonMissed;
   }
 
   function renderChips(withKm: boolean, count = Infinity) {
@@ -493,10 +510,18 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     } else if (k === 'h' || k === 'H') giveHint();
   }
 
+  // In the canton step a pin picks the canton; a skip or running out of time there ends the whole town, an
+  // unconfirmed canton pin still counting.
   function guess(p: Pt | null, timedOut = false) {
     if (phase !== 'ask') return;
+    if (step === 'canton' && p && !timedOut) {
+      pickCanton(p);
+      return;
+    }
+    if (p && !timedOut && Date.now() - pickedAt.current < DOUBLE_TAP_MS) return; // a double-click's second click on the town
+    const right = step === 'canton' ? !!p && findCanton(p) === town.c : cantonRight;
     const elapsed = Date.now() - qStart;
-    const r = scoreGuess(town, p, hint, limitMs ? Math.min(elapsed, limitMs) : elapsed, timedOut);
+    const r = scoreGuess(town, step === 'canton' ? null : p, hint, limitMs ? Math.min(elapsed, limitMs) : elapsed, timedOut, right);
     if (i === towns.length - 1) onDone?.([...results.slice(0, i), r]);
     clearTownProgress(timerKey, i);
     setResults(rs => [...rs.slice(0, i), r]);
@@ -507,6 +532,14 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     persist(r, i);
   }
 
+  function pickCanton(p: Pt) {
+    const c = findCanton(p);
+    pickedAt.current = Date.now();
+    setPicked(c);
+    if (timerKey) localStorage.setItem(`hp:qc:${timerKey}:${i}`, String(c));
+    setPending(null);
+  }
+
   function persist(r: Guess, idx: number) {
     if (!onGuess) return;
     setSave('saving');
@@ -515,7 +548,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
 
   function giveHint() {
     // "Next town" sits where the hint button lands: a double-click on it must not burn a hint
-    if (phase !== 'ask' || hint >= town.nb.length || Date.now() - qStart < DOUBLE_TAP_MS) return;
+    if (phase !== 'ask' || step === 'canton' || hint >= town.nb.length || Date.now() - qStart < DOUBLE_TAP_MS) return;
     const h = hint + 1;
     setHint(h);
     if (timerKey) localStorage.setItem(`hp:qh:${timerKey}:${i}`, String(h));
@@ -533,6 +566,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     }
     setI(i + 1);
     setHint(getSavedHint(timerKey, i + 1));
+    setPicked(getSavedCanton(timerKey, i + 1));
     setQStart(getQuestionStart(startKey, i + 1));
     setNow(Date.now());
     setPhase('ask');
@@ -562,11 +596,17 @@ function getQuestionStart(timerKey: string | undefined, idx: number) {
 }
 
 const getSavedHint = (timerKey: string | undefined, idx: number) => timerKey ? Number(localStorage.getItem(`hp:qh:${timerKey}:${idx}`)) || 0 : 0;
+// a reload must not give the canton another try
+function getSavedCanton(timerKey: string | undefined, idx: number) {
+  const v = timerKey ? localStorage.getItem(`hp:qc:${timerKey}:${idx}`) : null;
+  return v === null ? null : Number(v);
+}
 
 function clearTownProgress(timerKey: string | undefined, idx: number) {
   if (!timerKey) return;
   localStorage.removeItem(`hp:qs:${timerKey}:${idx}`);
   localStorage.removeItem(`hp:qh:${timerKey}:${idx}`);
+  localStorage.removeItem(`hp:qc:${timerKey}:${idx}`);
 }
 
 function getHomeBounds(canton: string) {

@@ -33,12 +33,12 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
-    // best practice round per scope (src/best.ts): only its owner; a round has at most 10 towns
+    // best practice round per scope (src/best.ts): only its owner; a round has at most 10 towns, 1250 each in canton mode
     match /users/{uid}/bests/{scope} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['best', 'updatedAt'])
-        && request.resource.data.best is int && request.resource.data.best >= 0 && request.resource.data.best <= 10000
+        && request.resource.data.best is int && request.resource.data.best >= 0 && request.resource.data.best <= 12500
         && request.resource.data.updatedAt == request.time;
     }
 
@@ -75,6 +75,7 @@ service cloud.firestore {
           && after().settings.rounds is int && after().settings.rounds <= 6
           && after().settings.minPop is int && after().settings.timeLimit is int
           && (!('map' in after().settings) || (after().settings.map is string && after().settings.map.size() <= 16))
+          && (!('cantonStep' in after().settings) || after().settings.cantonStep is bool)
           && after().rounds == []
           && (!('invitee' in after()) || (after().players.size() == 1 && isName(after().invitee)))
           && after().createdAt == request.time && after().updatedAt == request.time

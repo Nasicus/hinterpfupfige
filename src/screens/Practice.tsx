@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
+import { CantonStepPicker } from '../components/CantonStepPicker';
 import { Game } from '../components/Game';
 import { TimeLimitPicker } from '../components/TimeLimitPicker';
 import { TownsPicker } from '../components/TownsPicker';
 import { takeCantonFromUrl } from '../cantons';
 import { getPool } from '../data';
-import { formatNumber, sample, toSnap, type Guess } from '../geo';
-import { getPracticeSettings, PRACTICE_KEY, saveBest, type PracticeSettings } from '../best';
-import { getSettingScope } from '../tour';
+import { formatNumber, hasCantonStep, sample, toSnap, type Guess } from '../geo';
+import { getBestScope, getPracticeSettings, PRACTICE_KEY, saveBest, type PracticeSettings } from '../best';
 import { useT } from '../i18n';
 import { Link, useTitle } from '../router';
 
@@ -18,7 +18,7 @@ export function Practice({ uid }: { uid: string | null }) {
   const [s, setS] = useState(() => takeCantonFromUrl(PRACTICE_KEY, getPracticeSettings()));
   const restartTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // the scope a round started with counts for its best, whatever the settings say by its end; its time limit holds until the debounced restart
-  const [game, setGame] = useState(() => ({ n: 0, towns: pickTowns(s.minPop, s.canton), scope: getSettingScope(s.minPop, s.canton), timeLimit: s.timeLimit, bySettings: false }));
+  const [game, setGame] = useState(() => ({ n: 0, towns: pickTowns(s.minPop, s.canton), scope: getBestScope(s), timeLimit: s.timeLimit, cantonStep: hasCantonStep(s), bySettings: false }));
   const [record, setRecord] = useState<{ n: number; prev: number; total: number } | null>(null); // n: the round it's for
 
   return (
@@ -30,6 +30,7 @@ export function Practice({ uid }: { uid: string | null }) {
       heading={t.practiceHeading(ROUND)}
       canton={s.canton}
       timeLimit={game.timeLimit}
+      cantonStep={game.cantonStep}
       onDone={handleDone}
       summaryNote={record?.n === game.n && (record.total > record.prev
         ? <div className="best new">{t.bestNew(record.prev ? formatNumber(record.prev) : '')}</div>
@@ -39,6 +40,7 @@ export function Practice({ uid }: { uid: string | null }) {
         <TownsPicker minPop={s.minPop} canton={s.canton} onChange={v => handleSettings({ ...s, ...v })} />
         <div className="eyebrow">{t.timeLimit}</div>
         <TimeLimitPicker value={s.timeLimit} onChange={timeLimit => handleSettings({ ...s, timeLimit })} />
+        {!s.canton && <CantonStepPicker value={s.cantonStep} onChange={cantonStep => handleSettings({ ...s, cantonStep })} />}
       </>}
       onNext={() => restart(s)}
       doneActions={<>
@@ -58,7 +60,7 @@ export function Practice({ uid }: { uid: string | null }) {
 
   function restart(v: PracticeSettings, bySettings = false) {
     setRecord(null);
-    setGame(g => ({ n: g.n + 1, towns: pickTowns(v.minPop, v.canton), scope: getSettingScope(v.minPop, v.canton), timeLimit: v.timeLimit, bySettings }));
+    setGame(g => ({ n: g.n + 1, towns: pickTowns(v.minPop, v.canton), scope: getBestScope(v), timeLimit: v.timeLimit, cantonStep: hasCantonStep(v), bySettings }));
   }
 
   function handleDone(results: Guess[]) {

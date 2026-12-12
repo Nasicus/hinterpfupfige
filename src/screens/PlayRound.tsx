@@ -3,6 +3,7 @@ import { Game } from '../components/Game';
 import { Page } from '../components/Page';
 import { ShareButton } from '../components/ShareButton';
 import { abandonDuel, getGuesses, getNextAction, getOpponent, isRoundDone, saveGuess, startRound, useDuel } from '../duel';
+import { hasCantonStep } from '../geo';
 import { useT } from '../i18n';
 import { go, Link } from '../router';
 
@@ -50,6 +51,7 @@ export function PlayRound({ id, uid }: { id: string; uid: string }) {
       timerKey={`${id}:${r}`}
       fairPlay
       lockedBase={d.settings.map || undefined}
+      cantonStep={hasCantonStep(d.settings)}
       // an open duel ends from its page, by deleting the invite; an abandoned one leaves this page by itself
       lockFailActions={d.status === 'active'
         ? <button className="btn" onClick={() => abandonDuel(id, uid).catch(() => {})}>{t.abandonDuel}</button>
