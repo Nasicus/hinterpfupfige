@@ -46,6 +46,10 @@ const GEMEINDE_LABEL: LayerSpecification = {
   paint: { 'text-color': C.textSoft, ...HALO },
 };
 
+// the NoName map (basemap.ts): the same map without any text
+const hideForNoName = (l: LayerSpecification): LayerSpecification =>
+  l.type === 'symbol' ? { ...l, layout: { ...l.layout, visibility: ['case', ['global-state', 'noname'], 'none', 'visible'] } } : l;
+
 // swisstopo luminosity runs from -15 (deep shade) to -1
 const getShadeOpacity = (k: number): ExpressionSpecification => ['*', ['-', 0, ['get', 'luminosity']], k];
 
@@ -63,13 +67,13 @@ function makeRoad(id: string, classes: string[], minzoom: number, color: string,
 export const LIGHT_STYLE: StyleSpecification = {
   version: 8,
   glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-  state: { hidden: { default: [] } },
+  state: { hidden: { default: [] }, noname: { default: false } },
   sources: {
     omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
     relief: { type: 'vector', url: 'https://vectortiles.geo.admin.ch/tiles/ch.swisstopo.relief.vt/v1.0.0/tiles.json' },
     unlabeled: { type: 'geojson', data: UNLABELED },
   },
-  layers: [
+  layers: ([
     { id: 'land', type: 'background', paint: { 'background-color': C.land } },
     { id: 'rock', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['match', ['get', 'class'], ['rock', 'sand'], true, false],
       paint: { 'fill-color': C.rock } },
@@ -138,5 +142,5 @@ export const LIGHT_STYLE: StyleSpecification = {
     { id: 'country-label', type: 'symbol', source: 'omt', 'source-layer': 'place', maxzoom: 9, filter: ['==', ['get', 'class'], 'country'],
       layout: { 'text-field': NAME, 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-transform': 'uppercase', 'text-letter-spacing': 0.15 },
       paint: { 'text-color': C.countryText, ...HALO } },
-  ],
+  ] satisfies LayerSpecification[]).map(hideForNoName),
 };

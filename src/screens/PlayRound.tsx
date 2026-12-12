@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Game } from '../components/Game';
 import { Page } from '../components/Page';
 import { ShareButton } from '../components/ShareButton';
-import { getGuesses, getNextAction, getOpponent, isRoundDone, saveGuess, startRound, useDuel } from '../duel';
+import { abandonDuel, getGuesses, getNextAction, getOpponent, isRoundDone, saveGuess, startRound, useDuel } from '../duel';
 import { useT } from '../i18n';
 import { go, Link } from '../router';
 
@@ -49,6 +49,11 @@ export function PlayRound({ id, uid }: { id: string; uid: string }) {
       timeLimit={d.settings.timeLimit}
       timerKey={`${id}:${r}`}
       fairPlay
+      lockedBase={d.settings.map || undefined}
+      // an open duel ends from its page, by deleting the invite; an abandoned one leaves this page by itself
+      lockFailActions={d.status === 'active'
+        ? <button className="btn" onClick={() => abandonDuel(id, uid).catch(() => {})}>{t.abandonDuel}</button>
+        : <Link to={`/d/${id}`} className="btn">{t.backToDuel}</Link>}
       doneActions={<>
         {after?.kind === 'start'
           ? <button className="btn primary" onClick={() => handleStart(after.r)}>{t.startRound(after.r + 1)}</button>

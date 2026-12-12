@@ -16,12 +16,6 @@ Open:
 - Hints allowed again in the town step?
 - A duel setting, a practice option, or both?
 
-## Hard mode
-A duel setting that locks both players to a map without any names. A personal "no names" map style was dropped: it only handicapped whoever picked it.
-
-Open:
-- Which map? The default map without its label layers (`lightstyle.ts`), Google with all labels hidden via the session `styles`, or swisstopo relief only.
-
 ## Calmer Google map
 Hide the mountain markers (Säntis, Pilatus …), street names and the small place names in capitals (hamlets, fields) via the session `styles` in `basemap.ts`. Town names, lakes and borders stay. Only works for Google: OSM and swisstopo are pre-rendered image tiles.
 

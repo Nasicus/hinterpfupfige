@@ -19,7 +19,8 @@ Ideas not built yet: [BACKLOG.md](BACKLOG.md).
   device tokens in `users/{uid}/devices/{token}`; `public/sw.js` shows them. On iPhone push only works in the home-screen app,
   where the Google popup doesn't, hence `display: standalone` and redirect sign-in there (authDomain = the hosting domain,
   or Safari drops the redirect result).
-- **Town names stay visible on the map.** People could google anyway (same as Quizduell and GeoGuessr).
+- **Town names stay visible on the map**, unless the creator locks the duel to NoName (pfuMpf without any text). People could google anyway (same as Quizduell and GeoGuessr).
+  A locked map never falls back to another: OSM would hand out the names. If it can't show, the player retries or abandons.
 - **Scoring is the same as in practice** (distance × hint multiplier) per Gemeinde. Each round won counts one, however big the margin,
   so a bad round can be made up; equal points in a round: the faster one's. Level on rounds: total points, then time.
 - **Default map: our own style** (`src/lightstyle.ts`, Google's palette, calmer) on OpenFreeMap vector tiles, drawn by MapLibre inside
@@ -34,7 +35,8 @@ Ideas not built yet: [BACKLOG.md](BACKLOG.md).
 - **Self-hosted fonts:** unlike the map, Google Fonts would send players' IPs to Google for no gain.
 
 ## Duel flow
-- The creator picks the settings: rounds, Gemeinden per round, minimum inhabitants (slider) and/or canton, time per Gemeinde (default 1 min).
+- The creator picks the settings: rounds, Gemeinden per round, minimum inhabitants (slider) and/or canton, time per Gemeinde (default 1 min),
+  and optionally the one map both play on.
   Defaults (5 × 3, from 10'000 inhabitants) make a challenge one tap.
 - Invite by link, to one person or a group: whoever accepts gets their own copy of the open duel, with a nickname.
 - Both players get the same Gemeinden.

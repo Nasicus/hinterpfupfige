@@ -53,11 +53,11 @@ export function NameGate({ children, prompt }: { children: ReactNode; prompt?: s
   }
 }
 
-export function Segmented<V extends string | number>({ value, options, onChange, label }: {
-  value: V; options: { value: V; label: ReactNode }[]; onChange: (v: V) => void; label: string;
+export function Segmented<V extends string | number>({ value, options, onChange, label, columns = options.length }: {
+  value: V; options: { value: V; label: ReactNode }[]; onChange: (v: V) => void; label: string; columns?: number;
 }) {
   return (
-    <div className="lv" role="radiogroup" aria-label={label} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+    <div className="lv" role="radiogroup" aria-label={label} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
       {options.map(o => (
         // a mouse click leaves focus where it was: in the game, Space confirms the pin and goes on, it mustn't re-click a setting
         <button key={String(o.value)} type="button" role="radio" aria-checked={o.value === value} onMouseDown={e => e.preventDefault()} onClick={() => onChange(o.value)}>

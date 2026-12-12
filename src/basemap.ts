@@ -50,6 +50,7 @@ export const escapeHtml = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp
 let lightLayer: Promise<L.MaplibreGL> | null = null;
 let lightGl: GlMap | null = null; // once its style has loaded
 let hiddenLabels: string[] = [];
+let noName = false;
 // Leaflet's zoom-animation element, which the plugin listens on
 const getProxy = (map: L.Map) => (map as L.Map & { _proxy: HTMLElement })._proxy;
 
@@ -89,7 +90,7 @@ export function hideGemeindeLabels(names: string[]) {
 }
 
 // Shows a basemap and returns its cleanup. onFail: Google's session or tiles got rejected (daily quota used up, key
-// changed), or the light map can't draw (no WebGL2) or load; the caller switches to another map.
+// changed), or the light map can't draw (no WebGL2) or load.
 export function attachBasemap(map: L.Map, id: string, onFail: () => void) {
   let layer: L.Layer | null = null;
   let logo: L.Control | null = null;
@@ -98,7 +99,7 @@ export function attachBasemap(map: L.Map, id: string, onFail: () => void) {
   let session = '';
   const b = BASEMAPS.find(x => x.id === id) ?? BASEMAPS[0];
 
-  if (b.id === 'light') showLight().catch(handleFail);
+  if (b.id === 'light' || b.id === 'noname') showLight(b.id === 'noname').catch(handleFail);
   else if (b.url) layer = L.tileLayer(b.url, b.o).addTo(map);
   else getGoogleSession().then(showGoogle, handleFail);
 
@@ -129,13 +130,15 @@ export function attachBasemap(map: L.Map, id: string, onFail: () => void) {
     updateCopyright();
   }
 
-  async function showLight() {
+  async function showLight(hideNames: boolean) {
     if (!document.createElement('canvas').getContext('webgl2')) throw new Error('Light map: no WebGL2');
+    noName = hideNames;
     lightLayer ??= createLight().catch(e => { lightLayer = null; throw e; });
     const light = await lightLayer;
     if (cancelled) return;
     const fresh = !light.getMaplibreMap();
     layer = light.addTo(map);
+    lightGl?.setGlobalStateProperty('noname', noName);
     if (!fresh) return;
     // until the first view is drawn, an error means OpenFreeMap or its fonts can't be reached; later ones are single tiles.
     // Without swisstopo's relief the map still works.
@@ -145,6 +148,7 @@ export function attachBasemap(map: L.Map, id: string, onFail: () => void) {
     gl.on('style.load', () => {
       lightGl = gl;
       gl.setGlobalStateProperty('hidden', hiddenLabels);
+      gl.setGlobalStateProperty('noname', noName);
     });
     gl.on('webglcontextlost', () => (lightGl = null));
     gl.once('idle', () => (settled = true));

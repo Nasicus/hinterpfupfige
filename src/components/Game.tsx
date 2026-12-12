@@ -25,7 +25,7 @@ const PHONE = '(max-width: 860px) and (orientation: portrait)'; // landscape pho
 const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
 
 // One round: a fixed list of towns. `saved` resumes a half-played round at the first unplayed town.
-export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton, doneActions, onNext, summaryNote, settings, fairPlay, timeLimit = 0, timerKey, sheetOpenAtStart = false }: {
+export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton, doneActions, onNext, summaryNote, settings, fairPlay, timeLimit = 0, timerKey, sheetOpenAtStart = false, lockedBase, lockFailActions }: {
   towns: Snap[];
   saved: Guess[];
   onGuess?: (g: Guess, idx: number) => Promise<unknown>;
@@ -41,6 +41,8 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   fairPlay?: boolean; // duels: remind that googling is off limits
   timeLimit?: number; // seconds per town, 0 = none
   timerKey?: string; // duels: per-town progress a reload must not reset (hints; the start time when there's a limit)
+  lockedBase?: string; // duels: the one map allowed, never a fallback (PLAN.md)
+  lockFailActions?: ReactNode; // next to Retry, when the locked map can't show
 }) {
   useTitle(`${heading} · Hinterpfupfige`);
   const [results, setResults] = useState<Guess[]>(saved);
@@ -57,11 +59,14 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   const [now, setNow] = useState(() => Date.now());
   const [save, setSave] = useState<'idle' | 'saving' | 'error'>('idle');
   const [base, setBaseId] = useState(() => {
+    if (lockedBase) return lockedBase;
     const id = BASEMAPS.find(b => b.id === localStorage.getItem(BASE_KEY))?.id ?? BASEMAPS[0].id;
     return id === failedBase ? 'osm' : id;
   });
   const [toast, setToast] = useState<{ name: string; nbs: string[] } | null>(null);
   const [mapNotice, setMapNotice] = useState(false);
+  const [lockFailed, setLockFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [touch, setTouch] = useState(() => matchMedia('(pointer: coarse)').matches);
   const [pinFirst, setPinFirst] = useState(() => localStorage.getItem(PIN_KEY) !== '0');
   const [sound, setSound] = useState(isSoundOn);
@@ -81,6 +86,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   const opp = opponent?.guesses;
   const { pts: total, ms: totalMs } = getTally(results);
   const hintsLeft = town.nb.length - hint;
+  const baseLabel = BASEMAPS.find(b => b.id === base)?.label ?? base;
 
   // ---------- map ----------
   useEffect(() => {
@@ -102,7 +108,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     return () => { resize.disconnect(); map.remove(); mapRef.current = null; };
   }, []);
 
-  useEffect(() => attachBasemap(mapRef.current!, base, handleBaseFail), [base]);
+  useEffect(() => attachBasemap(mapRef.current!, base, handleBaseFail), [base, attempt]);
 
   // Leaflet and document listeners are bound once; the refs point them at this render's handlers
   const clickRef = useRef<(p: Pt, at: L.Point) => void>(() => {});
@@ -217,6 +223,10 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
         <div ref={mapEl} className="map asking" />
         {phone ? renderHud() : renderToast()}
         {countMark > 0 && <div key={countMark} className="count" aria-hidden="true">{countMark}</div>}
+        {lockFailed && <div className="mapfail" role="alert">
+          <p>{t.mapLockedDown(baseLabel)}</p>
+          <div className="actions"><button className="btn primary" onClick={handleRetryBase}>{t.retry}</button>{lockFailActions}</div>
+        </div>}
       </main>
       {phone
         ? <Sheet peek={renderNow()} open={sheetOpen} onOpenChange={setSheetOpen} onPeekResize={setPeek}>
@@ -285,7 +295,8 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     return <section className="settings" aria-label={t.settings}>
       {settings}
       <div className="eyebrow">{t.map}</div>
-      <Segmented label={t.mapStyle} value={base} onChange={handleBaseChange} options={BASEMAPS.map(b => ({ value: b.id, label: b.label }))} />
+      {lockedBase ? <p className="worth">{t.mapLocked(baseLabel)}</p>
+        : <Segmented label={t.mapStyle} value={base} onChange={handleBaseChange} columns={3} options={BASEMAPS.map(b => ({ value: b.id, label: b.label }))} />}
       {!touch && <>
         <div className="eyebrow">{t.mouseClick}</div>
         <Segmented label={t.mouseClick} value={pinFirst ? 'pin' : 'guess'} onChange={handlePinFirstChange}
@@ -426,9 +437,15 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   }
 
   function handleBaseFail() {
+    if (lockedBase) { setLockFailed(true); return; }
     failedBase = base;
     setBaseId('osm'); // hp:basemap keeps the pick, so the next page load tries it again
     setMapNotice(true);
+  }
+
+  function handleRetryBase() {
+    setLockFailed(false);
+    setAttempt(a => a + 1);
   }
 
   function handlePinFirstChange(v: string) {

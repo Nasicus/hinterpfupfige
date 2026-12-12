@@ -33,7 +33,7 @@ export const fitMinPop = (minPop: number, canton: string) =>
 // German names in every language
 export const CANTON_OPTIONS = CODES.map((code, j) => ({ code, name: CNAMES[j] })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
-// first = default; light and google have no url: MapLibre with our style, Google's tiles need a session (basemap.ts)
+// first = default; light, noname and google have no url: MapLibre with our style, Google's tiles need a session (basemap.ts)
 export const BASEMAPS: { id: string; label: string; url?: string; o?: L.TileLayerOptions }[] = [
   { id: 'light', label: 'pfuMpf' },
   { id: 'osm', label: 'OSM', url: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
@@ -41,4 +41,5 @@ export const BASEMAPS: { id: string; label: string; url?: string; o?: L.TileLaye
   { id: 'google', label: 'Google' },
   { id: 'topo', label: 'swisstopo', url: 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg',
     o: { maxZoom: 18, attribution: '© <a href="https://www.swisstopo.admin.ch">swisstopo</a>' } },
+  { id: 'noname', label: 'NoName' },
 ];

@@ -74,6 +74,7 @@ service cloud.firestore {
           && after().results.keys().hasOnly(after().players)
           && after().settings.rounds is int && after().settings.rounds <= 6
           && after().settings.minPop is int && after().settings.timeLimit is int
+          && (!('map' in after().settings) || (after().settings.map is string && after().settings.map.size() <= 16))
           && after().rounds == []
           && (!('invitee' in after()) || (after().players.size() == 1 && isName(after().invitee)))
           && after().createdAt == request.time && after().updatedAt == request.time
