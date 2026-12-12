@@ -471,13 +471,22 @@ path.m-canton { fill: var(--map-hl); fill-opacity: .12; stroke: var(--map-hl); s
 }
 @keyframes count { from { opacity: .9; transform: translate(-50%, -50%) scale(1.3); } }
 @keyframes count-fade { from { opacity: .9; } }
+/* canton mode: the canton's result over the map; the map stays usable, the town's clock runs. Below the countdown's digits */
+.cflash {
+  position: absolute; z-index: 1000; left: 50%; top: calc(50% + 130px); width: max-content; max-width: 90%; pointer-events: none;
+  font: 800 clamp(28px, 6vmin, 52px)/1.1 var(--f-sign); text-align: center; text-wrap: balance;
+  -webkit-text-stroke: 4px var(--map-halo); paint-order: stroke fill; text-shadow: 0 2px 14px rgb(0 0 0 / .3);
+  transform: translate(-50%, -50%); opacity: 0; animation: cflash 2s ease-out;
+}
+.cflash.good { color: #1b8a4c; } .cflash.bad { color: #c23a2c; }
+@keyframes cflash { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.9); } 10%, 70% { opacity: 1; transform: translate(-50%, -50%); } }
 /* a duel's locked map that can't show (Game.tsx) */
 .mapfail {
   position: absolute; z-index: 1000; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px;
   padding: 24px; text-align: center; background: var(--bg);
 }
 .mapfail p { max-width: 34ch; margin: 0; font-size: 15px; }
-@media (prefers-reduced-motion: reduce) { .count { animation-name: count-fade; } }
+@media (prefers-reduced-motion: reduce) { .count { animation-name: count-fade; } .cflash { animation: none; opacity: 1; } }
 .custom-time { align-items: center; gap: 8px; color: var(--muted); }
 .custom-time input { max-width: 110px; }
 .vs .side small { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }

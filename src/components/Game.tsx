@@ -53,6 +53,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   const [hint, setHint] = useState(() => saved.length < towns.length ? getSavedHint(timerKey, saved.length) : 0);
   const [picked, setPicked] = useState(() => getSavedCanton(timerKey, saved.length)); // canton clicked for this town, -1 = outside
   const pickedAt = useRef(0);
+  const [cantonFlash, setCantonFlash] = useState(0); // when the canton result went up, 0 = gone
   const [pending, setPending] = useState<Pt | null>(null);
   const pendingAt = useRef(0);
   const revealAt = useRef(0);
@@ -149,7 +150,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       return;
     }
     if (phase === 'ask') {
-      const c = step === 'canton' && pending ? findCanton(pending) : -1; // the result shows under the name, not on the map
+      const c = step === 'canton' && pending ? findCanton(pending) : -1; // the result shows under the name and flashes, not as a shape
       if (c >= 0) L.polygon(CANTON_SHAPES[c], { className: 'm-canton', interactive: false }).addTo(overlay);
       if (pending) makeDot(pending, 9, 'm-pending').addTo(overlay);
       return;
@@ -208,6 +209,11 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     return () => clearTimeout(id);
   }, [toast]);
   useEffect(() => {
+    if (!cantonFlash) return;
+    const id = setTimeout(() => setCantonFlash(0), 2000);
+    return () => clearTimeout(id);
+  }, [cantonFlash]);
+  useEffect(() => {
     if (!mapNotice) return;
     const id = setTimeout(() => setMapNotice(false), 4500);
     return () => clearTimeout(id);
@@ -231,6 +237,9 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
         <div ref={mapEl} className="map asking" />
         {phone ? renderHud() : renderToast()}
         {countMark > 0 && <div key={countMark} className="count" aria-hidden="true">{countMark}</div>}
+        {cantonFlash > 0 && phase === 'ask' && step === 'town' && <div key={cantonFlash} className={'cflash ' + (cantonRight ? 'good' : 'bad')} aria-hidden="true">
+          {cantonRight ? `${t.cantonName(CNAMES[town.c])} +${CANTON_BONUS}` : t.cantonWrong}
+        </div>}
         {lockFailed && <div className="mapfail" role="alert">
           <p>{t.mapLockedDown(baseLabel)}</p>
           <div className="actions"><button className="btn primary" onClick={handleRetryBase}>{t.retry}</button>{lockFailActions}</div>
@@ -536,6 +545,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     const c = findCanton(p);
     pickedAt.current = Date.now();
     setPicked(c);
+    setCantonFlash(pickedAt.current);
     if (timerKey) localStorage.setItem(`hp:qc:${timerKey}:${i}`, String(c));
     setPending(p); // stays for the town: who knows the spot already confirms again
   }
