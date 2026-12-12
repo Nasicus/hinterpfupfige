@@ -16,8 +16,5 @@ Open:
 - Hints allowed again in the town step?
 - A duel setting, a practice option, or both?
 
-## Calmer Google map
-Hide the mountain markers (Säntis, Pilatus …), street names and the small place names in capitals (hamlets, fields) via the session `styles` in `basemap.ts`. Town names, lakes and borders stay. Only works for Google: OSM and swisstopo are pre-rendered image tiles.
-
 ## Region pick per round
 The player starting a round picks its region from 3 random cantons or regions, so you can play your home turf.
