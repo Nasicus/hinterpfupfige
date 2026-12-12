@@ -51,8 +51,17 @@ let lightLayer: Promise<L.MaplibreGL> | null = null;
 let lightGl: GlMap | null = null; // once its style has loaded
 let hiddenLabels: string[] = [];
 let noName = false;
+let webgl2: boolean | null = null;
 // Leaflet's zoom-animation element, which the plugin listens on
 const getProxy = (map: L.Map) => (map as L.Map & { _proxy: HTMLElement })._proxy;
+
+// probed once and released right away: a live probe per round would pile up contexts until the browser evicts MapLibre's
+function hasWebGL2() {
+  if (webgl2 !== null) return webgl2;
+  const gl = document.createElement('canvas').getContext('webgl2');
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return (webgl2 = !!gl);
+}
 
 // MapLibre, about 470 KB gzipped with its worker, only loads for the light map. One instance serves every game: a new
 // one per round blinks while WebGL, its worker and the style start up, so between Leaflet maps it only moves its canvas.
@@ -131,7 +140,7 @@ export function attachBasemap(map: L.Map, id: string, onFail: () => void) {
   }
 
   async function showLight(hideNames: boolean) {
-    if (!document.createElement('canvas').getContext('webgl2')) throw new Error('Light map: no WebGL2');
+    if (!hasWebGL2()) throw new Error('Light map: no WebGL2');
     noName = hideNames;
     lightLayer ??= createLight().catch(e => { lightLayer = null; throw e; });
     const light = await lightLayer;
