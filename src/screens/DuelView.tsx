@@ -6,7 +6,7 @@ import { PushButton } from '../components/PushButton';
 import { ShareButton } from '../components/ShareButton';
 import { CODES } from '../data';
 import {
-  abandonDuel, acceptInvite, createDuel, describe, getInviteLabel, startRound, getCopyId, getGuesses, getRoundWinner, getNextAction, getOpponent, isRoundDone, getScoreboard, getTotals, useDuel, useMyDuels, getWinner, type Duel,
+  abandonDuel, acceptInvite, createRematch, describe, getInviteLabel, startRound, getCopyId, getGuesses, getRoundWinner, getNextAction, getOpponent, isRoundDone, getScoreboard, getTotals, useDuel, useMyDuels, getWinner, type Duel,
 } from '../duel';
 import { db, getName } from '../firebase';
 import { formatClock, formatSecs, formatNumber, formatKm, getTally, getTone } from '../geo';
@@ -86,7 +86,7 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
   async function handleRematch() {
     setBusy(true);
     try {
-      const nid = await createDuel(uid, getName() || d!.names[uid], d!.settings, { opponent: { uid: o!, name: oName!, rematchOf: id } });
+      const nid = await createRematch(d!, uid, getName() || d!.names[uid]);
       go(`/d/${nid}/play`);
     } catch {
       setBusy(false);

@@ -61,7 +61,7 @@ export function NewDuel({ uid }: { uid: string }) {
     setError(null);
     try {
       localStorage.setItem(LAST_KEY, JSON.stringify(s));
-      const id = await createDuel(uid, getName(), s, { invitee: invitee.trim() });
+      const id = await createDuel(uid, getName(), s, invitee.trim());
       go(`/d/${id}/play`, true);
     } catch (e) {
       setError((e as Error).message);

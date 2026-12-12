@@ -111,9 +111,8 @@ export function getWinner(d: Duel) {
 // ---------- writes ----------
 
 // opponent: a rematch, seated right away, rematchOf lets firestore.rules check that the two already played; else an open duel
-export async function createDuel(uid: string, name: string, settings: Settings,
-  { opponent, invitee }: { opponent?: { uid: string; name: string; rematchOf: string }; invitee?: string } = {}) {
-  const ref = doc(collection(db, 'duels'));
+function buildDuel(uid: string, name: string, settings: Settings,
+  { opponent, invitee }: { opponent?: { uid: string; name: string; rematchOf: string }; invitee?: string }) {
   const d = {
     createdBy: uid,
     ...(opponent && { rematchOf: opponent.rematchOf }),
@@ -124,8 +123,30 @@ export async function createDuel(uid: string, name: string, settings: Settings,
     rounds: [],
     results: { [uid]: {}, ...(opponent && { [opponent.uid]: {} }) },
   };
-  await setDoc(ref, { ...d, ...getProgress(d as unknown as Duel), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  return { ...d, ...getProgress(d as unknown as Duel), createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+}
+
+export async function createDuel(uid: string, name: string, settings: Settings, invitee?: string) {
+  const ref = doc(collection(db, 'duels'));
+  await setDoc(ref, buildDuel(uid, name, settings, { invitee }));
   return ref.id;
+}
+
+// One rematch per duel, at an id derived from it: whoever asks second lands in the first one's
+export async function createRematch(old: Duel, uid: string, name: string) {
+  const ref = doc(db, 'duels', await getRematchId(old.id));
+  const o = getOpponent(old, uid)!;
+  return runTransaction(db, async tx => {
+    if ((await tx.get(ref)).exists()) return ref.id;
+    tx.set(ref, buildDuel(uid, name, old.settings, { opponent: { uid: o, name: old.names[o], rematchOf: old.id } }));
+    return ref.id;
+  });
+}
+
+// hex: no '_', which firestore.rules keeps for invite copies
+async function getRematchId(id: string) {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`rematch:${id}`));
+  return Array.from(new Uint8Array(hash).slice(0, 10), b => b.toString(16).padStart(2, '0')).join('');
 }
 
 async function mutate(id: string, fn: (d: Duel) => Partial<Duel> | null) {
