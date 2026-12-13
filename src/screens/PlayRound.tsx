@@ -60,7 +60,7 @@ export function PlayRound({ id, uid }: { id: string; uid: string }) {
         {after?.kind === 'start'
           ? <button className="btn primary" onClick={() => handleStart(after.r)}>{t.startRound(after.r + 1)}</button>
           : <Link to={`/d/${id}`} className={'btn' + (d.status === 'open' ? '' : ' primary')}>{t.backToDuel}</Link>}
-        {d.status === 'open' && <ShareButton id={id} primary />}
+        {d.status === 'open' && <ShareButton d={d} primary />}
       </>}
     />
   );

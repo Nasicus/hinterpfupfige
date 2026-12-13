@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { getChallengeText, type Duel } from '../duel';
 import { getName } from '../firebase';
 import { useT } from '../i18n';
 
 // the link is both the invite and the "your turn" nudge, for those without push
-export function ShareButton({ id, primary, nudge }: { id: string; primary?: boolean; nudge?: string }) {
+export function ShareButton({ d, primary, nudge }: { d: Duel; primary?: boolean; nudge?: string }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const label = nudge ? t.remind(nudge) : t.sendChallenge;
@@ -14,9 +15,9 @@ export function ShareButton({ id, primary, nudge }: { id: string; primary?: bool
   );
 
   async function handleShare() {
-    const url = `${location.origin}/d/${id}`;
+    const url = `${location.origin}/d/${d.id}`;
     const me = getName() || t.someone;
-    const text = nudge ? t.shareNudge(me) : t.shareChallenge(me);
+    const text = nudge ? t.shareNudge(me) : getChallengeText(d, me, t);
     if (navigator.share) {
       try { await navigator.share({ title: 'Hinterpfupfige', text, url }); return; } catch (e) {
         if ((e as Error).name === 'AbortError') return;

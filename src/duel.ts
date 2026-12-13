@@ -4,7 +4,9 @@ import {
 import { useEffect, useState } from 'react';
 import { BASEMAPS, CNAMES, CODES, getPool } from './data';
 import type { Dict } from './i18n';
-import { compareTallies, formatLimit, formatNumber, getTally, hasCantonStep, sample, toSnap, type Guess, type Snap } from './geo';
+import {
+  CANTON_BONUS, compareTallies, formatLimit, formatNumber, getTally, hasCantonStep, MAX_POINTS, sample, toSnap, type Guess, type Snap,
+} from './geo';
 import { db } from './firebase';
 
 // timeLimit: seconds per Gemeinde, 0 = none
@@ -101,6 +103,25 @@ export function describe(s: Settings, t: Dict) {
   const size = s.minPop ? t.fromPop(formatNumber(s.minPop)) : t.allSizes;
   const map = s.map && t.mapOnly(BASEMAPS.find(b => b.id === s.map)?.label ?? s.map);
   return [t.describe(s.rounds, s.perRound, size, region), time, hasCantonStep(s) && t.cantonFirstLower, map].filter(Boolean).join(' · ');
+}
+
+// the one setting most worth bragging about, '' = a plain duel
+function getHook(s: Settings, t: Dict) {
+  if (s.map === 'noname') return t.hookNoName;
+  if (hasCantonStep(s)) return t.hookCantonFirst;
+  if (getPool(s.minPop, s.canton).some(x => x.pop < 1000)) return t.hookTiny(formatNumber(1000));
+  if (s.timeLimit && s.timeLimit <= 30) return t.hookFast(formatLimit(s.timeLimit));
+  if (s.canton) return t.hookCanton(CNAMES[CODES.indexOf(s.canton)]);
+  return '';
+}
+
+// an open duel's invite: the inviter's round 1 is the score to beat, the opponent plays the same Gemeinden
+export function getChallengeText(d: Duel, name: string, t: Dict) {
+  const hook = getHook(d.settings, t);
+  if (!isRoundDone(d, d.createdBy, 0)) return t.shareChallenge(name, hook);
+  const pts = getTally(getGuesses(d, d.createdBy, 0)).pts;
+  const max = d.rounds[0].towns.length * (MAX_POINTS + (hasCantonStep(d.settings) ? CANTON_BONUS : 0));
+  return t.shareScore(name, formatNumber(pts), formatNumber(max), hook);
 }
 
 // more rounds won; level on rounds: total points, then less time; winner '' = draw

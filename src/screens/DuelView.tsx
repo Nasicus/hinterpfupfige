@@ -58,8 +58,8 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
       <div className="actions">
         {action?.kind === 'play' && <Link to={`/d/${id}/play`} className="btn primary">{t.playRound(action.r + 1)}</Link>}
         {action?.kind === 'start' && <button className="btn primary" onClick={() => handleStart(action.r)} disabled={busy}>{t.startRound(action.r + 1)}</button>}
-        {d.status === 'open' && <ShareButton id={id} primary={!action} />}
-        {d.status === 'active' && d.turn === o && <ShareButton id={id} nudge={oName!} />}
+        {d.status === 'open' && <ShareButton d={d} primary={!action} />}
+        {d.status === 'active' && d.turn === o && <ShareButton d={d} nudge={oName!} />}
         {d.status === 'done' && o && <Link to={rematch ? `/d/${rematch.id}` : `/d/${id}/rematch`} className="btn primary">{t.rematch}</Link>}
         {(d.status === 'open' || d.turn === o) && <PushButton uid={uid} />}
       </div>

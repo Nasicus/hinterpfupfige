@@ -3,6 +3,7 @@ import { getCantonPath, getCantonRoute, toPageLang } from './cantons';
 import type { LevelId } from './data';
 
 const pluralize = (n: number, one: string, many: string) => (n === 1 ? one : many);
+const joinSentences = (...s: string[]) => s.filter(Boolean).join(' ');
 
 // the start page's "how many Gemeinden" answer, numbers already formatted
 type Facts = { n: string; year: number; largest: string; largestPop: string; most: string; mostN: string; fewest: string[]; fewestN: string };
@@ -197,7 +198,15 @@ const en = {
   remind: (name: string) => `Remind ${name}`,
   linkCopied: 'Link copied',
   someone: 'Someone',
-  shareChallenge: (name: string) => `${name} challenges you to a Gemeinde duel. Wo isch das Kaff?`,
+  // hook: one sentence on what makes the duel special, '' = nothing
+  shareChallenge: (name: string, hook: string) => joinSentences(`${name} challenges you to a Gemeinde duel.`, hook, 'Wo isch das Kaff?'),
+  shareScore: (name: string, pts: string, max: string, hook: string) =>
+    joinSentences(`${name} scored ${pts} of ${max} points in round 1 of a Gemeinde duel.`, hook, 'Can you beat that?'),
+  hookNoName: 'No place names on the map!',
+  hookCantonFirst: 'Canton first, then the Gemeinde.',
+  hookTiny: (n: string) => `Real Hinterpfupfige: villages under ${n} inhabitants too.`,
+  hookFast: (limit: string) => `Only ${limit} per Gemeinde.`,
+  hookCanton: (canton: string) => `Only Gemeinden in the canton of ${canton}.`,
   shareNudge: (name: string) => `${name} is waiting for you in our Gemeinde duel. Your turn!`,
 
   // play
@@ -465,7 +474,14 @@ const de: Dict = {
   remind: name => `${name} erinnern`,
   linkCopied: 'Link kopiert',
   someone: 'Jemand',
-  shareChallenge: name => `${name} fordert dich zum Gemeinde-Duell heraus. Wo isch das Kaff?`,
+  shareChallenge: (name, hook) => joinSentences(`${name} fordert dich zum Gemeinde-Duell heraus.`, hook, 'Wo isch das Kaff?'),
+  shareScore: (name, pts, max, hook) =>
+    joinSentences(`${name} hat in Runde 1 eines Gemeinde-Duells ${pts} von ${max} Punkten geholt.`, hook, 'Schaffst du mehr?'),
+  hookNoName: 'Keine Ortsnamen auf der Karte!',
+  hookCantonFirst: 'Zuerst den Kanton, dann die Gemeinde.',
+  hookTiny: n => `Echte Hinterpfupfige: auch Käffer unter ${n} Einwohnern.`,
+  hookFast: limit => `Nur ${limit} pro Gemeinde.`,
+  hookCanton: canton => `Nur Gemeinden im Kanton ${canton}.`,
   shareNudge: name => `${name} wartet im Gemeinde-Duell auf dich. Du bist dran!`,
 
   roundOf: (r, n, opp) => `Runde ${r} von ${n} · gegen ${opp}`,
@@ -729,7 +745,14 @@ const gsw: Dict = {
   remind: name => `${name} stupfe`,
   linkCopied: 'Link kopiert',
   someone: 'Öpper',
-  shareChallenge: name => `${name} forderet dich zum Gmeind-Duell use. Wo isch das Kaff?`,
+  shareChallenge: (name, hook) => joinSentences(`${name} forderet dich zum Gmeind-Duell use.`, hook, 'Wo isch das Kaff?'),
+  shareScore: (name, pts, max, hook) =>
+    joinSentences(`${name} hät i de Rundi 1 vomene Gmeind-Duell ${pts} vo ${max} Pünkt gholt.`, hook, 'Schaffsch du meh?'),
+  hookNoName: 'Kei Ortsnäme uf de Chartä!',
+  hookCantonFirst: 'Zerscht de Kanton, dänn d Gmeind.',
+  hookTiny: n => `Echti Hinterpfupfige: au Käffer under ${n} Iiwohner.`,
+  hookFast: limit => `Nur ${limit} pro Gmeind.`,
+  hookCanton: canton => `Nur Gmeinde im Kanton ${canton}.`,
   shareNudge: name => `${name} wartet im Gmeind-Duell uf di. Du bisch dra!`,
 
   roundOf: (r, n, opp) => `Rundi ${r} vo ${n} · gäge ${opp}`,

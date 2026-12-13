@@ -14,8 +14,9 @@ export function getDistance(a: Pt, b: Pt) {
   return 12742 * Math.asin(Math.sqrt(h));
 }
 
+export const MAX_POINTS = 1000; // per Gemeinde, before the canton bonus
 // 1000 within 500 m, ~600 at 10 km, ~350 at 20 km, ~100 at 45 km
-const getPoints = (d: number) => d <= 0.5 ? 1000 : Math.round(1000 * Math.exp(-(d - 0.5) / 20));
+const getPoints = (d: number) => d <= 0.5 ? MAX_POINTS : Math.round(MAX_POINTS * Math.exp(-(d - 0.5) / 20));
 export const HINT_MULT = [1, 0.7, 0.5, 0.35, 0.25]; // index = neighbours revealed
 export const CANTON_BONUS = 250; // canton mode: the right canton, clicked before the town; hints don't touch it
 // within one canton there's nothing to pick
