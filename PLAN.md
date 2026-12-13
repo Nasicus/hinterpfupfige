@@ -1,7 +1,7 @@
 # Hinterpfupfige
 
 Swiss Gemeinde map quiz: challenge friends to async duels, Quizduell-style, or play alone.
-Ideas not built yet: [BACKLOG.md](BACKLOG.md).
+Ideas not built yet: [GitHub issues](https://github.com/Nasicus/hinterpfupfige/issues).
 
 ## Decisions
 - **Stack:** Vite + React + TS. Use Leaflet directly, not react-leaflet.

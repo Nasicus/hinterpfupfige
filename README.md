@@ -29,7 +29,7 @@ npm run deploy                  # hosting, rules and functions (after firebase l
 ```
 
 The town list (`src/data/towns.json`) is rebuilt with `python3 tools/build-data.py`.
-Decisions are in [PLAN.md](PLAN.md), ideas in [BACKLOG.md](BACKLOG.md).
+Decisions are in [PLAN.md](PLAN.md), ideas in [GitHub issues](https://github.com/Nasicus/hinterpfupfige/issues).
 
 ## Data
 - **Gemeinden:** the municipality list and boundaries via [swiss-maps](https://github.com/interactivethings/swiss-maps) (Bundesamt für Statistik (BFS), GEOSTAT); names, population and cantons from [Wikidata](https://www.wikidata.org) (CC0); positions from [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) and © swisstopo ([swissNAMES3D](https://www.swisstopo.admin.ch/en/landscape-model-swissnames3d)).
