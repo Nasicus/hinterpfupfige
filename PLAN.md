@@ -48,4 +48,4 @@ Ideas not built yet: [GitHub issues](https://github.com/Nasicus/hinterpfupfige/i
 - One doc per duel (`Duel` in `src/duel.ts`). A duel stays far below the 1 MiB doc limit, and one doc keeps the lobby to a single query.
 - Results are saved after each guess, so reloading mid-round can't re-roll a bad guess.
 - Rounds hold town snapshots, not indexes into the town data.
-- Per account: practice bests and tour progress per setting (`users/{uid}/bests|tours/{minPop}_{canton}`), push tokens (`users/{uid}/devices`).
+- Per account: practice bests and tour progress per setting (`users/{uid}/bests|tours/{minPop}_{canton}`, bests with `_cantonStep` in canton mode), push tokens (`users/{uid}/devices`).
