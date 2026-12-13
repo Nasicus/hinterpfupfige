@@ -8,7 +8,7 @@ import { syncPush } from './push';
 import { usePath } from './router';
 import { DuelView } from './screens/DuelView';
 import { Home } from './screens/Home';
-import { NewDuel } from './screens/NewDuel';
+import { NewDuel, Rematch } from './screens/NewDuel';
 import { CantonPage } from './screens/Canton';
 import { Privacy } from './screens/Privacy';
 
@@ -37,6 +37,8 @@ export function App() {
 
   const play = path.match(/^\/d\/([\w-]+)\/play\/?$/);
   if (play) return <Suspense fallback={loading}><PlayRound key={play[1]} id={play[1]} uid={uid} /></Suspense>;
+  const rematch = path.match(/^\/d\/([\w-]+)\/rematch\/?$/);
+  if (rematch) return <Rematch key={rematch[1]} id={rematch[1]} uid={uid} />;
   const duel = path.match(/^\/d\/([\w-]+)\/?$/);
   if (duel) return <DuelView key={duel[1]} id={duel[1]} uid={uid} />;
   if (path === '/new') return <NewDuel uid={uid} />;

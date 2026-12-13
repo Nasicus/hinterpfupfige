@@ -26,6 +26,7 @@ export type Duel = {
   abandonedBy?: string; // the player who ended it early: done, without a winner
   invite?: string; // the open duel it was copied from: everyone who accepts an invite link gets their own duel
   invitee?: string; // whom an open duel is meant for, a note for the inviter to tell invites apart
+  rematchOf?: string;
   createdAt: Timestamp | null;
   updatedAt: Timestamp | null;
 };
@@ -137,13 +138,13 @@ export async function createDuel(uid: string, name: string, settings: Settings, 
   return ref.id;
 }
 
-// One rematch per duel, at an id derived from it: whoever asks second lands in the first one's
-export async function createRematch(old: Duel, uid: string, name: string) {
+// One rematch per duel, at an id derived from it: whoever asks second lands in the first one's, with its settings
+export async function createRematch(old: Duel, uid: string, name: string, settings: Settings) {
   const ref = doc(db, 'duels', await getRematchId(old.id));
   const o = getOpponent(old, uid)!;
   return runTransaction(db, async tx => {
     if ((await tx.get(ref)).exists()) return ref.id;
-    tx.set(ref, buildDuel(uid, name, old.settings, { opponent: { uid: o, name: old.names[o], rematchOf: old.id } }));
+    tx.set(ref, buildDuel(uid, name, settings, { opponent: { uid: o, name: old.names[o], rematchOf: old.id } }));
     return ref.id;
   });
 }

@@ -76,15 +76,17 @@ service cloud.firestore {
           && d.results.keys().hasOnly(d.players);
       }
 
+      function isSettings(s) {
+        let map = s.get('map', '');
+        return s.rounds is int && s.rounds <= 6 && s.minPop is int && s.timeLimit is int
+          && map is string && map.size() <= 16 && s.get('cantonStep', false) is bool;
+      }
+
       // auto ids have no '_': the fixed ids of invite copies stay free for the one they belong to
       function isOpenDuel(d, u) {
-        let s = d.settings;
-        let map = s.get('map', '');
         return !id.matches('.*_.*')
           && d.createdBy == u && d.players == [u] && d.rounds == []
-          && isBaseCreate(d, u)
-          && s.rounds is int && s.rounds <= 6 && s.minPop is int && s.timeLimit is int
-          && map is string && map.size() <= 16 && s.get('cantonStep', false) is bool
+          && isBaseCreate(d, u) && isSettings(d.settings)
           && (!('invitee' in d) || isName(d.invitee));
       }
 
@@ -95,9 +97,9 @@ service cloud.firestore {
         return !id.matches('.*_.*') && 'rematchOf' in d && d.rematchOf is string
           && d.createdBy == u && d.players.size() == 2 && d.players[0] == u && opp != u
           && d.rounds == [] && !('invitee' in d)
-          && isBaseCreate(d, u) && d.results[opp] == {}
+          && isBaseCreate(d, u) && isSettings(d.settings) && d.results[opp] == {}
           && u in old.players && opp in old.players
-          && d.names[opp] == old.names[opp] && d.settings == old.settings;
+          && d.names[opp] == old.names[opp];
       }
 
       // accepting an open duel (src/duel.ts, acceptInvite): a copy at a fixed id per person, the inviter's seat,

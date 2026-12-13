@@ -6,7 +6,7 @@ import { PushButton } from '../components/PushButton';
 import { ShareButton } from '../components/ShareButton';
 import { CODES } from '../data';
 import {
-  abandonDuel, acceptInvite, createRematch, describe, getInviteLabel, startRound, getCopyId, getGuesses, getOutcome, getRoundWinner, getNextAction, getOpponent, isRoundDone, getScoreboard, getTotals, useDuel, useMyDuels, type Duel,
+  abandonDuel, acceptInvite, describe, getInviteLabel, startRound, getCopyId, getGuesses, getOutcome, getRoundWinner, getNextAction, getOpponent, isRoundDone, getScoreboard, getTotals, useDuel, useMyDuels, type Duel,
 } from '../duel';
 import { db, getName } from '../firebase';
 import { formatClock, formatSecs, formatNumber, formatKm, getTally, getTone } from '../geo';
@@ -44,6 +44,8 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
   const invite = d.invite ?? id;
   const copies = mine?.filter(c => c.invite === invite) ?? [];
   const openInvite = d.invite ? mine?.find(x => x.id === d.invite) : undefined;
+  // asked for already, by either: the button leads there, the opponent's settings and all
+  const rematch = mine?.find(x => x.rematchOf === id);
 
   return (
     <Page>
@@ -58,7 +60,7 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
         {action?.kind === 'start' && <button className="btn primary" onClick={() => handleStart(action.r)} disabled={busy}>{t.startRound(action.r + 1)}</button>}
         {d.status === 'open' && <ShareButton id={id} primary={!action} />}
         {d.status === 'active' && d.turn === o && <ShareButton id={id} nudge={oName!} />}
-        {d.status === 'done' && o && <button className="btn primary" onClick={handleRematch} disabled={busy}>{t.rematch}</button>}
+        {d.status === 'done' && o && <Link to={rematch ? `/d/${rematch.id}` : `/d/${id}/rematch`} className="btn primary">{t.rematch}</Link>}
         {(d.status === 'open' || d.turn === o) && <PushButton uid={uid} />}
       </div>
       {d.status === 'open' && <p className="worth">{t.shareHint}</p>}
@@ -78,16 +80,6 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
     try {
       await startRound(id, uid, r);
       go(`/d/${id}/play`);
-    } catch {
-      setBusy(false);
-    }
-  }
-
-  async function handleRematch() {
-    setBusy(true);
-    try {
-      const nid = await createRematch(d!, uid, getName() || d!.names[uid]);
-      go(`/d/${nid}/play`);
     } catch {
       setBusy(false);
     }
