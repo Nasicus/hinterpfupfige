@@ -460,7 +460,8 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   // ---------- actions ----------
   function showTown(j: number) {
     setSheetOpen(false);
-    fly(L.latLngBounds(getTownPts(j)), 11, 50);
+    const pts = getTownPts(j);
+    fly(L.latLngBounds(pts), pts.length > 1 ? 14 : 11, 50); // 14: pins 100 m off clear the town dot
   }
 
   // a town and the pins dropped for it
