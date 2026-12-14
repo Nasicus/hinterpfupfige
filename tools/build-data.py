@@ -220,7 +220,8 @@ def load_place_grid():
         pop = int(pop_s) if pop_s.isdigit() else 0
         inames = {tags.get(k, "") for k in ("name", "name:de", "alt_name", "short_name")} - {""}
         ikeys = {k for n in inames for k in name_keys(n)}
-        item = (e_km, n_km, PLACE_RANK[pl], pop, nd["lon"], nd["lat"], ikeys)
+        label = tags.get("name:de") or tags["name"]  # as on the light map (lightstyle.ts)
+        item = (e_km, n_km, PLACE_RANK[pl], pop, nd["lon"], nd["lat"], ikeys, label)
         pgrid.setdefault((int(e_km // 5), int(n_km // 5)), []).append(item)
     return pgrid
 
@@ -247,6 +248,30 @@ def has_namesake(lon, lat, name, pgrid):
                         if (short == long and d <= 3) or (len(short) >= 4 and short in long and d <= 1):
                             return True
     return False
+
+
+def get_variants(keys):
+    """Squashed spellings a place is known by: 'wangen bei dübendorf' -> wangenbeidubendorf, wangen."""
+    return {squash(k) for k in keys | {strip_qualifier(k) for k in keys} - {None} | {s for k in keys for _, s in split_compound(k)}}
+
+
+def get_seat(lon, lat, name, pgrid):
+    """The village the pin sits on (a hamlet only right at it) where it isn't named after the Gemeinde (Rotkreuz for Risch,
+    Näfels for Glarus Nord), without qualifiers ('Schwanden GL', 'Montet (Broye)'). None where its name says it
+    (Unterstammheim in Stammheim)."""
+    e, n = lv95_km(lon, lat)
+    near = [p for gx in range(int((e - 1) // 5), int((e + 1) // 5) + 1) for gy in range(int((n - 1) // 5), int((n + 1) // 5) + 1)
+            for p in pgrid.get((gx, gy), ()) if math.dist(p[:2], (e, n)) < (0.35 if p[2] >= PLACE_RANK["village"] else 0.05)]
+    if not near:
+        return None
+    place = min(near, key=lambda p: math.dist(p[:2], (e, n)))
+    seat = re.sub(r" \(.+\)$", "", re.sub(rf" (?:{'|'.join(CODES)})$", "", place[7]))
+    for a in get_variants(name_keys(name)):
+        for b in get_variants(place[6] | name_keys(seat)):  # any of its names: Genf is Genève
+            short, long = sorted((a, b), key=len)
+            if short == long or (len(short) >= 4 and short in long):
+                return None
+    return seat
 
 
 def load_places():
@@ -515,8 +540,9 @@ def main():
             t[0] += " " + CODES[t[1]]
 
     for t in towns:
-        if not has_namesake(t[3], t[2], t[0], pgrid):
-            t.append(1)
+        unlabeled = 0 if has_namesake(t[3], t[2], t[0], pgrid) else 1
+        seat = get_seat(t[3], t[2], t[0], pgrid)
+        t.extend([unlabeled, seat] if seat else [1] if unlabeled else [])
 
     towns.sort(key=lambda t: -t[4])
     data = {"year": int(YEAR), "towns": towns, "codes": CODES, "cnames": CNAMES}

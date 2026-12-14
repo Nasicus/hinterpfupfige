@@ -3,7 +3,7 @@ import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { attachBasemap, escapeHtml, hideGemeindeLabels } from '../basemap';
 import { CANTON_SHAPES, findCanton } from '../cantonShapes';
-import { BASEMAPS, CNAMES, CODES, T } from '../data';
+import { BASEMAPS, CNAMES, CODES, getPinName, T } from '../data';
 import { CANTON_BONUS, compareTallies, formatClock, formatNumber, getTally, HINT_MULT, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getDistance, type Guess, type Pt, type Snap } from '../geo';
 import { LangSelect, useT } from '../i18n';
 import { useTitle } from '../router';
@@ -146,7 +146,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
         const o = opp?.[j];
         if (o?.g) { makeLine(o.g, x, 'opp').addTo(overlay); makeDot(o.g, 4, 'm-opp').addTo(overlay); }
         if (r.g) { makeLine(r.g, x, getTone(r.pts)).addTo(overlay); makeDot(r.g, 4, 'm-guess').addTo(overlay); }
-        makeDot(x, 6, 'm-done ' + getTone(r.pts)).bindTooltip(`${escapeHtml(x.name)}<b>${r.pts}</b>`, makeTooltip('t-done')).addTo(overlay);
+        makeDot(x, 6, 'm-done ' + getTone(r.pts)).bindTooltip(`${escapeHtml(getPinName(x))}<b>${r.pts}</b>`, makeTooltip('t-done')).addTo(overlay);
       });
       return;
     }
@@ -156,14 +156,14 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       if (pending) makeDot(pending, 9, 'm-pending').addTo(overlay);
       return;
     }
-    for (const n of town.nb) makeDot(n, 5, 'm-nb').bindTooltip(escapeHtml(n.name), makeTooltip('t-nb')).addTo(overlay);
+    for (const n of town.nb) makeDot(n, 5, 'm-nb').bindTooltip(escapeHtml(getPinName(n)), makeTooltip('t-nb')).addTo(overlay);
     const o = opp?.[i];
     if (o?.g) {
       makeLine(o.g, town, 'opp').addTo(overlay);
       makeDot(o.g, 7, 'm-opp').bindTooltip(escapeHtml(opponent!.name), makeTooltip('t-opp')).addTo(overlay);
     }
     if (last?.g) { makeLine(last.g, town, '').addTo(overlay); makeDot(last.g, 7, 'm-guess').addTo(overlay); }
-    makeDot(town, 9, 'm-target').bindTooltip(escapeHtml(town.name), makeTooltip('t-target')).addTo(overlay);
+    makeDot(town, 9, 'm-target').bindTooltip(escapeHtml(getPinName(town)), makeTooltip('t-target')).addTo(overlay);
   }, [phase, i, pending, results, opp, town, towns, last, opponent, step]);
 
   // ---------- clock, toast, keys ----------
@@ -405,7 +405,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       <div className="legend">
         {r.g && <span><i className="lg-g" />{t.yourPin}</span>}
         {o?.g && <span><i className="lg-o" />{opponent!.name}</span>}
-        <span><i className="lg-t" />{town.name}</span>
+        <span><i className="lg-t" />{getPinName(town)}</span>
       </div>
       <div className="hint"><div className="eyebrow">{t.neighbours}</div>{renderChips(true)}</div>
     </>;
@@ -454,7 +454,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   }
 
   function renderChips(withKm: boolean, count = Infinity) {
-    return <ul className="chips">{town.nb.slice(0, count).map(n => <li key={n.name}>{n.name}{withKm && <span>{formatKm(getDistance(n, town))}</span>}</li>)}</ul>;
+    return <ul className="chips">{town.nb.slice(0, count).map(n => <li key={n.name}>{withKm ? getPinName(n) : n.name}{withKm && <span>{formatKm(getDistance(n, town))}</span>}</li>)}</ul>;
   }
 
   // ---------- actions ----------

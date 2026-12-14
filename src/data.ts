@@ -1,12 +1,21 @@
 import type L from 'leaflet';
 import raw from './data/towns.json';
 
-export type Town = { i: number; name: string; c: number; lat: number; lon: number; pop: number; unlabeled: boolean };
+export type Town = { i: number; name: string; c: number; lat: number; lon: number; pop: number; unlabeled: boolean; seat?: string };
 
-// [name, canton index, lat, lon, population, 1 = no OSM place of its name near the pin], sorted by population desc
-export const T: Town[] = (raw.towns as [string, number, number, number, number, number?][]).map(([name, c, lat, lon, pop, u], i) => ({
-  i, name, c, lat, lon, pop, unlabeled: u === 1,
+// [name, canton index, lat, lon, population, 1 = no OSM place of its name near the pin, village the pin sits on if it isn't
+// named after the Gemeinde (seat)], sorted by population desc. Names are unique.
+export const T: Town[] = (raw.towns as [string, number, number, number, number, number?, string?][]).map(([name, c, lat, lon, pop, u, seat], i) => ({
+  i, name, c, lat, lon, pop, unlabeled: u === 1, seat,
 }));
+const SEATED = new Map(T.filter(t => t.seat).map(t => [t.name, t]));
+
+// where the pin isn't the namesake village, so it doesn't look misplaced: "Risch (Rotkreuz)". By name, as duel snapshots
+// have no seat; only at today's pin: older snapshots of Risch sit at the hamlet.
+export function getPinName(t: { name: string; lat: number; lon: number }) {
+  const x = SEATED.get(t.name);
+  return x && x.lat === t.lat && x.lon === t.lon ? `${t.name} (${x.seat})` : t.name;
+}
 // canton index = BFS canton number - 1
 export const CODES: string[] = raw.codes;
 export const CNAMES: string[] = raw.cnames;
