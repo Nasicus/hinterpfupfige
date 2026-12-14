@@ -164,6 +164,7 @@ function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
                   ))}
                 </tbody>
               </table>
+              <p className="rmap"><Link to={`/d/${d.id}/r/${r + 1}`}>{t.showOnMap}</Link></p>
             </details>
           </li>
         );

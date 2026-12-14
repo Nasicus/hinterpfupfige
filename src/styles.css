@@ -124,6 +124,8 @@ details:not([open]) .rl::after { content: " ▸"; color: var(--faint); }
 .rounds td.rv { width: 80px; }
 .rounds td small { display: block; color: var(--muted); font-size: 11px; }
 .rounds td:first-child small { display: inline; margin-left: 4px; }
+.rmap { margin: -4px 0 12px; padding-left: 14px; font-size: 13px; }
+.rmap a { color: var(--ink); text-underline-offset: 2px; }
 b.good { color: var(--good); } b.mid { color: var(--mid); } b.bad { color: var(--bad); }
 
 /* ---------- brand ---------- */

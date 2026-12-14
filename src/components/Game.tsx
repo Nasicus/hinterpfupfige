@@ -130,8 +130,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       if (opp?.[i]?.g) pts.push(toLatLng(opp[i].g!));
       fly(L.latLngBounds(pts), 11, 50);
     } else {
-      const pts = towns.flatMap((x, j) => [toLatLng(x), ...(results[j]?.g ? [toLatLng(results[j].g!)] : [])]);
-      fly(L.latLngBounds(pts), 10, 30);
+      fly(L.latLngBounds(towns.flatMap((_, j) => getTownPts(j))), 10, 30);
     }
   }, [phase, i]);
 
@@ -144,6 +143,8 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       towns.forEach((x, j) => {
         const r = results[j];
         if (!r) return;
+        const o = opp?.[j];
+        if (o?.g) { makeLine(o.g, x, 'opp').addTo(overlay); makeDot(o.g, 4, 'm-opp').addTo(overlay); }
         if (r.g) { makeLine(r.g, x, getTone(r.pts)).addTo(overlay); makeDot(r.g, 4, 'm-guess').addTo(overlay); }
         makeDot(x, 6, 'm-done ' + getTone(r.pts)).bindTooltip(`${escapeHtml(x.name)}<b>${r.pts}</b>`, makeTooltip('t-done')).addTo(overlay);
       });
@@ -427,19 +428,25 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   }
 
   function renderRecap() {
-    return <ol className={'recap' + (opp ? ' has-opp' : '')}>
-      {towns.map((x, j) => {
-        const r = results[j];
-        if (!r) return null;
-        return <li key={j}><button onClick={() => showTown(x)}>
-          <span className="rn">{x.name}<small>{CODES[x.c]}</small></span>
-          <span className="rk">{r.g ? formatKm(r.d!) : r.timedOut ? t.timeUpShort : t.skipped}</span>
-          <span className="rt">{formatSecs(r.ms)}</span>
-          <span className={'rp ' + getTone(r.pts)}>{r.pts}</span>
-          {opp && <span className={'rp ' + getTone(opp[j]?.pts ?? 0)}>{opp[j]?.pts ?? '–'}</span>}
-        </button></li>;
-      })}
-    </ol>;
+    return <>
+      {opp && <div className="legend">
+        <span><i className="lg-g" />{t.yourPin}</span>
+        <span><i className="lg-o" />{opponent!.name}</span>
+      </div>}
+      <ol className={'recap' + (opp ? ' has-opp' : '')}>
+        {towns.map((x, j) => {
+          const r = results[j];
+          if (!r) return null;
+          return <li key={j}><button onClick={() => showTown(j)}>
+            <span className="rn">{x.name}<small>{CODES[x.c]}</small></span>
+            <span className="rk">{r.g ? formatKm(r.d!) : r.timedOut ? t.timeUpShort : t.skipped}</span>
+            <span className="rt">{formatSecs(r.ms)}</span>
+            <span className={'rp ' + getTone(r.pts)}>{r.pts}</span>
+            {opp && <span className={'rp ' + getTone(opp[j]?.pts ?? 0)}>{opp[j]?.pts ?? '–'}</span>}
+          </button></li>;
+        })}
+      </ol>
+    </>;
   }
 
   function getCantonText(r: Guess) {
@@ -451,9 +458,14 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   }
 
   // ---------- actions ----------
-  function showTown(x: Snap) {
+  function showTown(j: number) {
     setSheetOpen(false);
-    mapRef.current?.flyTo(toLatLng(x), 11, { duration: reduced ? 0 : 0.7 });
+    fly(L.latLngBounds(getTownPts(j)), 11, 50);
+  }
+
+  // a town and the pins dropped for it
+  function getTownPts(j: number) {
+    return [towns[j], results[j]?.g, opp?.[j]?.g].filter(p => p != null).map(toLatLng);
   }
 
   function handleBaseChange(id: string) {
