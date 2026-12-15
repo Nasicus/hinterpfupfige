@@ -130,6 +130,7 @@ function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
   const t = useT();
   const ago = useAgo();
   const o = getOpponent(d, uid);
+  const lastPlayed = d.rounds.findLastIndex((_, r) => isRoundDone(d, uid, r));
   return (
     <ol className="rounds">
       <li className="rhead rcols" aria-hidden="true"><span /><span className="rv">{d.names[uid]}</span><span className="rv">{o ? d.names[o] : '?'}</span></li>
@@ -149,7 +150,7 @@ function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
             <span className={'rv' + (both && won === o ? ' rwin' : '')}>{both ? formatNumber(tt.pts) : theirs ? <span title={t.playedHidden}>✓</span> : '–'}{time(tt)}</span>
           </>
         );
-        const notes = <RoundNotes d={d} uid={uid} r={r} />;
+        const notes = <RoundNotes d={d} uid={uid} r={r} canWrite={r === lastPlayed} />;
         if (!both) return <li key={r}><div className="rhead">{head}</div>{notes}</li>;
         return (
           <li key={r}>
