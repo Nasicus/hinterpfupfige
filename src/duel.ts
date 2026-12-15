@@ -13,7 +13,8 @@ import { db } from './firebase';
 // minPop: inhabitants a Gemeinde needs at least, 0 = all
 // map: the basemap both play on, '' = each their own; missing in older duels
 // cantonStep: canton mode (geo.ts, hasCantonStep); missing in older duels
-export type Settings = { rounds: number; perRound: number; minPop: number; canton: string; timeLimit: number; map?: string; cantonStep?: boolean };
+// noHints: no nearby Gemeinden to reveal, for both; missing in older duels
+export type Settings = { rounds: number; perRound: number; minPop: number; canton: string; timeLimit: number; map?: string; cantonStep?: boolean; noHints?: boolean };
 type Round = { by: string; towns: Snap[] };
 // "r<round>": one guess per town, saved after each; "n<round>": a line to the opponent, shown once they've played the round too
 type Results = { [k: `r${number}`]: Guess[]; [k: `n${number}`]: string };
@@ -35,7 +36,7 @@ export type Duel = {
   updatedAt: Timestamp | null;
 };
 
-export const DEFAULT_SETTINGS: Settings = { rounds: 5, perRound: 3, minPop: 10000, canton: '', timeLimit: 60, map: '', cantonStep: false };
+export const DEFAULT_SETTINGS: Settings = { rounds: 5, perRound: 3, minPop: 10000, canton: '', timeLimit: 60, map: '', cantonStep: false, noHints: false };
 
 
 // ---------- turn logic (Quizduell order: A starts R1, B plays R1 + starts R2, A plays R2 + starts R3, …) ----------
@@ -106,7 +107,7 @@ export function describe(s: Settings, t: Dict) {
   const time = s.timeLimit ? t.timePerTown(formatLimit(s.timeLimit)) : t.unlimitedTime;
   const size = s.minPop ? t.fromPop(formatNumber(s.minPop)) : t.allSizes;
   const map = s.map && t.mapOnly(BASEMAPS.find(b => b.id === s.map)?.label ?? s.map);
-  return [t.describe(s.rounds, s.perRound, size, region), time, hasCantonStep(s) && t.cantonFirstLower, map].filter(Boolean).join(' · ');
+  return [t.describe(s.rounds, s.perRound, size, region), time, hasCantonStep(s) && t.cantonFirstLower, s.noHints && t.noHintsLower, map].filter(Boolean).join(' · ');
 }
 
 // the one setting most worth bragging about, '' = a plain duel

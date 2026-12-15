@@ -14,8 +14,11 @@ const LAST_KEY = 'hp:lastSettings';
 
 // picked, not spread: an older browser's settings may carry fields duels no longer have, an older duel may lack some
 function toSettings(raw: Partial<Settings>): Settings {
-  const { rounds, perRound, minPop, canton, timeLimit, map, cantonStep } = { ...DEFAULT_SETTINGS, ...raw };
-  return { rounds, perRound, canton, timeLimit, minPop: fitMinPop(minPop, canton), map: BASEMAPS.some(b => b.id === map) ? map : '', cantonStep: cantonStep === true };
+  const { rounds, perRound, minPop, canton, timeLimit, map, cantonStep, noHints } = { ...DEFAULT_SETTINGS, ...raw };
+  return {
+    rounds, perRound, canton, timeLimit, minPop: fitMinPop(minPop, canton), map: BASEMAPS.some(b => b.id === map) ? map : '',
+    cantonStep: cantonStep === true, noHints: noHints === true,
+  };
 }
 
 export function Rematch({ id, uid }: { id: string; uid: string }) {
@@ -65,6 +68,9 @@ export function NewDuel({ uid, old }: { uid: string; old?: Duel }) {
             {n < total && t.poolTooSmall}
           </p>
           {!s.canton && <CantonStepPicker value={!!s.cantonStep} onChange={cantonStep => setS({ ...s, cantonStep })} />}
+          <div className="eyebrow">{t.hints}</div>
+          <Segmented label={t.hints} value={s.noHints ? 'off' : 'on'} onChange={v => setS({ ...s, noHints: v === 'off' })}
+            options={[{ value: 'on', label: t.on }, { value: 'off', label: t.off }]} />
           <div className="eyebrow">{t.map}</div>
           <Segmented label={t.map} value={s.map ?? ''} onChange={map => setS({ ...s, map })} columns={3}
             options={[{ value: '', label: t.anyMap }, ...BASEMAPS.map(b => ({ value: b.id, label: b.label }))]} />

@@ -36,7 +36,7 @@ Ideas not built yet: [GitHub issues](https://github.com/Nasicus/hinterpfupfige/i
 
 ## Duel flow
 - The creator picks the settings: rounds, Gemeinden per round, minimum inhabitants (slider) and/or canton, time per Gemeinde (default 1 min),
-  and optionally the one map both play on.
+  hints on or off, and optionally the one map both play on.
   Defaults (5 × 3, from 10'000 inhabitants) make a challenge one tap.
 - **Canton mode** (duels, practice, tour; only across all of Switzerland): each town starts with a click into its canton,
   +250 if right, on the town's own clock and without hints. A wrong canton isn't revealed until the town is.

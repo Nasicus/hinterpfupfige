@@ -26,7 +26,7 @@ const PHONE = '(max-width: 860px) and (orientation: portrait)'; // landscape pho
 const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
 
 // One round: a fixed list of towns. `saved` resumes a half-played round at the first unplayed town.
-export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton, doneActions, onNext, summaryNote, notes, settings, fairPlay, timeLimit = 0, timerKey, sheetOpenAtStart = false, lockedBase, lockFailActions, cantonStep = false }: {
+export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton, doneActions, onNext, summaryNote, notes, settings, fairPlay, timeLimit = 0, timerKey, sheetOpenAtStart = false, lockedBase, lockFailActions, cantonStep = false, noHints = false }: {
   towns: Snap[];
   saved: Guess[];
   onGuess?: (g: Guess, idx: number) => Promise<unknown>;
@@ -46,6 +46,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   lockedBase?: string; // duels: the one map allowed, never a fallback (PLAN.md)
   lockFailActions?: ReactNode; // next to Retry, when the locked map can't show
   cantonStep?: boolean; // canton mode: each town starts with a click into its canton, on the town's clock, without hints
+  noHints?: boolean; // duels: the creator turned hints off
 }) {
   useTitle(`${heading} · Hinterpfupfige`);
   const [results, setResults] = useState<Guess[]>(saved);
@@ -91,7 +92,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   const last = results[i];
   const opp = opponent?.guesses;
   const { pts: total, ms: totalMs } = getTally(results);
-  const hintsLeft = town.nb.length - hint;
+  const hintsLeft = noHints ? 0 : town.nb.length - hint;
   const step = cantonStep && picked === null ? 'canton' : 'town';
   const cantonRight = cantonStep ? picked === town.c : undefined;
   const baseLabel = BASEMAPS.find(b => b.id === base)?.label ?? base;
@@ -573,7 +574,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
 
   function giveHint() {
     // "Next town" sits where the hint button lands: a double-click on it must not burn a hint
-    if (phase !== 'ask' || step === 'canton' || hint >= town.nb.length || Date.now() - qStart < DOUBLE_TAP_MS) return;
+    if (phase !== 'ask' || step === 'canton' || hintsLeft <= 0 || Date.now() - qStart < DOUBLE_TAP_MS) return;
     const h = hint + 1;
     setHint(h);
     if (timerKey) localStorage.setItem(`hp:qh:${timerKey}:${i}`, String(h));

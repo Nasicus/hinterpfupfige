@@ -53,6 +53,7 @@ export function PlayRound({ id, uid }: { id: string; uid: string }) {
       fairPlay
       lockedBase={d.settings.map || undefined}
       cantonStep={hasCantonStep(d.settings)}
+      noHints={d.settings.noHints}
       notes={<RoundNotes d={d} uid={uid} r={r} canWrite />}
       // an open duel ends from its page, by deleting the invite; an abandoned one leaves this page by itself
       lockFailActions={d.status === 'active'
