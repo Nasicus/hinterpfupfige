@@ -25,7 +25,7 @@ function German() {
     <h3>Was gespeichert wird</h3>
     <ul>
       <li><b>Gastkonto:</b> Beim ersten Besuch bekommt dein Browser ein anonymes Konto mit einer zufälligen ID.</li>
-      <li><b>Spieldaten:</b> dein Nickname, deine Duelle (Gemeinden, Klicks, Punkte, Zeiten), dein Tour-Fortschritt und deine Bestwerte beim Üben.</li>
+      <li><b>Spieldaten:</b> dein Nickname, deine Duelle (Gemeinden, Klicks, Punkte, Zeiten, Nachrichten an den Gegner), dein Tour-Fortschritt und deine Bestwerte beim Üben.</li>
       <li><b>Mit Google-Anmeldung:</b> E-Mail-Adresse, Name und Profilbild-Link deines Google-Kontos, damit dein Konto auf allen
         Geräten dasselbe ist. Der Vorname wird als Nickname vorgeschlagen. Andere Spieler sehen deine E-Mail-Adresse nie; ich sehe sie
         in der Firebase-Verwaltung, nutze sie aber für nichts.</li>
@@ -36,7 +36,7 @@ function German() {
       <li><b>In deinem Browser:</b> deine Anmeldung (bis der Anmeldelink benutzt ist auch die Adresse, an die er ging), dein Nickname und Einstellungen wie Sprache, Karte und deine letzten
         Spieleinstellungen. Löschst du die Browserdaten, ist ein Gastkonto weg.</li>
     </ul>
-    <p>Dein Duell-Gegner sieht deinen Nickname und deine Ergebnisse in eurem Duell, solange es noch niemand angenommen hat auch jeder mit dem Link dazu.
+    <p>Dein Duell-Gegner sieht deinen Nickname, deine Ergebnisse und Nachrichten in eurem Duell, solange es noch niemand angenommen hat auch jeder mit dem Link dazu.
       Es gibt keine Werbung, kein Tracking und keine Analyse-Tools.</p>
 
     <h3>Wo die Daten liegen</h3>
@@ -71,7 +71,7 @@ function English() {
     <h3>What is stored</h3>
     <ul>
       <li><b>Guest account:</b> on your first visit, your browser gets an anonymous account with a random ID.</li>
-      <li><b>Game data:</b> your nickname, your duels (Gemeinden, clicks, points, times), your tour progress and your practice records.</li>
+      <li><b>Game data:</b> your nickname, your duels (Gemeinden, clicks, points, times, messages to your opponent), your tour progress and your practice records.</li>
       <li><b>With Google sign-in:</b> the email address, name and profile picture link of your Google account, so your account is the
         same on every device. Your first name is suggested as nickname. Other players never see your email address; I can see it in
         the Firebase console but don't use it for anything.</li>
@@ -82,7 +82,7 @@ function English() {
       <li><b>In your browser:</b> your sign-in (until the sign-in link is used, also the address it went to), your nickname and settings such as language, map and your last game settings. If you
         clear your browser data, a guest account is gone.</li>
     </ul>
-    <p>Your duel opponent sees your nickname and your results in your duel, and until someone accepts it, so does anyone with its link. There
+    <p>Your duel opponent sees your nickname, your results and messages in your duel, and until someone accepts it, so does anyone with its link. There
       are no ads, no tracking and no analytics tools.</p>
 
     <h3>Where the data is</h3>

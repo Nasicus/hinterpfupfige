@@ -26,7 +26,7 @@ const PHONE = '(max-width: 860px) and (orientation: portrait)'; // landscape pho
 const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
 
 // One round: a fixed list of towns. `saved` resumes a half-played round at the first unplayed town.
-export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton, doneActions, onNext, summaryNote, settings, fairPlay, timeLimit = 0, timerKey, sheetOpenAtStart = false, lockedBase, lockFailActions, cantonStep = false }: {
+export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton, doneActions, onNext, summaryNote, notes, settings, fairPlay, timeLimit = 0, timerKey, sheetOpenAtStart = false, lockedBase, lockFailActions, cantonStep = false }: {
   towns: Snap[];
   saved: Guess[];
   onGuess?: (g: Guess, idx: number) => Promise<unknown>;
@@ -37,6 +37,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   onNext?: () => void; // N on the summary, like the next town: the doneActions button that carries on
   onDone?: (results: Guess[]) => void; // with the last town's guess, not when reopening a finished round
   summaryNote?: ReactNode; // under the round total
+  notes?: ReactNode; // duels: the players' lines on the round, above the summary's buttons
   settings?: ReactNode; // above the map style picker
   sheetOpenAtStart?: boolean; // phones: a settings change restarts the game, and its settings must stay in view
   fairPlay?: boolean; // duels: remind that googling is off limits
@@ -423,6 +424,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
         {summaryNote}
         <div className="best">{t.timeAvg(formatClock(totalMs), formatSecs(totalMs / towns.length))}</div>
       </div>
+      {notes}
       <div className="actions">{doneActions}</div>
     </>;
   }

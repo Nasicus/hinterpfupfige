@@ -15,6 +15,8 @@ import { db } from './firebase';
 // cantonStep: canton mode (geo.ts, hasCantonStep); missing in older duels
 export type Settings = { rounds: number; perRound: number; minPop: number; canton: string; timeLimit: number; map?: string; cantonStep?: boolean };
 type Round = { by: string; towns: Snap[] };
+// "r<round>": one guess per town, saved after each; "n<round>": a line to the opponent, shown once they've played the round too
+type Results = { [k: `r${number}`]: Guess[]; [k: `n${number}`]: string };
 export type Duel = {
   id: string;
   createdBy: string;
@@ -22,7 +24,7 @@ export type Duel = {
   names: Record<string, string>;
   settings: Settings;
   rounds: Round[]; // generated one at a time, by whoever starts the round
-  results: Record<string, Record<string, Guess[]>>; // uid -> "r<round>" -> one per town, saved after each guess
+  results: Record<string, Results>;
   turn: string; // '' = nobody can move (an open duel after its round 1, or done)
   status: 'open' | 'active' | 'done';
   abandonedBy?: string; // the player who ended it early: done, without a winner
@@ -39,8 +41,10 @@ export const DEFAULT_SETTINGS: Settings = { rounds: 5, perRound: 3, minPop: 1000
 // ---------- turn logic (Quizduell order: A starts R1, B plays R1 + starts R2, A plays R2 + starts R3, …) ----------
 
 export const getOpponent = (d: Duel, uid: string) => d.players.find(p => p !== uid);
-const getStarter = (d: Duel, r: number) => d.players[r % 2];
+export const getStarter = (d: Duel, r: number) => d.players[r % 2];
 export const getGuesses = (d: Duel, uid: string, r: number): Guess[] => d.results[uid]?.[`r${r}`] ?? [];
+export const getNote = (d: Duel, uid: string, r: number) => d.results[uid]?.[`n${r}`] ?? '';
+export const NOTE_MAX = 100;
 export const isRoundDone = (d: Duel, uid: string | undefined, r: number) =>
   !!uid && r < d.rounds.length && getGuesses(d, uid, r).length >= d.rounds[r].towns.length;
 
@@ -231,6 +235,13 @@ export const saveGuess = (id: string, uid: string, r: number, idx: number, g: Gu
   const gs = getGuesses(d, uid, r);
   if (gs.length !== idx || getNextAction(d, uid)?.r !== r) return null;
   return { results: { ...d.results, [uid]: { ...d.results[uid], [`r${r}`]: [...gs, { ...g, at: Date.now() }] } } };
+});
+
+// one per round, once you've played it; inside results, so invite copies and moved seats take it along
+export const saveNote = (id: string, uid: string, r: number, text: string) => mutate(id, d => {
+  const note = text.trim().slice(0, NOTE_MAX);
+  if (!note || d.abandonedBy || !isRoundDone(d, uid, r) || getNote(d, uid, r)) return null;
+  return { results: { ...d.results, [uid]: { ...d.results[uid], [`n${r}`]: note } } };
 });
 
 // A guest's seat in each of its duels moves to its account (account.ts). A duel between the two stays

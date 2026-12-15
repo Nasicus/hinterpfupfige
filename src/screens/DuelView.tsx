@@ -3,6 +3,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { Landing } from '../components/Landing';
 import { NameGate, Page } from '../components/Page';
 import { PushButton } from '../components/PushButton';
+import { RoundNotes } from '../components/RoundNotes';
 import { ShareButton } from '../components/ShareButton';
 import { CODES } from '../data';
 import {
@@ -148,7 +149,8 @@ function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
             <span className={'rv' + (both && won === o ? ' rwin' : '')}>{both ? formatNumber(tt.pts) : theirs ? <span title={t.playedHidden}>✓</span> : '–'}{time(tt)}</span>
           </>
         );
-        if (!both) return <li key={r}><div className="rhead">{head}</div></li>;
+        const notes = <RoundNotes d={d} uid={uid} r={r} />;
+        if (!both) return <li key={r}><div className="rhead">{head}</div>{notes}</li>;
         return (
           <li key={r}>
             <details>
@@ -166,6 +168,7 @@ function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
               </table>
               <p className="rmap"><Link to={`/d/${d.id}/r/${r + 1}`}>{t.showOnMap}</Link></p>
             </details>
+            {notes}
           </li>
         );
       })}

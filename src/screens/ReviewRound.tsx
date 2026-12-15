@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Game } from '../components/Game';
 import { Page } from '../components/Page';
+import { RoundNotes } from '../components/RoundNotes';
 import { getGuesses, getOpponent, isRoundDone, useDuel } from '../duel';
 import { hasCantonStep } from '../geo';
 import { useT } from '../i18n';
@@ -27,6 +28,7 @@ export function ReviewRound({ id, uid, r }: { id: string; uid: string; r: number
       heading={t.roundOf(r + 1, d.settings.rounds, oName ?? '?')}
       canton={d.settings.canton}
       cantonStep={hasCantonStep(d.settings)}
+      notes={<RoundNotes d={d} uid={uid} r={r} canWrite />}
       doneActions={<Link to={`/d/${id}`} className="btn primary">{t.backToDuel}</Link>}
     />
   );

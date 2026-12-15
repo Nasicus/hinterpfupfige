@@ -43,6 +43,7 @@ Ideas not built yet: [GitHub issues](https://github.com/Nasicus/hinterpfupfige/i
 - Invite by link, to one person or a group: whoever accepts gets their own copy of the open duel, with a nickname.
 - Both players get the same Gemeinden.
 - Turns work like Quizduell: the player whose turn it is plays the open round, then starts the next one.
+- After a round each player can leave the other one line (100 chars). Like the scores, it shows only once the other has played that round too.
 
 ## Data (Firestore)
 - One doc per duel (`Duel` in `src/duel.ts`). A duel stays far below the 1 MiB doc limit, and one doc keeps the lobby to a single query.
