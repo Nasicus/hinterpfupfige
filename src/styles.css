@@ -129,7 +129,7 @@ details:not([open]) .rl::after { content: " ▸"; color: var(--faint); }
 b.good { color: var(--good); } b.mid { color: var(--mid); } b.bad { color: var(--bad); }
 
 /* round notes: all on the left, chat sides would clash with the duel page (you left, them right) */
-.notes { display: grid; gap: 6px; }
+.notes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; } /* the input's default width would widen the rail */
 .rounds .notes { padding: 0 4px 10px 14px; }
 .note {
   margin: 0; justify-self: start; max-width: 85%; padding: 6px 11px 7px; overflow-wrap: anywhere;
