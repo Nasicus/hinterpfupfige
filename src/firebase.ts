@@ -1,5 +1,8 @@
 import { initializeApp } from 'firebase/app';
-import { connectAuthEmulator, getAuth, onIdTokenChanged, signInAnonymously, signOut, type Auth, type User } from 'firebase/auth';
+import {
+  browserLocalPersistence, browserPopupRedirectResolver, browserSessionPersistence, connectAuthEmulator, getAuth,
+  initializeAuth, onIdTokenChanged, signInAnonymously, signOut, type Auth, type User,
+} from 'firebase/auth';
 import { connectFirestoreEmulator, doc, getDoc, getFirestore, setDoc, type Firestore } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
@@ -17,7 +20,55 @@ export const VAPID_KEY = 'BJVeBTAyTtYWiq5vKPLSt5JYI1rhJ7zhGsVUSk-lfAol_wypw6kUaZ
 
 export const app = initializeApp(CONFIG);
 
-export const auth = getAuth(app);
+// Once per device, the user getAuth kept in IndexedDB is copied to localStorage. It wins over a throwaway guest a
+// timed-out start left there, as it did on the next start before. A blocked or failed read retries on the next start.
+// The copy stays: a window still on the old code would see it deleted as a sign-out and make a guest.
+const MOVED_KEY = 'hp:authMoved';
+
+async function moveUserFromIndexedDb() {
+  if (localStorage.getItem(MOVED_KEY)) return;
+  const key = `firebase:authUser:${CONFIG.apiKey}:[DEFAULT]`;
+  const user = await Promise.race([readIndexedDbUser(key), new Promise<undefined>(r => setTimeout(r, 2000))]);
+  if (user === undefined) return;
+  if (user) localStorage.setItem(key, JSON.stringify(user));
+  localStorage.setItem(MOVED_KEY, '1');
+}
+
+// null: none stored, undefined: couldn't read
+function readIndexedDbUser(key: string) {
+  return new Promise<unknown>(resolve => {
+    try {
+      const open = indexedDB.open('firebaseLocalStorageDb');
+      open.onupgradeneeded = () => { // no database yet: don't create one
+        open.transaction!.abort();
+        resolve(null);
+      };
+      open.onerror = () => resolve(undefined);
+      open.onsuccess = () => {
+        const idb = open.result;
+        try {
+          const get = idb.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage').get(key);
+          get.onsuccess = () => resolve(get.result?.value ?? null);
+          get.onerror = () => resolve(undefined);
+        } catch {
+          resolve(null); // no store: nothing ever written
+        }
+        idb.close(); // once the read is done
+      };
+    } catch {
+      resolve(undefined);
+    }
+  });
+}
+
+// Not getAuth: it keeps the user in IndexedDB, whose read at startup times out after 2.5 s while another window holds
+// the database. Auth then starts signed out and useAuth makes a throwaway guest. localStorage can't time out.
+// Node (prerendering) only has stubs of these, hence getAuth there.
+if (!import.meta.env.SSR) await moveUserFromIndexedDb();
+export const auth = import.meta.env.SSR ? getAuth(app) : initializeAuth(app, {
+  persistence: [browserLocalPersistence, browserSessionPersistence],
+  popupRedirectResolver: browserPopupRedirectResolver,
+});
 export const db = getFirestore(app);
 connectEmulators(auth, db);
 
@@ -56,6 +107,7 @@ export function useAuth() {
 // back to a fresh guest; the account keeps its duels and its name, the device forgets it (shared laptops)
 export function signOutAccount() {
   storeName('');
+  globalThis.indexedDB?.deleteDatabase('firebaseLocalStorageDb'); // the copy from before localStorage (moveUserFromIndexedDb)
   return signOut(auth);
 }
 
