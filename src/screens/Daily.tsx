@@ -94,17 +94,18 @@ function Distribution({ counts, pts }: { counts: DailyCount[]; pts: number }) {
   const step = DAILY_TOWNS * MAX_POINTS / BARS;
   const bars = Array.from({ length: BARS }, (_, k) => sumPlays(counts.filter(c => Math.floor(c.bucket / perBar) === k)));
   const mine = Math.floor(getBucket(pts) / perBar);
-  const [shown, setShown] = useState(mine);
+  const [picked, setPicked] = useState<number | null>(null); // else yours, which can still move: the last guess may arrive after mount
+  const shown = picked ?? mine;
   const max = Math.max(...bars);
   if (!max) return null;
   return (
-    <figure className="dist" onPointerLeave={() => setShown(mine)}>
+    <figure className="dist" onPointerLeave={() => setPicked(null)}>
       <figcaption className="eyebrow">{t.distTitle}</figcaption>
       <div className="dist-bars">
         {bars.map((n, k) => (
           <button key={k} type="button" className={k === mine ? 'mine' : undefined} style={{ '--h': n ? Math.max(n / max, 0.04) : 0 } as CSSProperties}
             aria-label={`${getRange(k)}: ${t.players(n)}`} aria-pressed={k === shown}
-            onPointerEnter={() => setShown(k)} onFocus={() => setShown(k)} onClick={() => setShown(k)} />
+            onPointerEnter={() => setPicked(k)} onFocus={() => setPicked(k)} onClick={() => setPicked(k)} />
         ))}
       </div>
       <div className="dist-axis" aria-hidden="true">
