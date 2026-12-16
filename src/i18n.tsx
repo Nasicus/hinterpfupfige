@@ -296,7 +296,7 @@ const en = {
   mapStyle: 'Map style',
   mapDown: 'Map unavailable, switched to OSM.',
   mapLocked: (map: string) => `Played on ${map} only.`,
-  mapLockedDown: (map: string) => `Played on ${map} only, which can't be shown here right now.`,
+  mapLockedDown: (map: string) => `Played on ${map} only, and that map can't be shown here right now.`,
   anyMap: 'Any',
   mapLockInfo: 'Any: each player picks their own. Otherwise both play on that map.',
   mapOnly: (map: string) => `${map} map only`,
