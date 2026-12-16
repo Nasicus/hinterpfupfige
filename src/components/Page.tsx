@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { getGoogleFirstName, setName, useName } from '../firebase';
 import { useT } from '../i18n';
 import { Link } from '../router';
@@ -59,11 +59,16 @@ export function Segmented<V extends string | number>({ value, options, onChange,
   return (
     <div className="lv" role="radiogroup" aria-label={label} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
       {options.map(o => (
-        // a mouse click leaves focus where it was: in the game, Space confirms the pin and goes on, it mustn't re-click a setting
-        <button key={String(o.value)} type="button" role="radio" aria-checked={o.value === value} onMouseDown={e => e.preventDefault()} onClick={() => onChange(o.value)}>
+        // a mouse click leaves focus where it was: in the game, Space confirms the pin and goes on, it mustn't re-click a setting.
+        // Except from a text field: a phone's keyboard would pop up again after each tap
+        <button key={String(o.value)} type="button" role="radio" aria-checked={o.value === value} onMouseDown={keepFocus} onClick={() => onChange(o.value)}>
           {o.label}
         </button>
       ))}
     </div>
   );
+
+  function keepFocus(e: MouseEvent) {
+    if (!(document.activeElement instanceof HTMLInputElement)) e.preventDefault();
+  }
 }
