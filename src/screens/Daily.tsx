@@ -48,6 +48,7 @@ export function Daily({ uid }: { uid: string }) {
       timerKey={`daily:${day}`}
       fairPlay
       lockedBase={hard ? 'noname' : undefined}
+      lockFailActions={<Link to="/" className="btn">{t.home}</Link>}
       noHints={hard}
       summaryNote={<>
         {top !== null && <div className="best">{t.dailyTop(top, modeName)}</div>}
