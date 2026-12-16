@@ -46,12 +46,13 @@ const getSecs = (ms: number) => Math.floor(ms / 1000);
 export const isFinished = (p: DailyPlay) => p.guesses.length >= DAILY_TOWNS;
 
 // The share of the mode's plays that did better, this one counted in: more points, or as many (to the 10) in less
-// time (to the second). Null until this play is counted, a moment after its last guess.
+// time (to the second). Null until this play is counted, a moment after its last guess, and while it's the only one.
 export function getTopPercent(counts: DailyCount[], pts: number, ms: number) {
   const bucket = getBucket(pts), secs = getSecs(ms);
-  if (!counts.some(c => c.bucket === bucket && c.secs === secs)) return null;
+  const total = sumPlays(counts);
+  if (total < 2 || !counts.some(c => c.bucket === bucket && c.secs === secs)) return null;
   const better = sumPlays(counts.filter(c => c.bucket > bucket || (c.bucket === bucket && c.secs < secs)));
-  return Math.ceil((better + 1) / sumPlays(counts) * 100);
+  return Math.ceil((better + 1) * 100 / total); // multiplied first: 7 / 100 * 100 is 7.000000000000001
 }
 
 export const sumPlays = (counts: DailyCount[]) => counts.reduce((a, c) => a + c.n, 0);
