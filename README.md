@@ -12,6 +12,7 @@
 - **Duel:** challenge a friend, or a whole group, with one link: everyone who accepts gets their own duel. Both get the same Gemeinden (and, if you like, the same map), rounds alternate Quizduell-style, and an optional push tells you when it's your turn.
 - **Practice:** 10 random Gemeinden, your best score kept for each town selection.
 - **Tour de Suisse:** every Gemeinde of your choice once, until you've had them all.
+- **Daily:** the same 10 Gemeinden for everyone, one try a day, in Normal or Hard (no hints, no names on the map). See where you rank among the day's players.
 
 Pick the towns by minimum population and canton, set a time per Gemeinde. Canton mode (all of Switzerland only): click the canton first, +250 points if it's right.
 Hints (nearby towns) cost points.

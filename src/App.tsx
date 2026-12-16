@@ -17,6 +17,7 @@ const PlayRound = lazy(() => import('./screens/PlayRound').then(m => ({ default:
 const ReviewRound = lazy(() => import('./screens/ReviewRound').then(m => ({ default: m.ReviewRound })));
 const Practice = lazy(() => import('./screens/Practice').then(m => ({ default: m.Practice })));
 const Tour = lazy(() => import('./screens/Tour').then(m => ({ default: m.Tour })));
+const Daily = lazy(() => import('./screens/Daily').then(m => ({ default: m.Daily })));
 
 export function App() {
   const t = useT();
@@ -46,5 +47,6 @@ export function App() {
   if (duel) return <DuelView key={duel[1]} id={duel[1]} uid={uid} />;
   if (path === '/new') return <NewDuel uid={uid} />;
   if (path === '/tour') return <Suspense fallback={loading}><Tour uid={uid} /></Suspense>;
+  if (path === '/daily') return <Suspense fallback={loading}><Daily uid={uid} /></Suspense>;
   return <Home uid={uid} />;
 }

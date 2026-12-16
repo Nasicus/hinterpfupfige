@@ -1,1 +1,7 @@
-{ "indexes": [], "fieldOverrides": [] }
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "dailies", "fieldPath": "normal", "indexes": [] },
+    { "collectionGroup": "dailies", "fieldPath": "hard", "indexes": [] }
+  ]
+}

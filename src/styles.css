@@ -545,7 +545,24 @@ path.m-canton { fill: var(--map-hl); fill-opacity: .12; stroke: var(--map-hl); s
 .meter { display: block; height: 6px; margin-top: 8px; border-radius: 3px; background: var(--chip); overflow: hidden; }
 .meter i { display: block; height: 100%; min-width: 4px; background: var(--good); } /* 10 of 2'110 would be a single pixel */
 .meter + small { margin-top: 0; padding-top: 2px; }
+button.mode { text-align: left; cursor: pointer; }
+.mode:disabled { opacity: .5; cursor: default; }
 @media (max-width: 640px) { .mode-row { grid-template-columns: 1fr; } }
+
+/* daily: the day's scores in the player's mode, theirs highlighted; a column is a full-height hit target */
+.dist { margin: 0; display: grid; gap: 6px; }
+.dist-bars { display: flex; height: 72px; border-bottom: 1px solid var(--rule); }
+.dist-bars button { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; border: 0; background: none; cursor: pointer; }
+.dist-bars button::after {
+  content: ""; width: min(100%, 24px); height: calc(var(--h) * 100%); border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--faint) 55%, transparent);
+}
+.dist-bars button[aria-pressed="true"]::after { background: var(--muted); }
+.dist-bars button.mine::after { background: var(--sign); }
+.dist-axis { position: relative; height: 14px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dist-axis span { position: absolute; transform: translateX(-50%); }
+.dist-axis span:first-child { transform: none; }
+.dist-axis span:last-child { transform: translateX(-100%); }
 
 /* tour overview: running tours, read-only, each with its own continue button */
 .tours { display: grid; gap: 10px; }

@@ -45,8 +45,18 @@ Ideas not built yet: [GitHub issues](https://github.com/Nasicus/hinterpfupfige/i
 - Turns work like Quizduell: the player whose turn it is plays the open round, then starts the next one.
 - After a round each player can leave the other one line (100 chars). Like the scores, it shows only once the other has played that round too.
 
+## Daily
+- The same 10 Gemeinden for everyone, from all 2'110, villages nobody knows included, seeded by the Swiss date (`src/daily.ts`).
+  Anyone can compute tomorrow's from the code; not worth a server seed, as today's leak anyway (a second guest account, a friend)
+  and scores are unverified.
+- One play per account and day, in one mode picked up front: Normal (hints, any map) or Hard (no hints, NoName only). 1 min per Gemeinde.
+- Ranking is per mode, as Travle-like "Top X%" against the day's distribution, no names. The function `countDaily` keeps it in
+  `dailies/{day}` as counts per 10 points and second: one doc read per player instead of every play. Ranked like duels,
+  points first, then time, here within a 10-point band. Unindexed (`firestore.indexes.json`): the doc grows by a key or so per play, and
+  index entries per doc are capped at 40'000.
+
 ## Data (Firestore)
 - One doc per duel (`Duel` in `src/duel.ts`). A duel stays far below the 1 MiB doc limit, and one doc keeps the lobby to a single query.
 - Results are saved after each guess, so reloading mid-round can't re-roll a bad guess.
 - Rounds hold town snapshots, not indexes into the town data.
-- Per account: practice bests and tour progress per setting (`users/{uid}/bests|tours/{minPop}_{canton}`, bests with `_cantonStep` in canton mode), push tokens (`users/{uid}/devices`).
+- Per account: practice bests and tour progress per setting (`users/{uid}/bests|tours/{minPop}_{canton}`, bests with `_cantonStep` in canton mode), push tokens (`users/{uid}/devices`), daily plays (`users/{uid}/dailies/{day}`).

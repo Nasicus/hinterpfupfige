@@ -26,7 +26,7 @@ const PHONE = '(max-width: 860px) and (orientation: portrait)'; // landscape pho
 const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
 
 // One round: a fixed list of towns. `saved` resumes a half-played round at the first unplayed town.
-export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton, doneActions, onNext, summaryNote, notes, settings, fairPlay, timeLimit = 0, timerKey, sheetOpenAtStart = false, lockedBase, lockFailActions, cantonStep = false, noHints = false }: {
+export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton, doneActions, onNext, summaryNote, notes, stats, settings, fairPlay, timeLimit = 0, timerKey, sheetOpenAtStart = false, lockedBase, lockFailActions, cantonStep = false, noHints = false }: {
   towns: Snap[];
   saved: Guess[];
   onGuess?: (g: Guess, idx: number) => Promise<unknown>;
@@ -38,15 +38,16 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   onDone?: (results: Guess[]) => void; // with the last town's guess, not when reopening a finished round
   summaryNote?: ReactNode; // under the round total
   notes?: ReactNode; // duels: the players' lines on the round, above the summary's buttons
+  stats?: ReactNode; // above the summary's list of towns; on phones in the sheet
   settings?: ReactNode; // above the map style picker
   sheetOpenAtStart?: boolean; // phones: a settings change restarts the game, and its settings must stay in view
-  fairPlay?: boolean; // duels: remind that googling is off limits
+  fairPlay?: boolean; // remind that googling is off limits
   timeLimit?: number; // seconds per town, 0 = none
-  timerKey?: string; // duels: per-town progress a reload must not reset (hints; the start time when there's a limit)
-  lockedBase?: string; // duels: the one map allowed, never a fallback (PLAN.md)
+  timerKey?: string; // per-town progress a reload must not reset (hints; the start time when there's a limit)
+  lockedBase?: string; // the one map allowed, never a fallback (PLAN.md)
   lockFailActions?: ReactNode; // next to Retry, when the locked map can't show
   cantonStep?: boolean; // canton mode: each town starts with a click into its canton, on the town's clock, without hints
-  noHints?: boolean; // duels: the creator turned hints off
+  noHints?: boolean;
 }) {
   useTitle(`${heading} · Hinterpfupfige`);
   const [results, setResults] = useState<Guess[]>(saved);
@@ -432,6 +433,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
 
   function renderRecap() {
     return <>
+      {stats}
       {opp && <div className="legend">
         <span><i className="lg-g" />{t.yourPin}</span>
         <span><i className="lg-o" />{opponent!.name}</span>

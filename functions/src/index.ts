@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { getMessaging, type Message } from 'firebase-admin/messaging';
 import { setGlobalOptions } from 'firebase-functions';
 import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/firestore';
@@ -95,3 +95,15 @@ async function sendPush(to: string, kind: Kind, from: string, duelId: string) {
   (failed ? logger.warn : logger.info)('push', { to, kind, duelId, results });
   await Promise.all(results.map((c, k) => GONE.includes(c) ? devices.docs[k].ref.delete() : null));
 }
+
+// The day's daily scores per mode, as plays per 10 points and whole seconds (src/daily.ts). A play counts once, when its
+// 10th guess comes in; a guest's days moving into an account are created whole and were counted already.
+export const countDaily = onDocumentUpdated('users/{uid}/dailies/{day}', async event => {
+  const before = event.data?.before.data();
+  const after = event.data?.after.data();
+  if (!before || !after || before.guesses.length >= 10 || after.guesses.length !== 10) return;
+  const sum = (key: 'pts' | 'ms') => after.guesses.reduce((a: number, g: Record<string, unknown>) => a + (Number(g[key]) || 0), 0);
+  const bucket = Math.max(0, Math.min(999, Math.floor(sum('pts') / 10)));
+  const secs = Math.max(0, Math.floor(sum('ms') / 1000));
+  await getFirestore().doc(`dailies/${event.params.day}`).set({ [after.mode]: { [bucket]: { [secs]: FieldValue.increment(1) } } }, { merge: true });
+});

@@ -40,9 +40,9 @@ export const formatClock = (ms: number) => { const s = Math.floor(ms / 1000); re
 export const formatLimit = (s: number) => s >= 60 && s % 60 === 0 ? `${s / 60} min` : `${s} s`;
 export const formatSecs = (ms: number) => ms < 60000 ? (ms / 1000).toFixed(1) + ' s' : formatClock(ms);
 
-export function sample<X>(p: X[], n: number): X[] {
+export function sample<X>(p: X[], n: number, random = Math.random): X[] {
   const items = [...p], out: X[] = [];
-  while (out.length < n && items.length) out.push(items.splice(Math.floor(Math.random() * items.length), 1)[0]);
+  while (out.length < n && items.length) out.push(items.splice(Math.floor(random() * items.length), 1)[0]);
   return out;
 }
 

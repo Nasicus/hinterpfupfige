@@ -49,6 +49,28 @@ service cloud.firestore {
         allow read: if isOwner(uid);
         allow create, update: if isOwner(uid) && isBest(request.resource.data);
       }
+
+      // the daily per Swiss date (src/daily.ts): the mode stays as picked, guesses only grow, one at a time. A create may bring
+      // them all: a guest's days moving into its account.
+      match /dailies/{day} {
+        function isDaily(d) {
+          return d.keys().hasOnly(['mode', 'guesses', 'updatedAt'])
+            && d.mode in ['normal', 'hard'] && d.guesses is list && d.guesses.size() <= 10
+            && d.updatedAt == request.time;
+        }
+        function isNextGuess(prev, next) {
+          let n = prev.guesses.size();
+          return next.mode == prev.mode && next.guesses.size() == n + 1 && (n == 0 || next.guesses[0:n] == prev.guesses);
+        }
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && isDaily(request.resource.data);
+        allow update: if isOwner(uid) && isDaily(request.resource.data) && isNextGuess(resource.data, request.resource.data);
+      }
+    }
+
+    // the day's distribution of daily scores, kept by the function countDaily
+    match /dailies/{day} {
+      allow get: if isSignedIn();
     }
 
     // consent for one guest-to-account move (src/account.ts), deleted once the seats moved

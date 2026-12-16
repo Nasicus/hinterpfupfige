@@ -5,8 +5,9 @@ import { getInviteLabel, getOpponent, getOutcome, getScoreboard, useMyDuels, typ
 import { LangLinks, useAgo, useT, type Dict } from '../i18n';
 import { Link, useTitle } from '../router';
 import { getBestScope, getPracticeSettings, useBest } from '../best';
+import { getToday, isFinished, useDaily } from '../daily';
 import { getProgress, getTourName, useTours } from '../tour';
-import { formatNumber } from '../geo';
+import { formatNumber, getTally } from '../geo';
 import { CNAMES, CODES, DATA_YEAR, T } from '../data';
 import { CantonLinks } from './Canton';
 
@@ -38,6 +39,7 @@ export function Home({ uid }: { uid: string | null }) {
           <DuelList title={t.listFinished} duels={done} uid={uid} limit={3} />
         </>}
         <h2 className="group">{t.modesAlone}</h2>
+        <Link to="/daily" className="mode"><b>{t.daily}</b> <span>{t.dailyPitch}</span>{uid && <DailyToday uid={uid} />}</Link>
         <div className="mode-row">
           <Link to="/practice" className="mode"><b>{t.practice}</b> <span>{t.practicePitch}</span>{uid && <PracticeRecord uid={uid} />}</Link>
           <Link to="/tour" className="mode"><b>{t.tour}</b> <span>{t.tourPitch}</span>{uid && <TourMeter uid={uid} />}</Link>
@@ -127,6 +129,13 @@ function TourMeter({ uid }: { uid: string }) {
     <i className="meter"><i style={{ width: `${seen / total * 100}%` }} /></i>
     <small>{getTourName(tour.scope, t)}: {t.tourStatus(formatNumber(seen), formatNumber(total), tour.cycles)}</small>
   </>;
+}
+
+// today's score, once played
+function DailyToday({ uid }: { uid: string }) {
+  const t = useT();
+  const play = useDaily(uid, getToday());
+  return play && isFinished(play) ? <small>{t.dailyToday(formatNumber(getTally(play.guesses).pts))}</small> : null;
 }
 
 // the best round for the practice setting last played; nothing before the first round
