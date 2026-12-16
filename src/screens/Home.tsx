@@ -12,6 +12,7 @@ import { CNAMES, CODES, DATA_YEAR, T } from '../data';
 import { CantonLinks } from './Canton';
 
 const SHOWN_FINISHED = 3;
+const NBSP = '\u00a0';
 const SHAPE_KEY = 'hp:duelShape'; // rows per list last time on this device, and whose
 
 export function Home({ uid }: { uid: string | null }) {
@@ -34,7 +35,7 @@ export function Home({ uid }: { uid: string | null }) {
       <p className="lead">{t.homeIntro}</p>
       {/* the spaces between <b> and <span> keep the prerendered text readable for crawlers; flex drops them visually */}
       <section className="modes">
-        <Link to="/daily" className="mode mode-daily"><b>{t.daily}</b> <span>{t.dailyPitch}</span>{uid && <DailyToday uid={uid} />}</Link>
+        <Link to="/daily" className="mode mode-daily"><b>{t.daily}</b> <span>{t.dailyPitch}</span><small>{uid ? <DailyToday uid={uid} /> : NBSP}</small></Link>
         <h2 className="group">{t.modesTogether}</h2>
         <Link to="/new" className="mode mode-duel"><b>{t.newDuel}</b> <span>{t.duelPitch}</span></Link>
         {uid && duels === null && <DuelsLoading uid={uid} />}
@@ -152,11 +153,13 @@ function TourMeter({ uid }: { uid: string }) {
   </>;
 }
 
-// today's score, once played
+// today's daily: its line is there from the start, prerendered too, so it doesn't push the page down when it fills
 function DailyToday({ uid }: { uid: string }) {
   const t = useT();
   const play = useDaily(uid, getToday());
-  return play && isFinished(play) ? <small>{t.dailyToday(formatNumber(getTally(play.guesses).pts))}</small> : null;
+  if (play === undefined) return NBSP;
+  if (!play || !isFinished(play)) return t.dailyOpen;
+  return t.dailyToday(formatNumber(getTally(play.guesses).pts), play.mode === 'hard' ? t.dailyHard : t.dailyNormal);
 }
 
 // the best round for the practice setting last played; nothing before the first round
