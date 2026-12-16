@@ -142,6 +142,14 @@ export function getOutcome(d: Duel): { winner: string; by: 'rounds' | 'pts' | 't
 
 // ---------- writes ----------
 
+export const SHAPE_KEY = 'hp:duelShape'; // Home's placeholder: rows per list last time on this device, and whose
+
+// a first duel: Home's placeholder would say there are none until the list loads
+function forgetNoDuels() {
+  const saved = JSON.parse(localStorage.getItem(SHAPE_KEY) ?? 'null') as { rows: number[] } | null;
+  if (saved && !saved.rows.some(n => n > 0)) localStorage.removeItem(SHAPE_KEY);
+}
+
 // opponent: a rematch, seated right away, rematchOf lets firestore.rules check that the two already played; else an open duel
 function buildDuel(uid: string, name: string, settings: Settings,
   { opponent, invitee }: { opponent?: { uid: string; name: string; rematchOf: string }; invitee?: string }) {
@@ -159,6 +167,7 @@ function buildDuel(uid: string, name: string, settings: Settings,
 }
 
 export async function createDuel(uid: string, name: string, settings: Settings, invitee?: string) {
+  forgetNoDuels();
   const ref = doc(collection(db, 'duels'));
   await setDoc(ref, buildDuel(uid, name, settings, { invitee }));
   return ref.id;
@@ -204,6 +213,7 @@ export const getCopyId = (invite: string, uid: string) => `${invite}_${uid}`;
 // Accepting an open duel copies it: same settings, the inviter's round 1 if played, the one accepting in the second
 // seat. The open duel stays, for the next one with the link.
 export function acceptInvite(id: string, uid: string, name: string) {
+  forgetNoDuels();
   const ref = doc(db, 'duels', getCopyId(id, uid));
   return runTransaction(db, async tx => {
     const [ts, cs] = await Promise.all([tx.get(doc(db, 'duels', id)), tx.get(ref)]);

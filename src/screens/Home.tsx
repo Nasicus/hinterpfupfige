@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Landing } from '../components/Landing';
 import { Safe } from '../components/Safe';
-import { getInviteLabel, getOpponent, getOutcome, getScoreboard, useMyDuels, type Duel } from '../duel';
+import { getInviteLabel, getOpponent, getOutcome, getScoreboard, SHAPE_KEY, useMyDuels, type Duel } from '../duel';
 import { LangLinks, useAgo, useT, type Dict } from '../i18n';
 import { Link, useTitle } from '../router';
 import { getBestScope, getPracticeSettings, useBest } from '../best';
@@ -13,7 +13,6 @@ import { CantonLinks } from './Canton';
 
 const SHOWN_FINISHED = 3;
 const NBSP = '\u00a0';
-const SHAPE_KEY = 'hp:duelShape'; // rows per list last time on this device, and whose
 
 export function Home({ uid }: { uid: string | null }) {
   const t = useT();
@@ -38,7 +37,7 @@ export function Home({ uid }: { uid: string | null }) {
         <Link to="/daily" className="mode mode-daily"><b>{t.daily}</b> <span>{t.dailyPitch}</span><small>{uid ? <DailyToday uid={uid} /> : NBSP}</small></Link>
         <h2 className="group">{t.modesTogether}</h2>
         <Link to="/new" className="mode mode-duel"><b>{t.newDuel}</b> <span>{t.duelPitch}</span></Link>
-        {duels === null && (import.meta.env.SSR ? <script dangerouslySetInnerHTML={{ __html: PRE_SKELETON }} /> : <DuelsLoading uid={uid} />)}
+        {duels === null && (import.meta.env.SSR ? <script dangerouslySetInnerHTML={{ __html: getPreSkeleton(t.noDuels) }} /> : <DuelsLoading uid={uid} />)}
         {duels?.length === 0 && <p className="notice">{t.noDuels}</p>}
         {uid && <>
           <DuelList title={t.listYourTurn} duels={yourTurn} uid={uid} />
@@ -78,11 +77,13 @@ function getFacts() {
 }
 
 // The lists as they were last time, so they don't push the page down when they arrive. Titles are bars too: a duel
-// may have moved to another list since. Text when there's nothing to go by, nothing before there's an account.
+// may have moved to another list since. None last time: most likely still none. Nothing to go by: text, once there's
+// an account.
 function DuelsLoading({ uid }: { uid: string | null }) {
   const t = useT();
   const rows = getSavedRows(uid);
   if (!rows) return uid && <p className="notice">{t.loadingDuels}</p>;
+  if (!rows.some(n => n > 0)) return <p className="notice">{t.noDuels}</p>;
   return <div className="duels-skel">
     <p className="sr-only">{t.loadingDuels}</p>
     {rows.map((n, i) => n > 0 && <section key={i} className="duels" aria-hidden="true">
@@ -98,18 +99,27 @@ function DuelsLoading({ uid }: { uid: string | null }) {
 // uid null: auth is still checking the stored account with the server (slow connections), so whichever saved its shape
 function getSavedRows(uid: string | null) {
   const saved = JSON.parse(localStorage.getItem(SHAPE_KEY) ?? 'null') as { uid: string; rows: number[] } | null;
-  return saved && (uid === null || saved.uid === uid) && saved.rows.some(n => n > 0) ? saved.rows : null;
+  return saved && (uid === null || saved.uid === uid) ? saved.rows : null;
 }
 
-// DuelsLoading's rows in the prerendered page, before the JS arrives; the same markup, by hand
-const PRE_SKELETON = `(() => { try {
+// DuelsLoading in the prerendered page, before the JS arrives; the same markup, by hand
+function getPreSkeleton(noDuels: string) {
+  return `(() => { try {
+  const rows = JSON.parse(localStorage.getItem('${SHAPE_KEY}')).rows;
+  const me = document.currentScript;
+  if (!rows.some(n => n > 0)) {
+    const p = document.createElement('p');
+    p.className = 'notice';
+    p.textContent = ${JSON.stringify(noDuels).replace(/</g, '\\u003c')};
+    return me.before(p);
+  }
   const bar = '<span class="skel-bar">&nbsp;</span>';
   const row = '<li class="duelrow skel"><span class="who">' + bar + '<small class="skel-bar">&nbsp;</small></span></li>';
-  const html = JSON.parse(localStorage.getItem('${SHAPE_KEY}')).rows.map((n, i) => !n ? '' : '<section class="duels"><div class="eyebrow">' + bar
+  me.insertAdjacentHTML('beforebegin', '<div class="duels-skel" aria-hidden="true">' + rows.map((n, i) => !n ? '' : '<section class="duels"><div class="eyebrow">' + bar
     + '</div><ul>' + row.repeat(i === 2 ? Math.min(n, ${SHOWN_FINISHED}) : n) + '</ul>'
-    + (i === 2 && n > ${SHOWN_FINISHED} ? '<button class="linkbtn skel-more">&nbsp;</button>' : '') + '</section>').join('');
-  if (html) document.currentScript.insertAdjacentHTML('beforebegin', '<div class="duels-skel" aria-hidden="true">' + html + '</div>');
+    + (i === 2 && n > ${SHOWN_FINISHED} ? '<button class="linkbtn skel-more">&nbsp;</button>' : '') + '</section>').join('') + '</div>');
 } catch {} })()`;
+}
 
 // limit: newest first, the rest behind a button
 function DuelList({ title, duels, uid, limit }: { title: string; duels: Duel[]; uid: string; limit?: number }) {
