@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Landing } from '../components/Landing';
 import { Safe } from '../components/Safe';
 import { getInviteLabel, getOpponent, getOutcome, getScoreboard, useMyDuels, type Duel } from '../duel';
@@ -11,6 +11,9 @@ import { formatNumber, getTally } from '../geo';
 import { CNAMES, CODES, DATA_YEAR, T } from '../data';
 import { CantonLinks } from './Canton';
 
+const SHOWN_FINISHED = 3;
+const SHAPE_KEY = 'hp:duelShape'; // rows per list last time on this device, and whose
+
 export function Home({ uid }: { uid: string | null }) {
   const t = useT();
   const n = formatNumber(T.length);
@@ -22,6 +25,8 @@ export function Home({ uid }: { uid: string | null }) {
   const yourTurn = listed.filter(d => d.turn === uid);
   const waiting = listed.filter(d => d.status !== 'done' && d.turn !== uid);
   const done = listed.filter(d => d.status === 'done');
+  const shape = uid && duels && JSON.stringify({ uid, rows: [yourTurn.length, waiting.length, done.length] });
+  useEffect(() => { if (shape) localStorage.setItem(SHAPE_KEY, shape); }, [shape]);
 
   return (
     <Landing sign="Hinterpfupfige" tagline="Wo isch das Kaff?" back={t.nameNote(n)} heading={t.homeHeading(n)}
@@ -32,12 +37,12 @@ export function Home({ uid }: { uid: string | null }) {
         <Link to="/daily" className="mode mode-daily"><b>{t.daily}</b> <span>{t.dailyPitch}</span>{uid && <DailyToday uid={uid} />}</Link>
         <h2 className="group">{t.modesTogether}</h2>
         <Link to="/new" className="mode mode-duel"><b>{t.newDuel}</b> <span>{t.duelPitch}</span></Link>
-        {uid && duels === null && <p className="notice">{t.loadingDuels}</p>}
+        {uid && duels === null && <DuelsLoading uid={uid} />}
         {duels?.length === 0 && <p className="notice">{t.noDuels}</p>}
         {uid && <>
           <DuelList title={t.listYourTurn} duels={yourTurn} uid={uid} />
           <DuelList title={t.listWaiting} duels={waiting} uid={uid} />
-          <DuelList title={t.listFinished} duels={done} uid={uid} limit={3} />
+          <DuelList title={t.listFinished} duels={done} uid={uid} limit={SHOWN_FINISHED} />
         </>}
         <h2 className="group">{t.modesAlone}</h2>
         <div className="mode-row">
@@ -69,6 +74,22 @@ function getFacts() {
     most: CNAMES[counts.indexOf(max)], mostN: formatNumber(max),
     fewest: CNAMES.filter((_, c) => counts[c] === min), fewestN: formatNumber(min),
   };
+}
+
+// the lists as they were last time, so they don't push the page down when they arrive; text when there's nothing to go by
+function DuelsLoading({ uid }: { uid: string }) {
+  const t = useT();
+  const saved = JSON.parse(localStorage.getItem(SHAPE_KEY) ?? 'null') as { uid: string; rows: number[] } | null;
+  if (saved?.uid !== uid || !saved.rows.some(n => n > 0)) return <p className="notice">{t.loadingDuels}</p>;
+  const titles = [t.listYourTurn, t.listWaiting, t.listFinished];
+  return <div className="duels-skel">
+    <p className="sr-only">{t.loadingDuels}</p>
+    {saved.rows.map((n, i) => n > 0 && <section key={i} className="duels" aria-hidden="true">
+      <div className="eyebrow">{titles[i]}</div>
+      <ul>{Array.from({ length: i === 2 ? Math.min(n, SHOWN_FINISHED) : n }, (_, j) => <li key={j} className="duelrow skel"><span className="who"><span>&nbsp;</span><small>&nbsp;</small></span></li>)}</ul>
+      {i === 2 && n > SHOWN_FINISHED && <button className="linkbtn skel-more">{t.showAll(n)}</button>}
+    </section>)}
+  </div>;
 }
 
 // limit: newest first, the rest behind a button
