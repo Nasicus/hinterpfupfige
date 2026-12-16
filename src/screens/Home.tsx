@@ -38,7 +38,7 @@ export function Home({ uid }: { uid: string | null }) {
         <Link to="/daily" className="mode mode-daily"><b>{t.daily}</b> <span>{t.dailyPitch}</span><small>{uid ? <DailyToday uid={uid} /> : NBSP}</small></Link>
         <h2 className="group">{t.modesTogether}</h2>
         <Link to="/new" className="mode mode-duel"><b>{t.newDuel}</b> <span>{t.duelPitch}</span></Link>
-        {uid && duels === null && <DuelsLoading uid={uid} />}
+        {duels === null && (import.meta.env.SSR ? <script dangerouslySetInnerHTML={{ __html: PRE_SKELETON }} /> : <DuelsLoading uid={uid} />)}
         {duels?.length === 0 && <p className="notice">{t.noDuels}</p>}
         {uid && <>
           <DuelList title={t.listYourTurn} duels={yourTurn} uid={uid} />
@@ -77,21 +77,39 @@ function getFacts() {
   };
 }
 
-// the lists as they were last time, so they don't push the page down when they arrive; text when there's nothing to go by
-function DuelsLoading({ uid }: { uid: string }) {
+// The lists as they were last time, so they don't push the page down when they arrive. Titles are bars too: a duel
+// may have moved to another list since. Text when there's nothing to go by, nothing before there's an account.
+function DuelsLoading({ uid }: { uid: string | null }) {
   const t = useT();
-  const saved = JSON.parse(localStorage.getItem(SHAPE_KEY) ?? 'null') as { uid: string; rows: number[] } | null;
-  if (saved?.uid !== uid || !saved.rows.some(n => n > 0)) return <p className="notice">{t.loadingDuels}</p>;
-  const titles = [t.listYourTurn, t.listWaiting, t.listFinished];
+  const rows = getSavedRows(uid);
+  if (!rows) return uid && <p className="notice">{t.loadingDuels}</p>;
   return <div className="duels-skel">
     <p className="sr-only">{t.loadingDuels}</p>
-    {saved.rows.map((n, i) => n > 0 && <section key={i} className="duels" aria-hidden="true">
-      <div className="eyebrow">{titles[i]}</div>
-      <ul>{Array.from({ length: i === 2 ? Math.min(n, SHOWN_FINISHED) : n }, (_, j) => <li key={j} className="duelrow skel"><span className="who"><span>&nbsp;</span><small>&nbsp;</small></span></li>)}</ul>
-      {i === 2 && n > SHOWN_FINISHED && <button className="linkbtn skel-more">{t.showAll(n)}</button>}
+    {rows.map((n, i) => n > 0 && <section key={i} className="duels" aria-hidden="true">
+      <div className="eyebrow"><span className="skel-bar">{NBSP}</span></div>
+      <ul>{Array.from({ length: i === 2 ? Math.min(n, SHOWN_FINISHED) : n }, (_, j) => <li key={j} className="duelrow skel">
+        <span className="who"><span className="skel-bar">{NBSP}</span><small className="skel-bar">{NBSP}</small></span>
+      </li>)}</ul>
+      {i === 2 && n > SHOWN_FINISHED && <button className="linkbtn skel-more">{NBSP}</button>}
     </section>)}
   </div>;
 }
+
+// uid null: auth is still checking the stored account with the server (slow connections), so whichever saved its shape
+function getSavedRows(uid: string | null) {
+  const saved = JSON.parse(localStorage.getItem(SHAPE_KEY) ?? 'null') as { uid: string; rows: number[] } | null;
+  return saved && (uid === null || saved.uid === uid) && saved.rows.some(n => n > 0) ? saved.rows : null;
+}
+
+// DuelsLoading's rows in the prerendered page, before the JS arrives; the same markup, by hand
+const PRE_SKELETON = `(() => { try {
+  const bar = '<span class="skel-bar">&nbsp;</span>';
+  const row = '<li class="duelrow skel"><span class="who">' + bar + '<small class="skel-bar">&nbsp;</small></span></li>';
+  const html = JSON.parse(localStorage.getItem('${SHAPE_KEY}')).rows.map((n, i) => !n ? '' : '<section class="duels"><div class="eyebrow">' + bar
+    + '</div><ul>' + row.repeat(i === 2 ? Math.min(n, ${SHOWN_FINISHED}) : n) + '</ul>'
+    + (i === 2 && n > ${SHOWN_FINISHED} ? '<button class="linkbtn skel-more">&nbsp;</button>' : '') + '</section>').join('');
+  if (html) document.currentScript.insertAdjacentHTML('beforebegin', '<div class="duels-skel" aria-hidden="true">' + html + '</div>');
+} catch {} })()`;
 
 // limit: newest first, the rest behind a button
 function DuelList({ title, duels, uid, limit }: { title: string; duels: Duel[]; uid: string; limit?: number }) {

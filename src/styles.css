@@ -101,11 +101,13 @@ input { padding: 10px 12px; border-radius: 6px; border: 1px solid var(--rule); b
 .duelrow.skel:hover { background: none; }
 .skel-more { visibility: hidden; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.skel .who > * {
+.skel-bar {
   --bar: color-mix(in srgb, var(--muted) 22%, transparent);
-  width: 9em; background: linear-gradient(var(--bar), var(--bar)) 0 50% / 100% 70% no-repeat; animation: skel 1s ease-in-out infinite alternate;
+  display: inline-block; width: 9em; background: linear-gradient(var(--bar), var(--bar)) 0 50% / 100% 70% no-repeat;
+  animation: skel 1s ease-in-out infinite alternate;
 }
-.skel .who small { width: 15em; }
+.skel small.skel-bar { width: 15em; }
+.eyebrow .skel-bar { width: 7em; }
 @keyframes skel { to { opacity: .45; } }
 
 /* duel */
@@ -333,7 +335,7 @@ path.m-canton { fill: var(--map-hl); fill-opacity: .12; stroke: var(--map-hl); s
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sign-name, path.m-target, .skel .who > * { animation: none; }
+  .sign-name, path.m-target, .skel-bar { animation: none; }
   .toast, .toast.show { transform: translateX(-50%); }
   .sheet { transition: none; }
 }

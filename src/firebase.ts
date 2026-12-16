@@ -107,6 +107,7 @@ export function useAuth() {
 // back to a fresh guest; the account keeps its duels and its name, the device forgets it (shared laptops)
 export function signOutAccount() {
   storeName('');
+  localStorage.removeItem('hp:duelShape'); // Home's placeholder rows would show this account's lists
   globalThis.indexedDB?.deleteDatabase('firebaseLocalStorageDb'); // the copy from before localStorage (moveUserFromIndexedDb)
   return signOut(auth);
 }
