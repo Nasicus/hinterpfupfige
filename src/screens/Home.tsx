@@ -29,6 +29,7 @@ export function Home({ uid }: { uid: string | null }) {
       <p className="lead">{t.homeIntro}</p>
       {/* the spaces between <b> and <span> keep the prerendered text readable for crawlers; flex drops them visually */}
       <section className="modes">
+        <Link to="/daily" className="mode mode-daily"><b>{t.daily}</b> <span>{t.dailyPitch}</span>{uid && <DailyToday uid={uid} />}</Link>
         <h2 className="group">{t.modesTogether}</h2>
         <Link to="/new" className="mode mode-duel"><b>{t.newDuel}</b> <span>{t.duelPitch}</span></Link>
         {uid && duels === null && <p className="notice">{t.loadingDuels}</p>}
@@ -39,7 +40,6 @@ export function Home({ uid }: { uid: string | null }) {
           <DuelList title={t.listFinished} duels={done} uid={uid} limit={3} />
         </>}
         <h2 className="group">{t.modesAlone}</h2>
-        <Link to="/daily" className="mode"><b>{t.daily}</b> <span>{t.dailyPitch}</span>{uid && <DailyToday uid={uid} />}</Link>
         <div className="mode-row">
           <Link to="/practice" className="mode"><b>{t.practice}</b> <span>{t.practicePitch}</span>{uid && <PracticeRecord uid={uid} />}</Link>
           <Link to="/tour" className="mode"><b>{t.tour}</b> <span>{t.tourPitch}</span>{uid && <TourMeter uid={uid} />}</Link>

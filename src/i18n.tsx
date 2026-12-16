@@ -13,7 +13,7 @@ const en = {
   seoTitle: (n: string) => `Switzerland map quiz: all ${n} Swiss towns · Hinterpfupfige`,
   seoDescription: (n: string) => `Find all ${n} Swiss towns and villages (municipalities) on the map. Like GeoGuessr for Switzerland, but free and without sign-up: duel a friend by link or practise canton by canton.`,
   homeHeading: (n: string) => `Switzerland map quiz: all ${n} Swiss towns and villages`,
-  homeIntro: 'Where is Trubschachen, where is Rebévelier? Pin Swiss towns and villages on the map: duel a friend, practise canton by canton or tour the whole country. Free, no sign-up, no ads.',
+  homeIntro: 'Where is Trubschachen, where is Rebévelier? Pin Swiss towns and villages on the map: play the daily, duel a friend, practise canton by canton or tour the whole country. Free, no sign-up, no ads.',
   faqTitle: 'Questions',
   faq: (f: Facts) => [
     { q: 'How many municipalities (Gemeinden) does Switzerland have?', a: `${f.n} as of ${f.year}. The largest is ${f.largest} with ${f.largestPop} inhabitants; the canton of ${f.most} has the most (${f.mostN}), ${f.fewest.join(' and ')} the fewest (${f.fewestN} each).` },
@@ -319,7 +319,7 @@ const de: Dict = {
   seoTitle: n => `Schweizer Gemeinden-Quiz: alle ${n} auf der Karte · Hinterpfupfige`,
   seoDescription: n => `Finde alle ${n} Schweizer Gemeinden auf der Karte. Wie GeoGuessr, aber gratis und ohne Anmeldung: im Duell gegen Freunde oder Kanton für Kanton.`,
   homeHeading: n => `Das Quiz zu allen ${n} Schweizer Gemeinden`,
-  homeIntro: 'Wo liegt Trubschachen, wo Rebévelier? Finde Städte und Dörfer auf der Schweizer Karte: im Duell gegen Freunde, Kanton für Kanton oder einmal quer durch die ganze Schweiz. Gratis, ohne Anmeldung, ohne Werbung.',
+  homeIntro: 'Wo liegt Trubschachen, wo Rebévelier? Finde Städte und Dörfer auf der Schweizer Karte: im Tagesquiz, im Duell gegen Freunde, Kanton für Kanton oder einmal quer durch die ganze Schweiz. Gratis, ohne Anmeldung, ohne Werbung.',
   faqTitle: 'Fragen',
   faq: f => [
     { q: 'Wie viele Gemeinden hat die Schweiz?', a: `${f.n}, Stand ${f.year}. Die grösste ist ${f.largest} mit ${f.largestPop} Einwohnern; die meisten Gemeinden hat der Kanton ${f.most} (${f.mostN}), die wenigsten haben ${f.fewest.join(' und ')} (je ${f.fewestN}).` },
@@ -614,7 +614,7 @@ const gsw: Dict = {
   seoTitle: n => `Schweizer Gemeinden-Quiz: alli ${n} uf de Chartä · Hinterpfupfige`,
   seoDescription: n => `S Quiz zu allne ${n} Schweizer Gemeinden. Wie GeoGuessr, aber gratis und ohni Amäldig: find si uf de Chartä, im Duell gäge dini Fründe oder Kanton für Kanton.`,
   homeHeading: n => `S Quiz zu allne ${n} Schwiizer Gmeinde`,
-  homeIntro: 'Wo isch Trubschachen, wo Rebévelier? Find Städt und Dörfer uf de Schwiizer Chartä: im Duell gäge dini Fründe, Kanton für Kanton oder eimal quer dur di ganz Schwiiz. Gratis, ohni Amäldig, ohni Wärbig.',
+  homeIntro: 'Wo isch Trubschachen, wo Rebévelier? Find Städt und Dörfer uf de Schwiizer Chartä: im Tagesquiz, im Duell gäge dini Fründe, Kanton für Kanton oder eimal quer dur di ganz Schwiiz. Gratis, ohni Amäldig, ohni Wärbig.',
   faqTitle: 'Frage',
   faq: f => [
     { q: 'Wie vill Gmeinde hät d Schwiiz?', a: `${f.n}, Stand ${f.year}. Di gröscht isch ${f.largest} mit ${f.largestPop} Iiwohner; di meischte Gmeinde hät de Kanton ${f.most} (${f.mostN}), di wenigschte händ ${f.fewest.join(' und ')} (je ${f.fewestN}).` },

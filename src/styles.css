@@ -540,8 +540,13 @@ path.m-canton { fill: var(--map-hl); fill-opacity: .12; stroke: var(--map-hl); s
 .mode span { color: var(--muted); font-size: 13.5px; }
 .mode small { margin-top: auto; padding-top: 4px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .mode-duel { background: var(--sign); border-color: var(--sign); color: #fff; }
-.mode-duel span { color: rgb(255 255 255 / .82); }
-.mode-duel:hover { border-color: var(--sign); filter: brightness(1.08); }
+.mode-daily { background: var(--flag); border-color: var(--flag); color: #fff; }
+.mode-duel span { color: rgb(255 255 255 / .85); }
+.mode-daily span, .mode-daily small { color: #fff; } /* .85 white on the red falls below 4.5:1 */
+.mode-duel:hover, .mode-daily:hover { border-color: transparent; filter: brightness(1.08); }
+.mode-daily:hover { filter: brightness(.92); } /* lighter red would lose contrast */
+/* the start page shows its ways to play first; its h1 and intro, the text for search engines, stay first in the HTML */
+.landing-body > .modes { order: -1; margin-bottom: 18px; }
 .meter { display: block; height: 6px; margin-top: 8px; border-radius: 3px; background: var(--chip); overflow: hidden; }
 .meter i { display: block; height: 100%; min-width: 4px; background: var(--good); } /* 10 of 2'110 would be a single pixel */
 .meter + small { margin-top: 0; padding-top: 2px; }
