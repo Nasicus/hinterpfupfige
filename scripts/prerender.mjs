@@ -108,14 +108,17 @@ if(/^(gsw|de-CH|de-LI)/i.test(x)){l='gsw';break}if(/^de/i.test(x)){l='de';break}
 var p=${JSON.stringify(LANG_PATHS)}[l]||'/en';location.replace(p+location.search+location.hash)})()</script>`;
 writeFileSync(new URL('index.html', dist), renderPage({ ...getHomePage('en', X_DEFAULT), extraHead: forward })); // the same page as /en, so its canonical
 
-// duels, the game, new duel: personal or thin, keep them out of search; previews mostly come from invite links
+// The app's pages: personal or thin, kept out of search. What counts is their link previews: invite links for duels,
+// shared results for the daily (served by cleanUrls).
 const gsw = getDict('gsw');
-writeFileSync(new URL('app.html', dist), setSeo(template, [
+const writeShell = (file, title, description, url) => writeFileSync(new URL(file, dist), setSeo(template, [
   `<meta name="robots" content="noindex">`,
-  `<title>Hinterpfupfige</title>`,
-  `<meta name="description" content="${esc(gsw.shareChallenge(gsw.someone))}">`,
-  renderOg('Hinterpfupfige', gsw.shareChallenge(gsw.someone), '', OG_LOCALE.gsw),
+  `<title>${esc(title)}</title>`,
+  `<meta name="description" content="${esc(description)}">`,
+  renderOg(title, description, url, OG_LOCALE.gsw),
 ].join('\n')));
+writeShell('app.html', 'Hinterpfupfige', gsw.shareChallenge(gsw.someone), '');
+writeShell('daily.html', `${gsw.daily} · Hinterpfupfige`, gsw.dailyIntro, `${SITE}/daily`);
 
 writeFileSync(new URL('robots.txt', dist), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 writeFileSync(new URL('sitemap.xml', dist), `<?xml version="1.0" encoding="UTF-8"?>
@@ -124,4 +127,4 @@ ${pages.map(p => `  <url>\n    <loc>${p.url}</loc>\n${Object.entries(p.alternate
     .map(([h, u]) => `    <xhtml:link rel="alternate" hreflang="${h}" href="${u}"/>`).join('\n')}\n  </url>`).join('\n')}
 </urlset>
 `);
-console.log(`prerendered ${pages.length} pages, /, app.html, robots.txt, sitemap.xml`);
+console.log(`prerendered ${pages.length} pages, /, app.html, daily.html, robots.txt, sitemap.xml`);
