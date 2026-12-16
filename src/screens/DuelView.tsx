@@ -151,7 +151,7 @@ function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
           </>
         );
         const notes = <RoundNotes d={d} uid={uid} r={r} canWrite={r === lastPlayed} />;
-        if (!both) return <li key={r}><div className="rhead">{head}</div>{notes}</li>;
+        if (!mine) return <li key={r}><div className="rhead">{head}</div>{notes}</li>;
         return (
           <li key={r}>
             <details>
@@ -162,7 +162,7 @@ function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
                     <tr key={j}>
                       <td>{town.name}<small>{CODES[town.c]}</small></td>
                       <Cell g={me[j]} />
-                      <Cell g={them[j]} />
+                      <Cell g={both ? them[j] : undefined} />
                     </tr>
                   ))}
                 </tbody>
@@ -179,7 +179,7 @@ function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
 
 function Cell({ g }: { g?: { pts: number; d: number | null; timedOut?: true } }) {
   const t = useT();
-  if (!g) return <td />;
+  if (!g) return <td className="rv" />;
   return <td className="rv"><b className={getTone(g.pts)}>{g.pts}</b><small>{g.d != null ? formatKm(g.d) : g.timedOut ? t.timeUpShort : t.skipped}</small></td>;
 }
 
