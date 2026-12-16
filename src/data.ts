@@ -10,8 +10,8 @@ export const T: Town[] = (raw.towns as [string, number, number, number, number, 
 }));
 const SEATED = new Map(T.filter(t => t.seat).map(t => [t.name, t]));
 
-// where the pin isn't the namesake village, so it doesn't look misplaced: "Risch (Rotkreuz)". By name, as duel snapshots
-// have no seat; only at today's pin: older snapshots of Risch sit at the hamlet.
+// where the pin isn't the namesake village, so it doesn't look misplaced: "Glarus Nord (Näfels)". By name, as duel snapshots
+// have no seat; only at today's pin: older snapshots can sit elsewhere.
 export function getPinName(t: { name: string; lat: number; lon: number }) {
   const x = SEATED.get(t.name);
   return x && x.lat === t.lat && x.lon === t.lon ? `${t.name} (${x.seat})` : t.name;

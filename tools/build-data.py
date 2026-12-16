@@ -4,8 +4,9 @@
 Which municipalities exist: swiss-maps topojson (BFS numbers, one file per year).
 Names (German label, NAME_FIX for local ones), population, canton: Wikidata.
 Coordinates: OpenStreetMap admin_centre, else a place node of the same name inside the municipality,
-so the pin sits on the OSM basemap's label (Emmen), and on the seat where it's not the namesake
-(Rotkreuz for Risch). Else swisstopo settlement, else Wikidata: its points are often arcminute-rounded
+so the pin sits on the OSM basemap's label (Emmen), and on the seat where no place has its name (Näfels for
+Glarus Nord). A seat named otherwise or not at all loses to a place of the Gemeinde's name: players click where the map says it
+(Risch on the lake, not Rotkreuz). Else swisstopo settlement, else Wikidata: its points are often arcminute-rounded
 (~1 km off) or just somewhere in the municipality (Cevio, 8 km). swisstopo label points alone put
 Emmen 2 km off, in a forest.
 
@@ -38,6 +39,7 @@ SWISSNAMES = ("https://data.geo.admin.ch/ch.swisstopo.swissnames3d/swissnames3d_
               "swissnames3d_2025_2056.csv.zip")
 UA = "hinterpfupfige-data-build/1.0"
 OUT = Path(__file__).resolve().parent.parent / "src" / "data" / "towns.json"
+NAME_TAGS = ("name", "name:de", "alt_name", "short_name")  # of OSM places
 
 # order matters: towns refer to cantons by position (= BFS canton number - 1)
 CODES = ["ZH", "BE", "LU", "UR", "SZ", "OW", "NW", "GL", "ZG", "FR", "SO", "BS", "BL",
@@ -218,7 +220,7 @@ def load_place_grid():
         e_km, n_km = lv95_km(nd["lon"], nd["lat"])
         pop_s = tags.get("population", "").replace("'", "").replace(" ", "")
         pop = int(pop_s) if pop_s.isdigit() else 0
-        inames = {tags.get(k, "") for k in ("name", "name:de", "alt_name", "short_name")} - {""}
+        inames = {tags.get(k, "") for k in NAME_TAGS} - {""}
         ikeys = {k for n in inames for k in name_keys(n)}
         label = tags.get("name:de") or tags["name"]  # as on the light map (lightstyle.ts)
         item = (e_km, n_km, PLACE_RANK[pl], pop, nd["lon"], nd["lat"], ikeys, label)
@@ -256,8 +258,8 @@ def get_variants(keys):
 
 
 def get_seat(lon, lat, name, pgrid):
-    """The village the pin sits on (a hamlet only right at it) where it isn't named after the Gemeinde (Rotkreuz for Risch,
-    Näfels for Glarus Nord), without qualifiers ('Schwanden GL', 'Montet (Broye)'). None where its name says it
+    """The village the pin sits on (a hamlet only right at it) where it isn't named after the Gemeinde (Näfels for Glarus
+    Nord), without qualifiers ('Schwanden GL', 'Montet (Broye)'). None where its name says it
     (Unterstammheim in Stammheim)."""
     e, n = lv95_km(lon, lat)
     near = [p for gx in range(int((e - 1) // 5), int((e + 1) // 5) + 1) for gy in range(int((n - 1) // 5), int((n + 1) // 5) + 1)
@@ -420,9 +422,12 @@ def pick_coord(ac, keys, good, polys, rings_km, pgrid, places):
     # border tolerance only because the topojson is simplified
     near = lambda pt: inside(pt, rings_km) or edge_dist(pt, rings_km) < 0.3
     by_size = lambda p: (p[2], -math.dist(p[:2], ref) if ref else 0)
-    if ac and near(lv95_km(ac["lon"], ac["lat"])):
-        return (ac["lon"], ac["lat"]), None, "osm_ac"
     coord, src = match_osm_place(query_grid(pgrid, rings_km, near), keys, ref)
+    if ac and near(lv95_km(ac["lon"], ac["lat"])):
+        ac_keys = {k for n in (ac.get("tags", {}).get(t) for t in NAME_TAGS) if n for k in name_keys(n)}
+        if src == "osm_exact" and not ac_keys & keys:
+            return coord, None, "osm_namesake"
+        return (ac["lon"], ac["lat"]), None, "osm_ac"
     if coord:
         return coord, None, src
     exact, longer, ogrid = places
