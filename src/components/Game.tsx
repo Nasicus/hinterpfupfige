@@ -313,22 +313,27 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   }
 
   function renderSettings() {
+    // nothing left to play from here (a duel's next round starts on its own clock): only the map on screen still matters
+    const over = phase === 'done' && !onNext;
+    if (over && lockedBase) return null;
     return <section className="settings" aria-label={t.settings}>
       {settings}
       <div className="eyebrow">{t.map}</div>
       {lockedBase ? <p className="worth">{t.mapLocked(baseLabel)}</p>
         : <Segmented label={t.mapStyle} value={base} onChange={handleBaseChange} columns={3} options={BASEMAPS.map(b => ({ value: b.id, label: b.label }))} />}
-      {!touch && <>
-        <div className="eyebrow">{t.mouseClick}</div>
-        <Segmented label={t.mouseClick} value={pinFirst ? 'pin' : 'guess'} onChange={handlePinFirstChange}
-          options={[{ value: 'pin', label: t.pinThenConfirm }, { value: 'guess', label: t.guessAtOnce }]} />
+      {!over && <>
+        {!touch && <>
+          <div className="eyebrow">{t.mouseClick}</div>
+          <Segmented label={t.mouseClick} value={pinFirst ? 'pin' : 'guess'} onChange={handlePinFirstChange}
+            options={[{ value: 'pin', label: t.pinThenConfirm }, { value: 'guess', label: t.guessAtOnce }]} />
+        </>}
+        {limitMs > 0 && <>
+          <div className="eyebrow">{t.countdownSound}</div>
+          <Segmented label={t.countdownSound} value={sound ? 'on' : 'off'} onChange={handleSoundChange}
+            options={[{ value: 'on', label: t.on }, { value: 'off', label: t.off }]} />
+        </>}
+        <LangSelect />
       </>}
-      {limitMs > 0 && <>
-        <div className="eyebrow">{t.countdownSound}</div>
-        <Segmented label={t.countdownSound} value={sound ? 'on' : 'off'} onChange={handleSoundChange}
-          options={[{ value: 'on', label: t.on }, { value: 'off', label: t.off }]} />
-      </>}
-      <LangSelect />
     </section>;
   }
 
