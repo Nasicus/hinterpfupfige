@@ -49,7 +49,7 @@ Ideas not built yet: [GitHub issues](https://github.com/Nasicus/hinterpfupfige/i
 - The same 10 Gemeinden for everyone, from all 2'110, villages nobody knows included, seeded by the Swiss date (`src/daily.ts`).
   Anyone can compute tomorrow's from the code; not worth a server seed, as today's leak anyway (a second guest account, a friend)
   and scores are unverified.
-- One play per account and day, in one mode picked up front: Normal (hints, any map) or Hard (no hints, NoName only). 1 min per Gemeinde.
+- One play per account and day, in one mode picked up front: Normal (hints, any map) or Hard (no hints, NoName only). 1 min per Gemeinde, 30 s in Hard.
 - Ranking is per mode, as Travle-like "Top X%" against the day's distribution, no names. The function `countDaily` keeps it in
   `dailies/{day}` as counts per 10 points and second: one doc read per player instead of every play. Ranked like duels,
   points first, then time, here within a 10-point band. Unindexed (`firestore.indexes.json`): the doc grows by a key or so per play, and

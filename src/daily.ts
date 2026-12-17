@@ -14,7 +14,7 @@ export type DailyCount = { bucket: number; secs: number; n: number };
 export type DailyCounts = Record<DailyMode, DailyCount[]>;
 
 export const DAILY_TOWNS = 10;
-export const DAILY_TIME_LIMIT = 60;
+export const DAILY_TIME_LIMIT: Record<DailyMode, number> = { normal: 60, hard: 30 }; // seconds per Gemeinde
 const BUCKET_PTS = 10; // these two also in functions/src/index.ts
 export const BUCKETS = 1000; // 10'000 points goes with the 9'990s
 

@@ -44,7 +44,7 @@ export function Daily({ uid }: { uid: string }) {
       onGuess={(g, idx) => saveDailyGuess(uid, day, idx, g)}
       heading={t.dailyHeading(date, modeName)}
       canton=""
-      timeLimit={DAILY_TIME_LIMIT}
+      timeLimit={DAILY_TIME_LIMIT[play.mode]}
       timerKey={`daily:${day}`}
       fairPlay
       lockedBase={hard ? 'noname' : undefined}
