@@ -89,7 +89,11 @@ async function createLight() {
       this._container.remove();
     },
   });
-  return new Kept({ style: LIGHT_STYLE, attributionControl: { customAttribution: LIGHT_ATTRIBUTION } });
+  return new Kept({
+    style: LIGHT_STYLE, attributionControl: { customAttribution: LIGHT_ATTRIBUTION },
+    // at the default 5, searching zoomed in evicts the home view's tiles, and the next town flies out onto a bare map
+    maxTileCacheZoomLevels: 15,
+  });
 }
 
 // The game's markers name these towns; the light map's own label for a merged Gemeinde would repeat it.
