@@ -3,8 +3,8 @@ import raw from './data/towns.json';
 
 export type Town = { i: number; name: string; c: number; lat: number; lon: number; pop: number; unlabeled: boolean; seat?: string };
 
-// [name, canton index, lat, lon, population, 1 = no OSM place of its name near the pin, village the pin sits on if it isn't
-// named after the Gemeinde (seat)], sorted by population desc. Names are unique.
+// [name, canton index, lat, lon, population, 1 = the light map doesn't name it at the pin, village the pin sits on if it
+// isn't named after the Gemeinde (seat)], sorted by population desc. Names are unique.
 export const T: Town[] = (raw.towns as [string, number, number, number, number, number?, string?][]).map(([name, c, lat, lon, pop, u, seat], i) => ({
   i, name, c, lat, lon, pop, unlabeled: u === 1, seat,
 }));

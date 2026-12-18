@@ -22,9 +22,10 @@ const LOCAL_NAMES = ['Bulle', 'Buseno', 'Chalais', 'Chamoson', 'Chippis', 'Courg
 // Villages that OSM tags with their Gemeinde's Wikidata item, which OpenFreeMap turns into name:de: Mümliswil and
 // Ramiswil would both read Mümliswil-Ramiswil, a few km apart. The one at the game's pin isn't listed, so it keeps the
 // Gemeinde's name. Found with Overpass (CH places sharing a wikidata id) and checked in the tiles.
-const OWN_NAMES = ['Chambésy', 'Contra', 'Davesco', 'Envy', 'Fischbach', 'Flamatt', 'Friedlisberg', 'Hasliberg Hohfluh',
-  'Hasliberg Reuti', 'Hasliberg Wasserwendi', 'Hofstetten SO', 'La Mothe', 'Mariastein', 'Nussberg', 'Oberschlatt', 'Plamboz',
-  'Ramiswil', 'Sankt Niklaus', 'Soragno', 'St. Pantaleon', 'Sulz', 'Tenero', 'Vechigen Dorf', 'Wildegg', 'Wöschnau'];
+const OWN_NAMES = ['Bommen', 'Chambésy', 'Contra', 'Davesco', 'Envy', 'Fischbach', 'Flamatt', 'Friedlisberg',
+  'Hasliberg Hohfluh', 'Hasliberg Reuti', 'Hasliberg Wasserwendi', 'Hofstetten SO', 'La Mothe', 'Leuk', 'Mariastein',
+  'Nussberg', 'Oberschlatt', 'Plamboz', 'Ramiswil', 'Sankt Niklaus', 'Soragno', 'St. Pantaleon', 'Sulz', 'Tenero',
+  'Vechigen Dorf', 'Wildegg', 'Wöschnau'];
 const NAME: ExpressionSpecification =
   ['match', ['get', 'name'], [...LOCAL_NAMES, ...OWN_NAMES], ['get', 'name'], ['coalesce', ['get', 'name:de'], ['get', 'name']]];
 const HALO = { 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.5 };
@@ -34,8 +35,8 @@ const interpolate = (...stops: (number | ExpressionSpecification)[]) =>
 const filterRoads = (classes: string[]): ExpressionSpecification =>
   ['all', ['match', ['get', 'class'], classes, true, false], ['!=', ['get', 'brunnel'], 'tunnel']];
 const excludeNameWith = (word: string): ExpressionSpecification => ['!', ['in', word, ['downcase', ['to-string', ['get', 'name']]]]];
-// Gemeinden without an OSM place of their name near the pin, mostly merged ones named after a valley or region (Surses
-// at Tinizong, Hautemorges at Apples; has_namesake in build-data.py): their name goes under the seat's, which stays.
+// Gemeinden the map doesn't name at their pin (tools/label-gemeinden.mjs), mostly merged ones named after a valley or
+// region (Surses at Tinizong, Hautemorges at Apples): their name goes under the seat's, which stays.
 const UNLABELED = {
   type: 'FeatureCollection' as const,
   features: T.filter(t => t.unlabeled).map(t => ({

@@ -17,6 +17,7 @@ import io
 import json
 import math
 import re
+import subprocess
 import sys
 import time
 import unicodedata
@@ -232,24 +233,6 @@ def squash(key):
     """'sankt silvester' = 'st. silvester' -> 'stsilvester': letters only, without accents."""
     k = unicodedata.normalize("NFKD", re.sub(r"\b(?:sankt|saint)\b", "st", key))
     return re.sub(r"[^a-z]", "", "".join(c for c in k if not unicodedata.combining(c)))
-
-
-def has_namesake(lon, lat, name, pgrid):
-    """An OSM place near the pin with the Gemeinde's name (3 km) or one part of the other (1 km), so the map label
-    there leads to it: 'Jona' for Rapperswil-Jona, 'Estavayer-le-Lac' for Estavayer. Merged Gemeinden named after a
-    valley or region have none (Surses at Tinizong): the light map labels those itself."""
-    e, n = lv95_km(lon, lat)
-    mine = {squash(k) for k in name_keys(name)}
-    for gx in range(int((e - 3) // 5), int((e + 3) // 5) + 1):
-        for gy in range(int((n - 3) // 5), int((n + 3) // 5) + 1):
-            for p in pgrid.get((gx, gy), ()):
-                d = math.dist(p[:2], (e, n))
-                for a in mine:
-                    for b in map(squash, p[6]):
-                        short, long = sorted((a, b), key=len)
-                        if (short == long and d <= 3) or (len(short) >= 4 and short in long and d <= 1):
-                            return True
-    return False
 
 
 def get_variants(keys):
@@ -545,14 +528,14 @@ def main():
             t[0] += " " + CODES[t[1]]
 
     for t in towns:
-        unlabeled = 0 if has_namesake(t[3], t[2], t[0], pgrid) else 1
-        seat = get_seat(t[3], t[2], t[0], pgrid)
-        t.extend([unlabeled, seat] if seat else [1] if unlabeled else [])
+        if seat := get_seat(t[3], t[2], t[0], pgrid):
+            t.extend([0, seat])  # the 0 (unlabeled) is label-gemeinden.mjs's
 
     towns.sort(key=lambda t: -t[4])
     data = {"year": int(YEAR), "towns": towns, "codes": CODES, "cnames": CNAMES}
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     print(f"{len(towns)} towns written to {OUT.name}", file=sys.stderr)
+    subprocess.run(["node", Path(__file__).with_name("label-gemeinden.mjs")], check=True)
 
 
 if __name__ == "__main__":
