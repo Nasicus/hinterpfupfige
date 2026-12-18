@@ -20,7 +20,7 @@ Ideas not built yet: [GitHub issues](https://github.com/Nasicus/hinterpfupfige/i
   where the Google popup doesn't, hence `display: standalone` and redirect sign-in there (authDomain = the hosting domain,
   or Safari drops the redirect result).
 - **Town names stay visible on the map**, unless the creator locks the duel to NoName (pfuMpf without any text). People could google anyway (same as Quizduell and GeoGuessr).
-  A locked map never falls back to another: OSM would hand out the names. If it can't show, the player retries or abandons.
+  A locked map never falls back to another: OSM would hand out the names. If it can't show, the player retries or goes back to the duel.
 - **Scoring is the same as in practice** (distance × hint multiplier) per Gemeinde. Each round won counts one, however big the margin,
   so a bad round can be made up; equal points in a round: the faster one's. Level on rounds: total points, then time.
 - **Default map: our own style** (`src/lightstyle.ts`, Google's palette, calmer) on OpenFreeMap vector tiles, drawn by MapLibre inside

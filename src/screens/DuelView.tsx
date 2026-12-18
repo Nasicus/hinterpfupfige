@@ -7,7 +7,7 @@ import { RoundNotes } from '../components/RoundNotes';
 import { ShareButton } from '../components/ShareButton';
 import { CODES } from '../data';
 import {
-  abandonDuel, acceptInvite, describe, getInviteLabel, startRound, getCopyId, getGuesses, getOutcome, getRoundWinner, getNextAction, getOpponent, isRoundDone, getScoreboard, getTotals, useDuel, useMyDuels, type Duel,
+  abandonDuel, acceptInvite, describe, getInviteLabel, startRound, getCopyId, getGuesses, getOutcome, getRoundWinner, getNextAction, getOpponent, hasPlayed, isRoundDone, getScoreboard, getTotals, useDuel, useMyDuels, type Duel,
 } from '../duel';
 import { db, getName } from '../firebase';
 import { formatClock, formatSecs, formatNumber, formatKm, getTally, getTone } from '../geo';
@@ -72,7 +72,7 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
       {d.status === 'open' && d.createdBy === uid &&
         <p><button className="linkbtn" data-armed={armed || undefined} onClick={handleDelete}>{armed ? t.sureClickAgain : t.deleteInvite(copies.length > 0)}</button></p>}
       {d.status === 'active' && !abandoning &&
-        <p><button className="linkbtn" data-armed={armed || undefined} onClick={handleAbandon}>{armed ? t.sureClickAgain : t.abandonDuel}</button></p>}
+        <p><button className="linkbtn" data-armed={armed || undefined} onClick={handleAbandon}>{armed ? (hasPlayed(d) ? t.abandonLoses : t.sureClickAgain) : t.abandonDuel}</button></p>}
     </Page>
   );
 
@@ -106,9 +106,12 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
 
 function getStatusText(d: Duel, uid: string, t: Dict) {
   const o = getOpponent(d, uid);
-  // no name after a guest moved its seat to a Google account
-  if (d.abandonedBy) return d.abandonedBy === uid ? t.statusYouAbandoned
-    : d.names[d.abandonedBy] ? t.statusTheyAbandoned(d.names[d.abandonedBy]) : `${t.abandoned}.`;
+  if (d.abandonedBy) {
+    const won = !!getOutcome(d).winner;
+    if (d.abandonedBy === uid) return won ? t.statusYouForfeited : t.statusYouAbandoned;
+    const name = d.names[d.abandonedBy]; // none after a guest moved its seat to a Google account
+    return !name ? `${t.abandoned}.` : won ? t.statusTheyForfeited(name) : t.statusTheyAbandoned(name);
+  }
   if (d.status === 'done') {
     const { winner: w, by } = getOutcome(d);
     if (!w) return t.statusDraw;

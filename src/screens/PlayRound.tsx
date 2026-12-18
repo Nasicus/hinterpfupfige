@@ -3,7 +3,7 @@ import { Game } from '../components/Game';
 import { Page } from '../components/Page';
 import { RoundNotes } from '../components/RoundNotes';
 import { ShareButton } from '../components/ShareButton';
-import { abandonDuel, getGuesses, getNextAction, getOpponent, isRoundDone, saveGuess, startRound, useDuel } from '../duel';
+import { getGuesses, getNextAction, getOpponent, isRoundDone, saveGuess, startRound, useDuel } from '../duel';
 import { hasCantonStep } from '../geo';
 import { useT } from '../i18n';
 import { go, Link } from '../router';
@@ -56,10 +56,8 @@ export function PlayRound({ id, uid }: { id: string; uid: string }) {
       cantonStep={hasCantonStep(d.settings)}
       noHints={d.settings.noHints}
       notes={<RoundNotes d={d} uid={uid} r={r} canWrite />}
-      // an open duel ends from its page, by deleting the invite; an abandoned one leaves this page by itself
-      lockFailActions={d.status === 'active'
-        ? <button className="btn" onClick={() => abandonDuel(id, uid).catch(() => {})}>{t.abandonDuel}</button>
-        : <Link to={`/d/${id}`} className="btn">{t.backToDuel}</Link>}
+      // abandoning only from the duel page, which warns that it counts as a loss
+      lockFailActions={<Link to={`/d/${id}`} className="btn">{t.backToDuel}</Link>}
       doneActions={<>
         {after?.kind === 'start'
           ? <button className="btn primary" onClick={() => handleStart(after.r)}>{t.startRound(after.r + 1)}</button>

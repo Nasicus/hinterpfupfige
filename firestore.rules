@@ -155,7 +155,7 @@ service cloud.firestore {
           && (next.rounds == prev.rounds || isAddedRound(prev, next, u));
       }
 
-      // either player ends a running duel early, for both, without a winner
+      // either player ends a running duel early, for both; a loss for them once anyone played (src/duel.ts, getOutcome)
       function isAbandon(prev, next, u) {
         return u in prev.players && prev.status == 'active'
           && next.updatedAt == request.time

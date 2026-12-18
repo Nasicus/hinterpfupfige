@@ -10,8 +10,11 @@ initializeApp();
 setGlobalOptions({ region: 'europe-west6', maxInstances: 2 });
 
 type Lang = 'en' | 'de' | 'gsw';
-type Kind = 'turn' | 'joined' | 'done' | 'abandoned';
-type DuelData = { players: string[]; names: Record<string, string>; turn: string; status: string; abandonedBy?: string; invite?: string };
+type Kind = 'turn' | 'joined' | 'done' | 'abandoned' | 'forfeited';
+type DuelData = {
+  players: string[]; names: Record<string, string>; turn: string; status: string; abandonedBy?: string; invite?: string;
+  results?: Record<string, Record<string, unknown>>;
+};
 
 const TEXTS: Record<Lang, Record<Kind, (name: string) => string>> = {
   en: {
@@ -19,18 +22,21 @@ const TEXTS: Record<Lang, Record<Kind, (name: string) => string>> = {
     joined: n => `${n} accepted your duel.`,
     done: n => `${n} played the last round. Who won?`,
     abandoned: n => `${n} abandoned your duel.`,
+    forfeited: n => `${n} abandoned your duel. You won!`,
   },
   de: {
     turn: n => `${n} hat gespielt, du bist dran!`,
     joined: n => `${n} hat dein Duell angenommen.`,
     done: n => `${n} hat die letzte Runde gespielt. Wer hat gewonnen?`,
     abandoned: n => `${n} hat euer Duell abgebrochen.`,
+    forfeited: n => `${n} hat euer Duell abgebrochen. Du hast gewonnen!`,
   },
   gsw: {
     turn: n => `${n} hät gspilt, du bisch dra!`,
     joined: n => `${n} hät dis Duell aagnoh.`,
     done: n => `${n} hät di letscht Rundi gspilt. Wer hät gunne?`,
     abandoned: n => `${n} hät eues Duell abbroche.`,
+    forfeited: n => `${n} hät eues Duell abbroche. Du häsch gunne!`,
   },
 };
 
@@ -43,7 +49,7 @@ function getPush(before: DuelData, after: DuelData): { to: string; kind: Kind } 
   if (before.players.some((p, k) => p !== after.players[k])) return null;
   if (after.abandonedBy && !before.abandonedBy) {
     const to = after.players.find(p => p !== after.abandonedBy);
-    return to ? { to, kind: 'abandoned' } : null;
+    return to ? { to, kind: hasPlayed(after) ? 'forfeited' : 'abandoned' } : null;
   }
   if (after.status === 'done' && before.status !== 'done') {
     const to = after.players.find(p => p !== before.turn); // the one who didn't play last
@@ -51,6 +57,10 @@ function getPush(before: DuelData, after: DuelData): { to: string; kind: Kind } 
   }
   return after.turn && after.turn !== before.turn ? { to: after.turn, kind: 'turn' } : null;
 }
+
+// a loss for whoever abandons once anyone played (src/duel.ts, getOutcome); "r<round>" holds a player's guesses
+const hasPlayed = (d: DuelData) =>
+  Object.values(d.results ?? {}).some(r => Object.entries(r).some(([k, v]) => k.startsWith('r') && Array.isArray(v) && v.length > 0));
 
 export const notifyDuel = onDocumentUpdated('duels/{id}', async event => {
   const before = event.data?.before.data() as DuelData | undefined;

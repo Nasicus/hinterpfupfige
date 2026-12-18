@@ -158,9 +158,9 @@ function DuelRow({ d, uid }: { d: Duel; uid: string }) {
 
 function getStatus(d: Duel, uid: string, t: Dict) {
   const o = getOpponent(d, uid);
-  if (d.abandonedBy) return t.abandoned;
   if (d.status === 'done') {
-    const { winner: w } = getOutcome(d);
+    const { winner: w, by } = getOutcome(d);
+    if (by === 'abandoned') return w ? `${w === uid ? t.youWon : t.youLost} · ${t.abandoned}` : t.abandoned;
     return w === uid ? t.youWon : w ? t.youLost : t.draw;
   }
   const r = t.rowRound(Math.max(d.rounds.length, 1), d.settings.rounds);

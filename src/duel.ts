@@ -28,7 +28,7 @@ export type Duel = {
   results: Record<string, Results>;
   turn: string; // '' = nobody can move (an open duel after its round 1, or done)
   status: 'open' | 'active' | 'done';
-  abandonedBy?: string; // the player who ended it early: done, without a winner
+  abandonedBy?: string; // the player who ended it early: done, a loss for them once anyone played (getOutcome)
   invite?: string; // the open duel it was copied from: everyone who accepts an invite link gets their own duel
   invitee?: string; // whom an open duel is meant for, a note for the inviter to tell invites apart
   rematchOf?: string;
@@ -129,8 +129,14 @@ export function getChallengeText(d: Duel, name: string, t: Dict) {
   return t.shareScore(name, formatNumber(pts), formatNumber(max), hook);
 }
 
-// more rounds won; level on rounds: total points, then less time; winner '' = draw
-export function getOutcome(d: Duel): { winner: string; by: 'rounds' | 'pts' | 'time' | 'draw' } {
+// more rounds won; level on rounds: total points, then less time; winner '' = draw. Abandoned: the other player won once
+// anyone played, else nobody; nobody either when the seat that abandoned moved to an account since (moveSeat keeps
+// abandonedBy)
+export function getOutcome(d: Duel): { winner: string; by: 'rounds' | 'pts' | 'time' | 'draw' | 'abandoned' } {
+  if (d.abandonedBy) {
+    const won = hasPlayed(d) && d.players.includes(d.abandonedBy);
+    return { winner: won ? d.players.find(p => p !== d.abandonedBy) ?? '' : '', by: 'abandoned' };
+  }
   const [a, b] = d.players;
   const sb = getScoreboard(d, a);
   if (sb.me !== sb.them) return { winner: sb.me > sb.them ? a : b, by: 'rounds' };
@@ -139,6 +145,8 @@ export function getOutcome(d: Duel): { winner: string; by: 'rounds' | 'pts' | 't
   if (!c) return { winner: '', by: 'draw' };
   return { winner: c > 0 ? a : b, by: ta.pts !== tb.pts ? 'pts' : 'time' };
 }
+
+export const hasPlayed = (d: Duel) => d.players.some(p => d.rounds.some((_, r) => getGuesses(d, p, r).length > 0));
 
 // ---------- writes ----------
 
