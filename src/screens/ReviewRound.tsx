@@ -23,6 +23,7 @@ export function ReviewRound({ id, uid, r, town }: { id: string; uid: string; r: 
   return (
     <Game
       towns={d.rounds[r].towns}
+      backTo={`/d/${id}`}
       shownAtStart={town != null && town < d.rounds[r].towns.length ? town : undefined}
       saved={getGuesses(d, uid, r)}
       opponent={o && isRoundDone(d, o, r) ? { name: oName!, guesses: getGuesses(d, o, r) } : undefined}

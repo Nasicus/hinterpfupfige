@@ -26,7 +26,7 @@ const PHONE = '(max-width: 860px) and (orientation: portrait)'; // landscape pho
 const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
 
 // One round: a fixed list of towns. `saved` resumes a half-played round at the first unplayed town.
-export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton, doneActions, onNext, summaryNote, notes, stats, settings, fairPlay, timeLimit = 0, timerKey, sheetOpenAtStart = false, shownAtStart, lockedBase, lockFailActions, cantonStep = false, noHints = false }: {
+export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton, doneActions, onNext, summaryNote, notes, stats, settings, fairPlay, timeLimit = 0, timerKey, sheetOpenAtStart = false, shownAtStart, backTo, lockedBase, lockFailActions, cantonStep = false, noHints = false }: {
   towns: Snap[];
   saved: Guess[];
   onGuess?: (g: Guess, idx: number) => Promise<unknown>;
@@ -42,6 +42,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   settings?: ReactNode; // above the map style picker
   sheetOpenAtStart?: boolean; // phones: a settings change restarts the game, and its settings must stay in view
   shownAtStart?: number; // a finished round opens zoomed in on this town
+  backTo?: string; // where the brand's back chevron leads, home without
   fairPlay?: boolean; // remind that googling is off limits
   timeLimit?: number; // seconds per town, 0 = none
   timerKey?: string; // per-town progress a reload must not reset (hints; the start time when there's a limit)
@@ -253,10 +254,10 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
         ? <Sheet peek={renderNow()} open={sheetOpen} onOpenChange={setSheetOpen} onPeekResize={setPeek}>
           {renderMore()}
           {renderSettings()}
-          <Brand sub={heading} />
+          <Brand sub={heading} backTo={backTo} />
         </Sheet>
         : <aside className="rail">
-          <Brand sub={heading} />
+          <Brand sub={heading} backTo={backTo} />
           <section className="play" aria-live="polite">
             {renderProg()}
             {phase !== 'done' && renderSign()}

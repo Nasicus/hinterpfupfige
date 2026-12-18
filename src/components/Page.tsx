@@ -4,11 +4,11 @@ import { useT } from '../i18n';
 import { Link } from '../router';
 import { AccountMenu } from './AccountMenu';
 
-export function Brand({ sub }: { sub?: string }) {
+export function Brand({ sub, backTo = '/' }: { sub?: string; backTo?: string }) {
   const t = useT();
   return (
     <header className="brand">
-      <Link to="/" className="brandlink">
+      <Link to={backTo} className="brandlink">
         <div className="flag" aria-hidden="true" />
         <div>
           <h1>Hinterpfupfige</h1>

@@ -43,6 +43,7 @@ export function PlayRound({ id, uid }: { id: string; uid: string }) {
     <Game
       key={r}
       towns={d.rounds[r].towns}
+      backTo={`/d/${id}`}
       saved={getGuesses(d, uid, r)}
       onGuess={(g, idx) => saveGuess(id, uid, r, idx, g)}
       opponent={o && isRoundDone(d, o, r) ? { name: oName!, guesses: getGuesses(d, o, r) } : undefined}
