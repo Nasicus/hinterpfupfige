@@ -81,6 +81,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   const touchRef = useRef(touch); // read in the click right after pointerdown, before a re-render
   const phone = useMediaQuery(PHONE);
   const [sheetOpen, setSheetOpen] = useState(sheetOpenAtStart);
+  const [shown, setShown] = useState<number | null>(null); // the summary's town picked to look at, with its neighbours
   const [peek, setPeek] = useState(0);
   const hudRef = useRef<HTMLDivElement>(null);
 
@@ -127,21 +128,18 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   // camera follows the phase
   useEffect(() => {
     if (phase === 'ask') fly(getHomeBounds(canton), 13, 12, 0);
-    else if (phase === 'reveal') {
-      const pts = [toLatLng(town), ...town.nb.map(toLatLng)];
-      if (last?.g) pts.push(toLatLng(last.g));
-      if (opp?.[i]?.g) pts.push(toLatLng(opp[i].g!));
-      fly(L.latLngBounds(pts), 11, 50);
-    } else {
-      fly(L.latLngBounds(towns.flatMap((_, j) => getTownPts(j))), 10, 30);
-    }
+    else if (phase === 'reveal') flyToTown(i);
+    else fly(L.latLngBounds(towns.flatMap((_, j) => getTownPts(j))), 10, 30);
   }, [phase, i]);
 
   useEffect(() => {
     const overlay = overlayRef.current!;
     overlay.clearLayers();
     mapEl.current!.classList.toggle('asking', phase === 'ask');
-    hideGemeindeLabels(phase === 'ask' ? [] : phase === 'done' ? towns.filter((_, j) => results[j]).map(x => x.name) : [town, ...town.nb].map(x => x.name));
+    const named = phase === 'ask' ? [] : phase === 'reveal' ? [town] : towns.filter((_, j) => results[j]);
+    const nbs = phase === 'ask' ? [] : phase === 'reveal' ? town.nb : shown == null ? [] : towns[shown].nb;
+    hideGemeindeLabels([...named, ...nbs].map(x => x.name));
+    for (const n of nbs) makeDot(n, 5, 'm-nb').bindTooltip(escapeHtml(getPinName(n)), makeTooltip('t-nb')).addTo(overlay);
     if (phase === 'done') {
       towns.forEach((x, j) => {
         const r = results[j];
@@ -159,7 +157,6 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       if (pending) makeDot(pending, 9, 'm-pending').addTo(overlay);
       return;
     }
-    for (const n of town.nb) makeDot(n, 5, 'm-nb').bindTooltip(escapeHtml(getPinName(n)), makeTooltip('t-nb')).addTo(overlay);
     const o = opp?.[i];
     if (o?.g) {
       makeLine(o.g, town, 'opp').addTo(overlay);
@@ -167,7 +164,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     }
     if (last?.g) { makeLine(last.g, town, '').addTo(overlay); makeDot(last.g, 7, 'm-guess').addTo(overlay); }
     makeDot(town, 9, 'm-target').bindTooltip(escapeHtml(getPinName(town)), makeTooltip('t-target')).addTo(overlay);
-  }, [phase, i, pending, results, opp, town, towns, last, opponent, step]);
+  }, [phase, i, pending, results, opp, town, towns, last, opponent, step, shown]);
 
   // ---------- clock, toast, keys ----------
   useEffect(() => {
@@ -470,8 +467,13 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   // ---------- actions ----------
   function showTown(j: number) {
     setSheetOpen(false);
-    const pts = getTownPts(j);
-    fly(L.latLngBounds(pts), pts.length > 1 ? 14 : 11, 50); // 14: pins 100 m off clear the town dot
+    setShown(j);
+    flyToTown(j);
+  }
+
+  // as its reveal shows it: with the neighbours, which hints name
+  function flyToTown(j: number) {
+    fly(L.latLngBounds([...getTownPts(j), ...towns[j].nb.map(toLatLng)]), 11, 50);
   }
 
   // a town and the pins dropped for it
