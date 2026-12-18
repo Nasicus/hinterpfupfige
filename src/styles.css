@@ -132,14 +132,13 @@ summary.rhead::-webkit-details-marker { display: none; }
 details[open] .rl::after { content: " ▾"; color: var(--faint); }
 details:not([open]) .rl::after { content: " ▸"; color: var(--faint); }
 .rv { text-align: right; }
-.rounds table { width: 100%; border-collapse: collapse; margin: 0 0 10px; font-variant-numeric: tabular-nums; }
-.rounds td { padding: 5px 4px; vertical-align: baseline; }
-.rounds td:first-child { padding-left: 14px; }
-.rounds td.rv { width: 80px; }
-.rounds td small { display: block; color: var(--muted); font-size: 11px; }
-.rounds td:first-child small { display: inline; margin-left: 4px; }
-.rmap { margin: -4px 0 12px; padding-left: 14px; font-size: 13px; }
-.rmap a { color: var(--ink); text-underline-offset: 2px; }
+.rtowns { list-style: none; margin: 0 0 10px; padding: 0; font-variant-numeric: tabular-nums; }
+.rtowns a { display: grid; grid-template-columns: minmax(0, 1fr) 80px 80px; gap: 10px; align-items: baseline; padding: 5px 4px 5px 14px; color: inherit; text-decoration: none; }
+@media (hover: hover) { .rtowns a:hover { background: var(--chip); } }
+.rtowns a > :first-child { overflow-wrap: anywhere; }
+.rtowns u { text-decoration-color: var(--muted); text-underline-offset: 2px; }
+.rtowns u + small { margin-left: 4px; color: var(--muted); font-size: 11px; }
+.rtowns .rv small { font-size: 11px; }
 b.good { color: var(--good); } b.mid { color: var(--mid); } b.bad { color: var(--bad); }
 
 /* round notes: all on the left, chat sides would clash with the duel page (you left, them right) */
@@ -219,7 +218,7 @@ b.good { color: var(--good); } b.mid { color: var(--mid); } b.bad { color: var(-
 .btn:disabled { opacity: .5; cursor: default; }
 .btn.primary { background: var(--ink); color: var(--rail); border-color: var(--ink); }
 .btn.primary:hover:not(:disabled) { opacity: .9; }
-.btn:focus-visible, select:focus-visible, .lv button:focus-visible, .recap button:focus-visible, input:focus-visible,
+.btn:focus-visible, select:focus-visible, .lv button:focus-visible, .recap button:focus-visible, .rtowns a:focus-visible, input:focus-visible,
 .linkbtn:focus-visible, .duelrow:focus-visible, summary:focus-visible, .brandlink:focus-visible {
   outline: 2px solid var(--sign); outline-offset: 2px;
 }

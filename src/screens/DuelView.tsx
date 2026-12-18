@@ -156,18 +156,15 @@ function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
           <li key={r}>
             <details>
               <summary className="rhead">{head}</summary>
-              <table>
-                <tbody>
-                  {d.rounds[r].towns.map((town, j) => (
-                    <tr key={j}>
-                      <td>{town.name}<small>{CODES[town.c]}</small></td>
-                      <Cell g={me[j]} />
-                      <Cell g={both ? them[j] : undefined} />
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className="rmap"><Link to={`/d/${d.id}/r/${r + 1}`}>{t.showOnMap}</Link></p>
+              <ul className="rtowns">
+                {d.rounds[r].towns.map((town, j) => (
+                  <li key={j}><Link to={`/d/${d.id}/r/${r + 1}/${j + 1}`}>
+                    <span><u>{town.name}</u><small>{CODES[town.c]}</small></span>
+                    <Cell g={me[j]} />
+                    <Cell g={both ? them[j] : undefined} />
+                  </Link></li>
+                ))}
+              </ul>
             </details>
             {notes}
           </li>
@@ -179,8 +176,8 @@ function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
 
 function Cell({ g }: { g?: { pts: number; d: number | null; timedOut?: true } }) {
   const t = useT();
-  if (!g) return <td className="rv" />;
-  return <td className="rv"><b className={getTone(g.pts)}>{g.pts}</b><small>{g.d != null ? formatKm(g.d) : g.timedOut ? t.timeUpShort : t.skipped}</small></td>;
+  if (!g) return <span className="rv" />;
+  return <span className="rv"><b className={getTone(g.pts)}>{g.pts}</b><small>{g.d != null ? formatKm(g.d) : g.timedOut ? t.timeUpShort : t.skipped}</small></span>;
 }
 
 // who took the invite so far, each into their own duel

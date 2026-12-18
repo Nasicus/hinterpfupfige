@@ -39,8 +39,12 @@ export function App() {
 
   const play = path.match(/^\/d\/([\w-]+)\/play\/?$/);
   if (play) return <Suspense fallback={loading}><PlayRound key={play[1]} id={play[1]} uid={uid} /></Suspense>;
-  const review = path.match(/^\/d\/([\w-]+)\/r\/([1-9]\d?)\/?$/);
-  if (review) return <Suspense fallback={loading}><ReviewRound key={path} id={review[1]} uid={uid} r={Number(review[2]) - 1} /></Suspense>;
+  const review = path.match(/^\/d\/([\w-]+)\/r\/([1-9]\d?)(?:\/([1-9]\d?))?\/?$/);
+  if (review) {
+    return <Suspense fallback={loading}>
+      <ReviewRound key={path} id={review[1]} uid={uid} r={Number(review[2]) - 1} town={review[3] ? Number(review[3]) - 1 : undefined} />
+    </Suspense>;
+  }
   const rematch = path.match(/^\/d\/([\w-]+)\/rematch\/?$/);
   if (rematch) return <Rematch key={rematch[1]} id={rematch[1]} uid={uid} />;
   const duel = path.match(/^\/d\/([\w-]+)\/?$/);

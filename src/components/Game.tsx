@@ -26,7 +26,7 @@ const PHONE = '(max-width: 860px) and (orientation: portrait)'; // landscape pho
 const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
 
 // One round: a fixed list of towns. `saved` resumes a half-played round at the first unplayed town.
-export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton, doneActions, onNext, summaryNote, notes, stats, settings, fairPlay, timeLimit = 0, timerKey, sheetOpenAtStart = false, lockedBase, lockFailActions, cantonStep = false, noHints = false }: {
+export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton, doneActions, onNext, summaryNote, notes, stats, settings, fairPlay, timeLimit = 0, timerKey, sheetOpenAtStart = false, shownAtStart, lockedBase, lockFailActions, cantonStep = false, noHints = false }: {
   towns: Snap[];
   saved: Guess[];
   onGuess?: (g: Guess, idx: number) => Promise<unknown>;
@@ -41,6 +41,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   stats?: ReactNode; // above the summary's list of towns; on phones in the sheet
   settings?: ReactNode; // above the map style picker
   sheetOpenAtStart?: boolean; // phones: a settings change restarts the game, and its settings must stay in view
+  shownAtStart?: number; // a finished round opens zoomed in on this town
   fairPlay?: boolean; // remind that googling is off limits
   timeLimit?: number; // seconds per town, 0 = none
   timerKey?: string; // per-town progress a reload must not reset (hints; the start time when there's a limit)
@@ -81,7 +82,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   const touchRef = useRef(touch); // read in the click right after pointerdown, before a re-render
   const phone = useMediaQuery(PHONE);
   const [sheetOpen, setSheetOpen] = useState(sheetOpenAtStart);
-  const [shown, setShown] = useState<number | null>(null); // the summary's town picked to look at, with its neighbours
+  const [shown, setShown] = useState<number | null>(shownAtStart ?? null); // the summary's town picked to look at, with its neighbours
   const [peek, setPeek] = useState(0);
   const hudRef = useRef<HTMLDivElement>(null);
 
@@ -130,6 +131,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   useEffect(() => {
     if (phase === 'ask') fly(getHomeBounds(canton), 13, 12, 0);
     else if (phase === 'reveal') flyToTown(i);
+    else if (shown != null) flyToTown(shown);
     else fly(L.latLngBounds(towns.flatMap((_, j) => getTownPts(j))), 10, 30);
   }, [phase, i]);
 

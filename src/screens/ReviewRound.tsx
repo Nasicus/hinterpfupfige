@@ -7,8 +7,8 @@ import { hasCantonStep } from '../geo';
 import { useT } from '../i18n';
 import { go, Link } from '../router';
 
-// a finished round's summary again, from the duel page; only once you've played it yourself
-export function ReviewRound({ id, uid, r }: { id: string; uid: string; r: number }) {
+// a finished round's summary again, from the duel page; only once you've played it yourself. town: zoomed in on it
+export function ReviewRound({ id, uid, r, town }: { id: string; uid: string; r: number; town?: number }) {
   const t = useT();
   const { duel: d, error, loading } = useDuel(id, uid);
   const ok = !!d && isRoundDone(d, uid, r);
@@ -23,6 +23,7 @@ export function ReviewRound({ id, uid, r }: { id: string; uid: string; r: number
   return (
     <Game
       towns={d.rounds[r].towns}
+      shownAtStart={town != null && town < d.rounds[r].towns.length ? town : undefined}
       saved={getGuesses(d, uid, r)}
       opponent={o && isRoundDone(d, o, r) ? { name: oName!, guesses: getGuesses(d, o, r) } : undefined}
       heading={t.roundOf(r + 1, d.settings.rounds, oName ?? '?')}
