@@ -28,17 +28,21 @@ const filterRoads = (classes: string[]): ExpressionSpecification =>
 const excludeNameWith = (word: string): ExpressionSpecification => ['!', ['in', word, ['downcase', ['to-string', ['get', 'name']]]]];
 // Gemeinden the map doesn't name at their pin (tools/label-gemeinden.mjs), mostly merged ones named after a valley or
 // region (Surses at Tinizong, Hautemorges at Apples): their name goes under the seat's.
+const UNLABELED_TOWNS = T.filter(t => t.ownLabelZoom);
 const UNLABELED = {
   type: 'FeatureCollection' as const,
-  features: T.filter(t => t.unlabeled).map(t => ({
-    type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [t.lon, t.lat] }, properties: { name: t.name },
+  features: UNLABELED_TOWNS.map(t => ({
+    type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [t.lon, t.lat] },
+    properties: { name: t.name, zoom: t.ownLabelZoom },
   })),
 };
 
-// under the seat's label, else above. Listed after the villages, so it's placed first and they yield (Châteauneuf to
-// Conthey). Not while a game marker names the town (hideGemeindeLabels).
+// under the seat's label, else above. From the zoom where the villages around it show, not further out. Listed after the
+// villages, so it's placed first and they yield (Châteauneuf to Conthey). Not while a game marker names the town
+// (hideGemeindeLabels).
 const GEMEINDE_LABEL: LayerSpecification = {
-  id: 'gemeinde', type: 'symbol', source: 'unlabeled', minzoom: 9, filter: ['!', ['in', ['get', 'name'], ['global-state', 'hidden']]],
+  id: 'gemeinde', type: 'symbol', source: 'unlabeled',
+  filter: ['all', ['>=', ['zoom'], ['get', 'zoom']], ['!', ['in', ['get', 'name'], ['global-state', 'hidden']]]],
   layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': interpolate(9, 12, 14, 14), 'text-padding': 3,
     'text-variable-anchor-offset': ['top', [0, 1.4], 'bottom', [0, -1.4]] },
   paint: { 'text-color': C.textSoft, ...HALO },
@@ -109,8 +113,9 @@ export const LIGHT_STYLE: StyleSpecification = {
       filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
       paint: { 'line-color': C.country, 'line-width': interpolate(4, 1, 12, 2) } },
 
-    // first = lowest label priority. A few tiny Gemeinden are only a hamlet in OSM (Cerentino, Buseno)
-    { id: 'hamlet', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 13, filter: ['==', ['get', 'class'], 'hamlet'],
+    // first = lowest label priority. Not the hamlets that are a whole Gemeinde (Cerentino): its own label names it already
+    { id: 'hamlet', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 13,
+      filter: ['all', ['==', ['get', 'class'], 'hamlet'], ['!', ['in', NAME, ['literal', UNLABELED_TOWNS.map(t => t.name)]]]],
       layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': interpolate(13, 11, 16, 13), 'text-padding': 3 },
       paint: { 'text-color': C.quarterText, ...HALO } },
     // big lakes come as centrelines, small ones as points
