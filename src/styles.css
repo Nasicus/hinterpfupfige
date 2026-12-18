@@ -136,8 +136,7 @@ details:not([open]) .rl::after { content: " ▸"; color: var(--faint); }
 .rtowns a { display: grid; grid-template-columns: minmax(0, 1fr) 80px 80px; gap: 10px; align-items: baseline; padding: 5px 4px 5px 14px; color: inherit; text-decoration: none; }
 @media (hover: hover) { .rtowns a:hover { background: var(--chip); } }
 .rtowns a > :first-child { overflow-wrap: anywhere; }
-.rtowns u { text-decoration-color: var(--muted); text-underline-offset: 2px; }
-.rtowns u + small { margin-left: 4px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+.rtowns a > :first-child small { margin-left: 4px; color: var(--muted); font-size: 11px; white-space: nowrap; }
 .rtowns .rv small { font-size: 11px; }
 b.good { color: var(--good); } b.mid { color: var(--mid); } b.bad { color: var(--bad); }
 

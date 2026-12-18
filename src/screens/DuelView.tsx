@@ -159,7 +159,7 @@ function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
               <ul className="rtowns">
                 {d.rounds[r].towns.map((town, j) => (
                   <li key={j}><Link to={`/d/${d.id}/r/${r + 1}/${j + 1}`}>
-                    <span><u>{town.name}</u><small>{CODES[town.c]}</small></span>
+                    <span>{town.name}<small>{CODES[town.c]}</small></span>
                     <Cell g={me[j]} />
                     <Cell g={both ? them[j] : undefined} />
                   </Link></li>
