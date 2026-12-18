@@ -19,8 +19,16 @@ const C = {
 const LOCAL_NAMES = ['Bulle', 'Buseno', 'Chalais', 'Chamoson', 'Chippis', 'Courgevaux', 'Delémont', 'Evilard', 'Faoug', 'Fribourg',
   'Genève', 'Grimisuat', 'Gruyères', 'Lens', 'Mesocco', 'Meyriez', 'Minusio', 'Moutier', 'Nendaz', 'Neuchâtel', 'Pierrafortscha',
   'Porrentruy', 'Sagogn', 'Samedan', 'Sembrancher', 'Sierre', 'Sion', 'Sommeri'];
+// Villages that OSM tags with their Gemeinde's Wikidata item, which OpenFreeMap turns into name:de: Mümliswil and
+// Ramiswil would both read Mümliswil-Ramiswil, a few km apart. Found with Overpass (CH places sharing a wikidata id) and
+// checked in the tiles.
+const OWN_NAMES = ['Brot-Dessus', 'Chambésy', 'Contra', 'Davesco', 'Envy', 'Eppenberg', 'Feldbrunnen', 'Fischbach', 'Flamatt',
+  'Friedlisberg', 'Hasliberg Goldern', 'Hasliberg Hohfluh', 'Hasliberg Reuti', 'Hasliberg Wasserwendi', 'Hofstetten SO',
+  'La Mothe', 'Mariastein', 'Metzerlen', 'Möriken AG', 'Mümliswil', 'Nuglar', 'Nussberg', 'Oberschlatt', 'Plamboz', 'Pregny',
+  'Ramiswil', 'Romainmôtier', 'Rudolfstetten', 'Soragno', 'St. Pantaleon', 'Sulz', 'Tenero', 'Unterschlatt', 'Vechigen Dorf',
+  'Vugelles', 'Wildegg', 'Wöschnau', 'Wünnewil'];
 const NAME: ExpressionSpecification =
-  ['match', ['get', 'name'], LOCAL_NAMES, ['get', 'name'], ['coalesce', ['get', 'name:de'], ['get', 'name']]];
+  ['match', ['get', 'name'], [...LOCAL_NAMES, ...OWN_NAMES], ['get', 'name'], ['coalesce', ['get', 'name:de'], ['get', 'name']]];
 const HALO = { 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.5 };
 
 const interpolate = (...stops: (number | ExpressionSpecification)[]) =>
