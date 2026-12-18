@@ -3,7 +3,7 @@ import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { attachBasemap, escapeHtml, hideGemeindeLabels } from '../basemap';
 import { CANTON_SHAPES, findCanton } from '../cantonShapes';
-import { BASEMAPS, CNAMES, CODES, getPinName, T } from '../data';
+import { BASEMAPS, CNAMES, CODES, getPinName, getSeat, T } from '../data';
 import { CANTON_BONUS, compareTallies, formatClock, formatNumber, getTally, HINT_MULT, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getDistance, type Guess, type Pt, type Snap } from '../geo';
 import { LangSelect, useT } from '../i18n';
 import { useTitle } from '../router';
@@ -91,6 +91,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   const overlayRef = useRef<L.LayerGroup | null>(null);
 
   const town = towns[i];
+  const pinName = getPinName(town);
   const last = results[i];
   const opp = opponent?.guesses;
   const { pts: total, ms: totalMs } = getTally(results);
@@ -201,9 +202,9 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   }, [limitMs]);
 
   useEffect(() => {
-    if (phase === 'ask') setToast({ name: town.name, nbs: [] });
+    if (phase === 'ask') setToast({ name: pinName, nbs: [] });
     else setToast(null);
-  }, [phase, i, town.name]);
+  }, [phase, i, pinName]);
   useEffect(() => {
     if (!toast) return;
     const id = setTimeout(() => setToast(null), 2500);
@@ -273,7 +274,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
         {phase !== 'done' && renderSign()}
         {renderProg()}
       </div>
-      {phase === 'ask' && hint > 0 && renderHintNames(town.nb.slice(0, hint).map(n => n.name))}
+      {phase === 'ask' && hint > 0 && renderHintNames(town.nb.slice(0, hint).map(getPinName))}
       {mapNotice && renderMapNotice()}
     </div>;
   }
@@ -346,8 +347,9 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
 
   function renderSign() {
     const show = phase === 'reveal' || (phase === 'ask' && cantonRight);
+    const seat = getSeat(town);
     return <>
-      <div className="sign"><div className="sign-name" lang="de" key={i}>{town.name}</div></div>
+      <div className="sign"><div className="sign-name" lang="de" key={i}>{town.name}{seat && <small>{seat}</small>}</div></div>
       <div className="facts">
         <span>{t.inhabitants(formatNumber(town.pop))}</span>
         {phase === 'ask' && cantonRight === false && step === 'town'
@@ -461,7 +463,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   }
 
   function renderChips(withKm: boolean, count = Infinity) {
-    return <ul className="chips">{town.nb.slice(0, count).map(n => <li key={n.name}>{withKm ? getPinName(n) : n.name}{withKm && <span>{formatKm(getDistance(n, town))}</span>}</li>)}</ul>;
+    return <ul className="chips">{town.nb.slice(0, count).map(n => <li key={n.name}>{getPinName(n)}{withKm && <span>{formatKm(getDistance(n, town))}</span>}</li>)}</ul>;
   }
 
   // ---------- actions ----------
@@ -587,7 +589,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     const h = hint + 1;
     setHint(h);
     if (timerKey) localStorage.setItem(`hp:qh:${timerKey}:${i}`, String(h));
-    setToast({ name: town.name, nbs: town.nb.slice(0, h).map(n => n.name) });
+    setToast({ name: pinName, nbs: town.nb.slice(0, h).map(getPinName) });
   }
 
   function advance() {

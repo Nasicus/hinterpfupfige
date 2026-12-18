@@ -11,11 +11,17 @@ export const T: Town[] = (raw.towns as [string, number, number, number, number, 
 }));
 const SEATED = new Map(T.filter(t => t.seat).map(t => [t.name, t]));
 
-// where the pin isn't the namesake village, so it doesn't look misplaced: "Glarus Nord (Näfels)". By name, as duel snapshots
-// have no seat; only at today's pin: older snapshots can sit elsewhere.
-export function getPinName(t: { name: string; lat: number; lon: number }) {
+// the village the pin sits on where it isn't the namesake one, so the question says what's scored. By name, as duel
+// snapshots have no seat; only at today's pin: older snapshots can sit elsewhere.
+export function getSeat(t: { name: string; lat: number; lon: number }) {
   const x = SEATED.get(t.name);
-  return x && x.lat === t.lat && x.lon === t.lon ? `${t.name} (${x.seat})` : t.name;
+  return x && x.lat === t.lat && x.lon === t.lon ? x.seat : undefined;
+}
+
+// "Glarus Nord (Näfels)"
+export function getPinName(t: { name: string; lat: number; lon: number }) {
+  const seat = getSeat(t);
+  return seat ? `${t.name} (${seat})` : t.name;
 }
 // canton index = BFS canton number - 1
 export const CODES: string[] = raw.codes;
