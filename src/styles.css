@@ -565,8 +565,10 @@ button.mode { text-align: left; cursor: pointer; }
 .mode:disabled { opacity: .5; cursor: default; }
 @media (max-width: 640px) { .mode-row { grid-template-columns: 1fr; } }
 
-/* daily: the day's scores in the player's mode, theirs highlighted; a column is a full-height hit target */
+/* daily: the day's scores per mode, the player's own highlighted; a column is a full-height hit target */
 .dist { margin: 0; display: grid; gap: 6px; }
+.dist-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dist-head .lv button { padding: 4px 10px; }
 .dist-bars { display: flex; height: 72px; border-bottom: 1px solid var(--rule); }
 .dist-bars button { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; border: 0; background: none; cursor: pointer; }
 .dist-bars button::after {

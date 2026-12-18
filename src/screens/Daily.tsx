@@ -1,10 +1,10 @@
 import { useState, type CSSProperties } from 'react';
 import { Game } from '../components/Game';
-import { Page } from '../components/Page';
+import { Page, Segmented } from '../components/Page';
 import { share, useCopied } from '../components/ShareButton';
 import {
   BUCKETS, DAILY_TIME_LIMIT, DAILY_TOWNS, getBucket, getDailyTowns, getStreaks, getToday, getTopPercent, isFinished, saveDailyGuess,
-  startDaily, sumPlays, useDailies, useDailyCounts, type DailyCount, type DailyMode, type DailyPlay,
+  startDaily, sumPlays, useDailies, useDailyCounts, type DailyCounts, type DailyMode, type DailyPlay,
 } from '../daily';
 import { formatNumber, getTally, getTone, MAX_POINTS } from '../geo';
 import { HREFLANG, useLang, useT } from '../i18n';
@@ -54,7 +54,7 @@ export function Daily({ uid }: { uid: string }) {
         {top !== null && <div className="best">{t.dailyTop(top, modeName)}</div>}
         <div className="best">{t.dailyStreak(streaks.current, streaks.played, streaks.longest)}</div>
       </>}
-      stats={counts && <Distribution counts={counts[play.mode]} pts={pts} />}
+      stats={counts && <Distribution counts={counts} mode={play.mode} pts={pts} />}
       doneActions={<>
         <ShareResult play={play} title={`Hinterpfupfige ${date} · ${modeName}`} top={top} />
         <Link to="/practice" className="btn">{t.practice}</Link>
@@ -88,20 +88,25 @@ function ModePick({ starting, error, onPick }: { starting: boolean; error: strin
   );
 }
 
-// the day's plays in this mode by score, yours highlighted; hover or tap a column for its count
-function Distribution({ counts, pts }: { counts: DailyCount[]; pts: number }) {
+// the day's plays by score, in your mode or the other one, yours highlighted; hover or tap a column for its count
+function Distribution({ counts, mode, pts }: { counts: DailyCounts; mode: DailyMode; pts: number }) {
   const t = useT();
+  const [shownMode, setShownMode] = useState(mode);
   const perBar = BUCKETS / BARS;
   const step = DAILY_TOWNS * MAX_POINTS / BARS;
-  const bars = Array.from({ length: BARS }, (_, k) => sumPlays(counts.filter(c => Math.floor(c.bucket / perBar) === k)));
-  const mine = Math.floor(getBucket(pts) / perBar);
+  const bars = Array.from({ length: BARS }, (_, k) => sumPlays(counts[shownMode].filter(c => Math.floor(c.bucket / perBar) === k)));
+  const mine = shownMode === mode ? Math.floor(getBucket(pts) / perBar) : -1;
   const [picked, setPicked] = useState<number | null>(null); // else yours, which can still move: the last guess may arrive after mount
-  const shown = picked ?? mine;
+  const shown = picked ?? (mine < 0 ? null : mine);
   const max = Math.max(...bars);
-  if (!max) return null;
+  if (!max && shownMode === mode) return null;
   return (
     <figure className="dist" onPointerLeave={() => setPicked(null)}>
-      <figcaption className="eyebrow">{t.distTitle}</figcaption>
+      <figcaption className="dist-head">
+        <span className="eyebrow">{t.distTitle}</span>
+        <Segmented label={t.distTitle} value={shownMode} onChange={handleMode}
+          options={[{ value: 'normal', label: t.dailyNormal }, { value: 'hard', label: t.dailyHard }]} />
+      </figcaption>
       <div className="dist-bars">
         {bars.map((n, k) => (
           <button key={k} type="button" className={k === mine ? 'mine' : undefined} style={{ '--h': n ? Math.max(n / max, 0.04) : 0 } as CSSProperties}
@@ -112,9 +117,17 @@ function Distribution({ counts, pts }: { counts: DailyCount[]; pts: number }) {
       <div className="dist-axis" aria-hidden="true">
         {[0, 2, 4, 6, 8, 10].map(k => <span key={k} style={{ left: `${k * 10}%` }}>{formatNumber(k * step)}</span>)}
       </div>
-      <p className="worth">{getRange(shown)}: <b>{t.players(bars[shown])}</b>{shown === mine && ` · ${t.you}`}</p>
+      <p className="worth">
+        {shown == null ? <b>{t.players(sumPlays(counts[shownMode]))}</b> : <>{getRange(shown)}: <b>{t.players(bars[shown])}</b></>}
+        {shown === mine && ` · ${t.you}`}
+      </p>
     </figure>
   );
+
+  function handleMode(m: DailyMode) {
+    setShownMode(m);
+    setPicked(null);
+  }
 
   function getRange(k: number) {
     const to = k === BARS - 1 ? DAILY_TOWNS * MAX_POINTS : (k + 1) * step - 1;
