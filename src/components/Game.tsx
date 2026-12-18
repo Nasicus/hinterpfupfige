@@ -377,8 +377,8 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
         {pending ? (step === 'canton' ? t.thisCanton : t.guessHere) : touch ? t.tapMapFirst : t.clickMapFirst}{!touch && <kbd>{t.spaceKey}</kbd>}
       </button>}
       {/* a mouse click must leave focus on the map: Space on a focused hint button would take another hint, not confirm the pin */}
-      {hintsLeft > 0 && step === 'town' && <button className="btn" onMouseDown={e => e.preventDefault()} onClick={giveHint}>{hint === 0 ? t.giveHint : t.anotherHint(hintsLeft)} <kbd>N</kbd></button>}
-      <button className="btn ghost" onClick={() => guess(null)}>{t.justShowMe}</button>
+      {/* disabled rather than gone: on phones the guess button would slide down into its slot */}
+      {!noHints && <button className="btn" onMouseDown={e => e.preventDefault()} onClick={giveHint} disabled={hintsLeft <= 0 || step === 'canton'}>{hint === 0 ? t.giveHint : t.anotherHint(hintsLeft)} <kbd>N</kbd></button>}
     </div>;
   }
 
@@ -395,7 +395,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     return <>
       <div className={'result ' + getTone(r.pts)}>
         <div className="pts">{r.pts ? '+' + formatNumber(r.pts) : '0'}</div>
-        <div className="verdict"><b>{t.verdicts[getVerdict(r)]}</b><span>{[r.g ? t.kmOff(formatKm(r.d!)) : r.timedOut ? '' : t.skippedCap, r.hint > 0 ? t.hintsUsed(r.hint) : '', getCantonText(r)].filter(Boolean).join(' · ')}</span></div>
+        <div className="verdict"><b>{t.verdicts[getVerdict(r)]}</b><span>{[r.g ? t.kmOff(formatKm(r.d!)) : '', r.hint > 0 ? t.hintsUsed(r.hint) : '', getCantonText(r)].filter(Boolean).join(' · ')}</span></div>
       </div>
       {o && <p className="oppline"><i className="lg-o" />{opponent!.name}: <b className={getTone(o.pts)}>{o.pts ? '+' + formatNumber(o.pts) : '0'}</b>
         <span>{o.g ? t.kmOff(formatKm(o.d!)) : o.timedOut ? t.timeUpShort : t.skipped} · {formatSecs(o.ms)}{o.hint > 0 && ` · ${t.hintsUsed(o.hint)}`}{o.cantonRight !== undefined && ` · ${getCantonText(o)}`}</span></p>}
@@ -542,7 +542,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     } else if (k === 'h' || k === 'H') giveHint();
   }
 
-  // In the canton step a pin picks the canton; a skip or running out of time there ends the whole town, an
+  // In the canton step a pin picks the canton; running out of time there ends the whole town, an
   // unconfirmed canton pin still counting.
   function guess(p: Pt | null, timedOut = false) {
     if (phase !== 'ask') return;

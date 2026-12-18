@@ -23,8 +23,7 @@ export const CANTON_BONUS = 250; // canton mode: the right canton, clicked befor
 export const hasCantonStep = (s: { cantonStep?: boolean; canton: string }) => !!s.cantonStep && !s.canton;
 export const getTone = (p: number) => p >= 700 ? 'good' : p >= 300 ? 'mid' : 'bad';
 export function getVerdict(r: Guess) {
-  if (r.timedOut) return 'timeUp';
-  if (!r.g || r.d == null) return 'skipped';
+  if (r.timedOut || r.d == null) return 'timeUp';
   if (r.d <= 2) return 'hammer';
   if (r.d <= 7) return 'veryGood';
   if (r.d <= 20) return 'notBad';

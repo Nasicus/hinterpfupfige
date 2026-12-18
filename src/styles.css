@@ -218,8 +218,6 @@ b.good { color: var(--good); } b.mid { color: var(--mid); } b.bad { color: var(-
 .btn:disabled { opacity: .5; cursor: default; }
 .btn.primary { background: var(--ink); color: var(--rail); border-color: var(--ink); }
 .btn.primary:hover:not(:disabled) { opacity: .9; }
-.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
-.btn.ghost:hover { color: var(--ink); }
 .btn:focus-visible, select:focus-visible, .lv button:focus-visible, .recap button:focus-visible, input:focus-visible,
 .linkbtn:focus-visible, .duelrow:focus-visible, summary:focus-visible, .brandlink:focus-visible {
   outline: 2px solid var(--sign); outline-offset: 2px;
@@ -622,6 +620,7 @@ button.mode { text-align: left; cursor: pointer; }
 .acct-sec:empty { display: none; }
 .acct-sec .btn { width: 100%; justify-content: flex-start; padding: 10px 12px; font-size: 13.5px; line-height: 1.25; text-align: left; }
 .actions > .worth { flex-basis: 100%; margin: 0; }
+.actions:empty { display: none; }
 
 /* landing footer: privacy & imprint, commit */
 .landing-foot { max-width: 760px; width: 100%; margin: 0 auto; font-size: 12px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; }

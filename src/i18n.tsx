@@ -270,11 +270,9 @@ const en = {
   spaceKey: 'Space',
   giveHint: 'Give hint',
   anotherHint: (left: number) => `Another hint (${left} left)`,
-  justShowMe: 'Just show me',
   worthUpTo: (pts: string, hints: number) => <>Worth up to <b>{pts}</b> pts{hints > 0 && ` after ${hints} ${pluralize(hints, 'hint', 'hints')}`}.</>,
   hintsUsed: (n: number) => `${n} ${pluralize(n, 'hint', 'hints')}`,
   kmOff: (km: string) => `${km} off`,
-  skippedCap: 'Skipped',
   yourPin: 'your pin',
   neighbours: 'Neighbours',
   nextTown: 'Next town',
@@ -309,7 +307,7 @@ const en = {
   on: 'On',
   off: 'Off',
   language: 'Language',
-  verdicts: { timeUp: "Time's up!", skipped: 'Now you know', hammer: 'Spot on!', veryGood: 'Very good', notBad: 'Not bad', roughly: 'Roughly…', lost: 'Where are you?!' },
+  verdicts: { timeUp: "Time's up!", hammer: 'Spot on!', veryGood: 'Very good', notBad: 'Not bad', roughly: 'Roughly…', lost: 'Where are you?!' },
 };
 
 export type Dict = typeof en;
@@ -568,11 +566,9 @@ const de: Dict = {
   spaceKey: 'Leertaste',
   giveHint: 'Tipp geben',
   anotherHint: left => `Noch ein Tipp (${left} übrig)`,
-  justShowMe: 'Zeig es mir einfach',
   worthUpTo: (pts, hints) => <>Bis zu <b>{pts}</b> Punkte{hints > 0 && ` nach ${hints} ${pluralize(hints, 'Tipp', 'Tipps')}`}.</>,
   hintsUsed: n => `${n} ${pluralize(n, 'Tipp', 'Tipps')}`,
   kmOff: km => `${km} daneben`,
-  skippedCap: 'Übersprungen',
   yourPin: 'dein Pin',
   neighbours: 'Nachbarn',
   nextTown: 'Nächste Gemeinde',
@@ -607,7 +603,7 @@ const de: Dict = {
   on: 'An',
   off: 'Aus',
   language: 'Sprache',
-  verdicts: { timeUp: 'Zeit abgelaufen!', skipped: 'Jetzt weisst du es', hammer: 'Volltreffer!', veryGood: 'Sehr gut', notBad: 'Nicht schlecht', roughly: 'Ungefähr…', lost: 'Wo bist du?!' },
+  verdicts: { timeUp: 'Zeit abgelaufen!', hammer: 'Volltreffer!', veryGood: 'Sehr gut', notBad: 'Nicht schlecht', roughly: 'Ungefähr…', lost: 'Wo bist du?!' },
 };
 
 const gsw: Dict = {
@@ -864,11 +860,9 @@ const gsw: Dict = {
   spaceKey: 'Leertaste',
   giveHint: 'Tipp gäh',
   anotherHint: left => `No en Tipp (no ${left})`,
-  justShowMe: 'Zeig mer s eifach',
   worthUpTo: (pts, hints) => <>Bis zu <b>{pts}</b> Pünkt{hints > 0 && ` nach ${hints} ${pluralize(hints, 'Tipp', 'Tipps')}`}.</>,
   hintsUsed: n => `${n} ${pluralize(n, 'Tipp', 'Tipps')}`,
   kmOff: km => `${km} dänäbed`,
-  skippedCap: 'Übersprunge',
   yourPin: 'din Pin',
   neighbours: 'Nachbare',
   nextTown: 'Nächschti Gmeind',
@@ -903,7 +897,7 @@ const gsw: Dict = {
   on: 'Aa',
   off: 'Uus',
   language: 'Sprach',
-  verdicts: { timeUp: 'Ziit abgloffe!', skipped: 'Jetzt weisch es', hammer: 'Hammer!', veryGood: 'Sehr guet', notBad: 'Nöd schlecht', roughly: 'Ungfähr…', lost: 'Wo bisch du?!' },
+  verdicts: { timeUp: 'Ziit abgloffe!', hammer: 'Hammer!', veryGood: 'Sehr guet', notBad: 'Nöd schlecht', roughly: 'Ungfähr…', lost: 'Wo bisch du?!' },
 };
 
 export type Lang = 'en' | 'de' | 'gsw';
