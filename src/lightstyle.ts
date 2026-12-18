@@ -14,20 +14,11 @@ const C = {
   canton: '#6b7680', country: '#5f6870', text: '#303030', textSoft: '#444444', countryText: '#7a7f84', quarterText: '#6d7277',
 };
 
-// German where OSM has it (Oberhofen am Thunersee, not Oberhofen; Mailand), like most town names in the game. Local where
-// the game uses the local name (Genève, Delémont) or OSM's German one is historic (Tschamboss): checked against all Gemeinden.
-const LOCAL_NAMES = ['Bulle', 'Buseno', 'Chalais', 'Chamoson', 'Chippis', 'Courgevaux', 'Delémont', 'Evilard', 'Faoug', 'Fribourg',
-  'Genève', 'Grimisuat', 'Gruyères', 'Lens', 'Mesocco', 'Meyriez', 'Minusio', 'Moutier', 'Nendaz', 'Neuchâtel', 'Pierrafortscha',
-  'Porrentruy', 'Sagogn', 'Samedan', 'Sembrancher', 'Sierre', 'Sion', 'Sommeri'];
-// Villages that OSM tags with their Gemeinde's Wikidata item, which OpenFreeMap turns into name:de: Mümliswil and
-// Ramiswil would both read Mümliswil-Ramiswil, a few km apart. The one at the game's pin isn't listed, so it keeps the
-// Gemeinde's name. Found with Overpass (CH places sharing a wikidata id) and checked in the tiles.
-const OWN_NAMES = ['Bommen', 'Chambésy', 'Contra', 'Davesco', 'Envy', 'Fischbach', 'Flamatt', 'Friedlisberg',
-  'Hasliberg Hohfluh', 'Hasliberg Reuti', 'Hasliberg Wasserwendi', 'Hofstetten SO', 'La Mothe', 'Leuk', 'Mariastein',
-  'Nussberg', 'Oberschlatt', 'Plamboz', 'Ramiswil', 'Sankt Niklaus', 'Soragno', 'St. Pantaleon', 'Sulz', 'Tenero',
-  'Vechigen Dorf', 'Wildegg', 'Wöschnau'];
-const NAME: ExpressionSpecification =
-  ['match', ['get', 'name'], [...LOCAL_NAMES, ...OWN_NAMES], ['get', 'name'], ['coalesce', ['get', 'name:de'], ['get', 'name']]];
+// OSM's own name for places: OpenFreeMap fills name:de from Wikidata, which gives old exonyms (Tschamboss for Chamoson),
+// villages their Gemeinde's name (Ramiswil read Mümliswil-Ramiswil) and Zürich's districts 'Kreis 3'
+const NAME: ExpressionSpecification = ['get', 'name'];
+// lakes and countries (Genfersee)
+const GERMAN: ExpressionSpecification = ['coalesce', ['get', 'name:de'], ['get', 'name']];
 const HALO = { 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.5 };
 
 const interpolate = (...stops: (number | ExpressionSpecification)[]) =>
@@ -40,7 +31,7 @@ const excludeNameWith = (word: string): ExpressionSpecification => ['!', ['in', 
 const UNLABELED = {
   type: 'FeatureCollection' as const,
   features: T.filter(t => t.unlabeled).map(t => ({
-    type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [t.lon, t.lat] }, properties: { name: t.name, pop: t.pop },
+    type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [t.lon, t.lat] }, properties: { name: t.name },
   })),
 };
 
@@ -124,16 +115,16 @@ export const LIGHT_STYLE: StyleSpecification = {
       paint: { 'text-color': C.quarterText, ...HALO } },
     // big lakes come as centrelines, small ones as points
     { id: 'lake-label-line', type: 'symbol', source: 'omt', 'source-layer': 'water_name', minzoom: 7, filter: ['==', ['geometry-type'], 'LineString'],
-      layout: { 'text-field': NAME, 'text-font': ['Noto Sans Italic'], 'text-size': interpolate(7, 11, 12, 14), 'symbol-placement': 'line', 'text-letter-spacing': 0.1 },
+      layout: { 'text-field': GERMAN, 'text-font': ['Noto Sans Italic'], 'text-size': interpolate(7, 11, 12, 14), 'symbol-placement': 'line', 'text-letter-spacing': 0.1 },
       paint: { 'text-color': C.waterText, ...HALO } },
     // small lakes come as points from Leaflet 15, like old-town fountains (class 'lake' too)
     { id: 'lake-label', type: 'symbol', source: 'omt', 'source-layer': 'water_name', minzoom: 9,
       filter: ['all', ['==', ['geometry-type'], 'Point'], ...['brunnen', 'fontaine', 'fontana'].map(excludeNameWith)],
-      layout: { 'text-field': NAME, 'text-font': ['Noto Sans Italic'], 'text-size': interpolate(9, 11, 12, 13) },
+      layout: { 'text-field': GERMAN, 'text-font': ['Noto Sans Italic'], 'text-size': interpolate(9, 11, 12, 13) },
       paint: { 'text-color': C.waterText, ...HALO } },
-    // city districts (Oerlikon, Altstetten), not Zürich's numbered Kreise
+    // city districts (Oerlikon, Wiedikon)
     { id: 'quarter', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 11,
-      filter: ['all', ['match', ['get', 'class'], ['suburb', 'quarter'], true, false], ['!', ['in', 'Kreis ', NAME]]],
+      filter: ['match', ['get', 'class'], ['suburb', 'quarter'], true, false],
       layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': interpolate(11, 11, 14, 13), 'text-padding': 3 },
       paint: { 'text-color': C.quarterText, ...HALO } },
     { id: 'village', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 9, filter: ['==', ['get', 'class'], 'village'],
@@ -147,7 +138,7 @@ export const LIGHT_STYLE: StyleSpecification = {
       layout: { 'text-field': NAME, 'text-font': ['Noto Sans Bold'], 'text-size': interpolate(5, 12, 12, 18) },
       paint: { 'text-color': C.text, ...HALO } },
     { id: 'country-label', type: 'symbol', source: 'omt', 'source-layer': 'place', maxzoom: 9, filter: ['==', ['get', 'class'], 'country'],
-      layout: { 'text-field': NAME, 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-transform': 'uppercase', 'text-letter-spacing': 0.15 },
+      layout: { 'text-field': GERMAN, 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-transform': 'uppercase', 'text-letter-spacing': 0.15 },
       paint: { 'text-color': C.countryText, ...HALO } },
   ] satisfies LayerSpecification[]).map(hideForNoName),
 };

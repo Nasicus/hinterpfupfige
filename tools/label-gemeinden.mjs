@@ -1,31 +1,27 @@
 #!/usr/bin/env node
 // Sets the `unlabeled` flag in src/data/towns.json from what the light map really shows: a Gemeinde gets its own label
-// (lightstyle.ts) unless a place label where clicking gives full points reads its name or a part of it ('Jona' for
-// Rapperswil-Jona). A longer name doesn't count: 'Oberbözberg' leaves Kirchbözberg as likely. OSM's tags can't tell, since
-// OpenFreeMap fills name:de from Wikidata. build-data.py runs it; run it again when LOCAL_NAMES or OWN_NAMES change, or
-// OpenFreeMap's labels.
+// (lightstyle.ts) unless a city, town, village or hamlet label where clicking gives full points reads its name, its name
+// and more ('Küssnacht am Rigi') or a part of it ('Jona' for Rapperswil-Jona). Other longer names don't count:
+// 'Oberbözberg' leaves Kirchbözberg as likely. build-data.py runs it; run it again when OpenFreeMap's labels change.
 // Usage: node tools/label-gemeinden.mjs [--dry]
 import fs from 'node:fs';
 import { PbfReader } from 'pbf';
 import { VectorTile } from '@mapbox/vector-tile';
 
 const TOWNS = new URL('../src/data/towns.json', import.meta.url);
-const STYLE = new URL('../src/lightstyle.ts', import.meta.url);
 const Z = 13; // z12 drops hamlets in dense areas
 const RADIUS_KM = 0.5; // geo.ts: full points
 
 const data = JSON.parse(fs.readFileSync(TOWNS));
-const style = fs.readFileSync(STYLE, 'utf8');
-// the style's NAME expression: these show OSM's name, the rest name:de
-const ownName = new Set(['LOCAL_NAMES', 'OWN_NAMES'].flatMap(k =>
-  [...style.match(new RegExp(`const ${k} = \\[([^\\]]*)\\]`))[1].matchAll(/(['"])(.*?)\1/g)].map(m => m[2])));
 
 const labels = await getLabels();
 const changed = [];
 for (const t of data.towns) {
   const [name, , lat, lon, , flag = 0, seat] = t;
   const wanted = getNameKeys(name);
-  const unlabeled = labels.some(l => getKm(lat, lon, l.lat, l.lon) <= RADIUS_KM && wanted.has(squash(stripQualifier(l.text)))) ? 0 : 1;
+  const full = new RegExp(`^${RegExp.escape(stripQualifier(name))}[ -]`);
+  const unlabeled = labels.some(l => getKm(lat, lon, l.lat, l.lon) <= RADIUS_KM &&
+    (wanted.has(squash(stripQualifier(l.text))) || full.test(l.text))) ? 0 : 1;
   if (unlabeled !== flag) changed.push(`${unlabeled ? '+' : '-'} ${name}`);
   t.length = 5;
   if (seat) t.push(unlabeled, seat);
@@ -52,10 +48,9 @@ async function getLabels() {
       const layer = new VectorTile(new PbfReader(new Uint8Array(await res.arrayBuffer()))).layers.place;
       for (let i = 0; i < (layer?.length ?? 0); i++) {
         const f = layer.feature(i), p = f.properties;
-        if (!p.name || !['city', 'town', 'village', 'hamlet', 'suburb'].includes(p.class)) continue;
+        if (!p.name || !['city', 'town', 'village', 'hamlet'].includes(p.class)) continue;
         const [lon, lat] = f.toGeoJSON(x, y, Z).geometry.coordinates;
-        const text = ownName.has(p.name) ? p.name : p['name:de'] ?? p.name;
-        found.set(`${text}|${lat.toFixed(4)}|${lon.toFixed(4)}`, { text, lat, lon }); // tiles overlap at the edges
+        found.set(`${p.name}|${lat.toFixed(4)}|${lon.toFixed(4)}`, { text: p.name, lat, lon }); // tiles overlap at the edges
       }
     }
   }));
@@ -75,7 +70,7 @@ function stripQualifier(s) {
 }
 
 function squash(s) {
-  return s.toLowerCase().replace(/\b(sankt|saint)\b/g, 'st').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
+  return s.toLowerCase().replace(/\b(sankt|saint)\b/g, 'st').replace(/œ/g, 'oe').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
 }
 
 function getTileX(lon) {

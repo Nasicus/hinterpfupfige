@@ -223,7 +223,7 @@ def load_place_grid():
         pop = int(pop_s) if pop_s.isdigit() else 0
         inames = {tags.get(k, "") for k in NAME_TAGS} - {""}
         ikeys = {k for n in inames for k in name_keys(n)}
-        label = tags.get("name:de") or tags["name"]  # as on the light map (lightstyle.ts)
+        label = tags["name"]  # as on the light map (lightstyle.ts)
         item = (e_km, n_km, PLACE_RANK[pl], pop, nd["lon"], nd["lat"], ikeys, label)
         pgrid.setdefault((int(e_km // 5), int(n_km // 5)), []).append(item)
     return pgrid
