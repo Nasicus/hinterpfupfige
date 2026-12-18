@@ -36,7 +36,7 @@ const filterRoads = (classes: string[]): ExpressionSpecification =>
   ['all', ['match', ['get', 'class'], classes, true, false], ['!=', ['get', 'brunnel'], 'tunnel']];
 const excludeNameWith = (word: string): ExpressionSpecification => ['!', ['in', word, ['downcase', ['to-string', ['get', 'name']]]]];
 // Gemeinden the map doesn't name at their pin (tools/label-gemeinden.mjs), mostly merged ones named after a valley or
-// region (Surses at Tinizong, Hautemorges at Apples): their name goes under the seat's, which stays.
+// region (Surses at Tinizong, Hautemorges at Apples): their name goes under the seat's.
 const UNLABELED = {
   type: 'FeatureCollection' as const,
   features: T.filter(t => t.unlabeled).map(t => ({
@@ -44,8 +44,8 @@ const UNLABELED = {
   })),
 };
 
-// under the seat's label, else above; listed before OSM's labels, so those are placed first and stay.
-// Not while a game marker names the town (hideGemeindeLabels).
+// under the seat's label, else above. Listed after the villages, so it's placed first and they yield (Châteauneuf to
+// Conthey). Not while a game marker names the town (hideGemeindeLabels).
 const GEMEINDE_LABEL: LayerSpecification = {
   id: 'gemeinde', type: 'symbol', source: 'unlabeled', minzoom: 9, filter: ['!', ['in', ['get', 'name'], ['global-state', 'hidden']]],
   layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': interpolate(9, 12, 14, 14), 'text-padding': 3,
@@ -136,10 +136,10 @@ export const LIGHT_STYLE: StyleSpecification = {
       filter: ['all', ['match', ['get', 'class'], ['suburb', 'quarter'], true, false], ['!', ['in', 'Kreis ', NAME]]],
       layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': interpolate(11, 11, 14, 13), 'text-padding': 3 },
       paint: { 'text-color': C.quarterText, ...HALO } },
-    GEMEINDE_LABEL,
     { id: 'village', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 9, filter: ['==', ['get', 'class'], 'village'],
       layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': interpolate(9, 12, 14, 14), 'text-padding': 3 },
       paint: { 'text-color': C.textSoft, ...HALO } },
+    GEMEINDE_LABEL,
     { id: 'town', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 7, filter: ['==', ['get', 'class'], 'town'],
       layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': interpolate(7, 12, 12, 15), 'text-padding': 3 },
       paint: { 'text-color': C.text, ...HALO } },
