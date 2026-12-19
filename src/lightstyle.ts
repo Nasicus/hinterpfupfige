@@ -32,9 +32,13 @@ const excludeNameWith = (word: string): ExpressionSpecification => ['!', ['in', 
 const pins = LABELS.pins as [number, string, number][];
 const own: Record<string, number> = LABELS.own;
 
+// the pin's label reads the Gemeinde's name where OSM's adds to it: Cossonay, not Cossonay-Ville
+const PLACE_NAME = ['match', ['id'], ...pins.filter(([id]) => LABELS.longer.includes(id)).flatMap(([id, name]) => [id, name]), NAME] as
+  ExpressionSpecification;
+
 // Which label wins a collision: a Gemeinde's that came in further out, then the bigger one's, then the villages that aren't
 // one. So zooming in doesn't hide a Gemeinde for one that only just came in. MapLibre's own order is the tiles', which
-// shifts with the zoom: Cossonay-Ville lost to the smaller La Chaux at Leaflet 12 only.
+// shifts with the zoom: Cossonay lost to the smaller La Chaux at Leaflet 12 only.
 const RANKS = new Map(T.map(t => [t.name, t.i]));
 const LABEL_ORDER = ['match', ['id'],
   ...pins.flatMap(([id, name, zoom]) => [id, zoom + RANKS.get(name)! / T.length]), 99] as ExpressionSpecification;
@@ -146,16 +150,16 @@ export const LIGHT_STYLE: StyleSpecification = {
       layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': interpolate(11, 11, 14, 13), 'text-padding': 3 },
       paint: { 'text-color': C.quarterText, ...HALO } },
     { id: 'village', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 9, filter: ['==', ['get', 'class'], 'village'],
-      layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': interpolate(9, 12, 14, 14), 'text-padding': 3,
+      layout: { 'text-field': PLACE_NAME, 'text-font': ['Noto Sans Regular'], 'text-size': interpolate(9, 12, 14, 14), 'text-padding': 3,
         'symbol-sort-key': LABEL_ORDER },
       paint: { 'text-color': C.textSoft, ...HALO } },
     GEMEINDE_LABEL,
     { id: 'town', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 7, filter: ['==', ['get', 'class'], 'town'],
-      layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': interpolate(7, 12, 12, 15), 'text-padding': 3,
+      layout: { 'text-field': PLACE_NAME, 'text-font': ['Noto Sans Regular'], 'text-size': interpolate(7, 12, 12, 15), 'text-padding': 3,
         'symbol-sort-key': LABEL_ORDER },
       paint: { 'text-color': C.text, ...HALO } },
     { id: 'city', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 5, filter: ['==', ['get', 'class'], 'city'],
-      layout: { 'text-field': NAME, 'text-font': ['Noto Sans Bold'], 'text-size': interpolate(5, 12, 12, 18), 'symbol-sort-key': LABEL_ORDER },
+      layout: { 'text-field': PLACE_NAME, 'text-font': ['Noto Sans Bold'], 'text-size': interpolate(5, 12, 12, 18), 'symbol-sort-key': LABEL_ORDER },
       paint: { 'text-color': C.text, ...HALO } },
     { id: 'country-label', type: 'symbol', source: 'omt', 'source-layer': 'place', maxzoom: 9, filter: ['==', ['get', 'class'], 'country'],
       layout: { 'text-field': GERMAN, 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-transform': 'uppercase', 'text-letter-spacing': 0.15 },

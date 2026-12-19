@@ -4,6 +4,7 @@
 //   id, with the Gemeinde and the tile zoom the label first comes in. Its name, its name and more ('Küssnacht am Rigi') or
 //   a part of it ('Jona' for Rapperswil-Jona) count. Other longer names don't: 'Oberbözberg' leaves Kirchbözberg as likely.
 //   Hamlets don't either, they only show from Leaflet 14.
+// - longer: the pin labels that read its name and more, by feature id: the map shows the Gemeinde's name there.
 // - own: the Gemeinden without such a label, with the zoom their own label shows from: the tile zoom that first has a
 //   village near the pin, so it comes with the villages around it instead of naming small Gemeinden further out.
 // build-data.py runs it; run it again when OpenFreeMap's labels change.
@@ -26,27 +27,34 @@ const places = byZoom.at(-1);
 const shown = byZoom.map(found => new Set(found.map(p => p.id)));
 const pins = new Map();
 const own = {};
+const longer = [];
 for (const t of towns) {
   const [name, , lat, lon, pop] = t;
   const p = getPinPlace(t);
   if (!p) own[name] = getOwnLabelZoom(lat, lon, pop);
   // one label for two Gemeinden would break the style's match: the bigger one's, towns are sorted by population
-  else if (!pins.has(p.id)) pins.set(p.id, [p.id, name, ZOOMS[shown.findIndex(ids => ids.has(p.id))]]);
+  else if (!pins.has(p.id)) {
+    pins.set(p.id, [p.id, name, ZOOMS[shown.findIndex(ids => ids.has(p.id))]]);
+    if (p.longer) longer.push(p.id);
+  }
 }
-const labels = { own, pins: [...pins.values()] };
+const labels = { own, pins: [...pins.values()], longer };
 
 const changed = [...new Set([...Object.keys(was.own), ...Object.keys(labels.own)])]
   .filter(name => was.own[name] !== labels.own[name]).map(name => `${name}: ${was.own[name] ?? 0} → ${labels.own[name] ?? 0}`);
-console.log(changed.join('\n') || 'no own label change', `\n${pins.size} pin labels, were ${was.pins.length}`);
+console.log(changed.join('\n') || 'no own label change', `\n${pins.size} pin labels, were ${was.pins.length}`,
+  `\nlonger: ${places.filter(p => longer.includes(p.id)).map(p => p.name).join(', ')}`);
 if (!process.argv.includes('--dry')) fs.writeFileSync(LABELS, JSON.stringify(labels));
 
-// the nearest place whose label names the Gemeinde (Erlinsbach AG and SO are 400 m apart)
+// the nearest place whose label names the Gemeinde (Erlinsbach AG and SO are 400 m apart); one with nothing more
+// ('Vechigen', not 'Vechigen Dorf') first
 function getPinPlace([name, , lat, lon]) {
   const wanted = getNameKeys(name);
   const full = new RegExp(`^${RegExp.escape(stripQualifier(name))}[ -]`);
-  const near = places.filter(p => getKm(lat, lon, p.lat, p.lon) <= RADIUS_KM &&
-    (wanted.has(squash(stripQualifier(p.name))) || full.test(p.name)));
-  return near.sort((a, b) => getKm(lat, lon, a.lat, a.lon) - getKm(lat, lon, b.lat, b.lon))[0];
+  const near = places.filter(p => getKm(lat, lon, p.lat, p.lon) <= RADIUS_KM)
+    .map(p => ({ ...p, longer: !wanted.has(squash(stripQualifier(p.name))) }))
+    .filter(p => !p.longer || full.test(p.name));
+  return near.sort((a, b) => a.longer - b.longer || getKm(lat, lon, a.lat, a.lon) - getKm(lat, lon, b.lat, b.lon))[0];
 }
 
 // the first zoom with a village near the pin; without one, when OSM's labels name Gemeinden of its size (9 in 10 over
