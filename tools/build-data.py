@@ -529,7 +529,7 @@ def main():
 
     for t in towns:
         if seat := get_seat(t[3], t[2], t[0], pgrid):
-            t.extend([0, seat])  # the 0 (own label zoom) is label-gemeinden.mjs's
+            t.append(seat)
 
     towns.sort(key=lambda t: -t[4])
     data = {"year": int(YEAR), "towns": towns, "codes": CODES, "cnames": CNAMES}

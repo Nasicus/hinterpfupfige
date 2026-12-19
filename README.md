@@ -39,7 +39,7 @@ Decisions are in [PLAN.md](PLAN.md), ideas in [GitHub issues](https://github.com
 - **Maps:** our own style (`src/lightstyle.ts`) on [OpenFreeMap](https://openfreemap.org) vector tiles (© [OpenMapTiles](https://www.openmaptiles.org), [OpenStreetMap](https://www.openstreetmap.org/copyright)) with swisstopo relief, plus [OpenStreetMap](https://www.openstreetmap.org/copyright), Google Maps (Map Tiles API) and [swisstopo](https://www.swisstopo.admin.ch), loaded at runtime; none of their tiles are in this repo.
 
 ## License
-The code is [MIT](LICENSE). Not covered: `src/data/towns.json`, which as it holds OpenStreetMap data is under the
-[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) (sources: see Data);
+The code is [MIT](LICENSE). Not covered: `src/data/towns.json` and `src/data/labels.json`, which as they hold
+OpenStreetMap data are under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) (sources: see Data);
 `src/data/cantons.json`, BFS GEOSTAT geodata under its source's terms; and
 `public/google-maps-logo.svg`, Google's trademark, shown unmodified as the Map Tiles API requires.

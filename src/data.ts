@@ -1,13 +1,12 @@
 import type L from 'leaflet';
 import raw from './data/towns.json';
 
-export type Town = { i: number; name: string; c: number; lat: number; lon: number; pop: number; ownLabelZoom: number; seat?: string };
+export type Town = { i: number; name: string; c: number; lat: number; lon: number; pop: number; seat?: string };
 
-// [name, canton index, lat, lon, population, MapLibre zoom from which the light map names it with its own label (0 = OSM's
-// label at the pin does), village the pin sits on if it isn't named after the Gemeinde (seat)], sorted by population
-// desc. Names are unique.
-export const T: Town[] = (raw.towns as [string, number, number, number, number, number?, string?][]).map(([name, c, lat, lon, pop, z = 0, seat], i) => ({
-  i, name, c, lat, lon, pop, ownLabelZoom: z, seat,
+// [name, canton index, lat, lon, population, village the pin sits on if it isn't named after the Gemeinde (seat)], sorted
+// by population desc. Names are unique.
+export const T: Town[] = (raw.towns as [string, number, number, number, number, string?][]).map(([name, c, lat, lon, pop, seat], i) => ({
+  i, name, c, lat, lon, pop, seat,
 }));
 const SEATED = new Map(T.filter(t => t.seat).map(t => [t.name, t]));
 

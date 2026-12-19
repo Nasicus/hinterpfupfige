@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Sets the own-label zoom in src/data/towns.json from what the light map really shows: a Gemeinde gets its own label
-// (lightstyle.ts) unless a city, town or village label where clicking gives full points reads its name, its name and more
-// ('Küssnacht am Rigi') or a part of it ('Jona' for Rapperswil-Jona). Other longer names don't count: 'Oberbözberg'
-// leaves Kirchbözberg as likely. Hamlets don't either, they only show from Leaflet 14.
-// The own label shows from the tile zoom that first has a village near the pin, so it comes with the villages around it
-// instead of naming small Gemeinden further out than the rest.
+// Writes src/data/labels.json for the light map (lightstyle.ts) from what OpenFreeMap's tiles really show:
+// - pins: the city, town or village label that names a Gemeinde at its pin (where clicking gives full points), by feature
+//   id, with the Gemeinde and the tile zoom the label first comes in. Its name, its name and more ('Küssnacht am Rigi') or
+//   a part of it ('Jona' for Rapperswil-Jona) count. Other longer names don't: 'Oberbözberg' leaves Kirchbözberg as likely.
+//   Hamlets don't either, they only show from Leaflet 14.
+// - own: the Gemeinden without such a label, with the zoom their own label shows from: the tile zoom that first has a
+//   village near the pin, so it comes with the villages around it instead of naming small Gemeinden further out.
 // build-data.py runs it; run it again when OpenFreeMap's labels change.
 // Usage: node tools/label-gemeinden.mjs [--dry]
 import fs from 'node:fs';
@@ -12,39 +13,47 @@ import { PbfReader } from 'pbf';
 import { VectorTile } from '@mapbox/vector-tile';
 
 const TOWNS = new URL('../src/data/towns.json', import.meta.url);
-const Z = 13;
+const LABELS = new URL('../src/data/labels.json', import.meta.url);
+const ZOOMS = [9, 10, 11, 12, 13]; // MapLibre zoom = tile zoom
 const RADIUS_KM = 0.5; // geo.ts: full points
 
-const data = JSON.parse(fs.readFileSync(TOWNS));
+const { towns } = JSON.parse(fs.readFileSync(TOWNS));
+const was = fs.existsSync(LABELS) ? JSON.parse(fs.readFileSync(LABELS)) : { own: {}, pins: [] };
 const tpl = (await (await fetch('https://tiles.openfreemap.org/planet')).json()).tiles[0];
 
-const places = await getPlaces(Z, data.towns);
-const own = data.towns.filter(([name, , lat, lon]) => {
+const byZoom = await Promise.all(ZOOMS.map(z => getPlaces(z, towns)));
+const places = byZoom.at(-1);
+const shown = byZoom.map(found => new Set(found.map(p => p.id)));
+const pins = new Map();
+const own = {};
+for (const t of towns) {
+  const [name, , lat, lon, pop] = t;
+  const p = getPinPlace(t);
+  if (!p) own[name] = getOwnLabelZoom(lat, lon, pop);
+  // one label for two Gemeinden would break the style's match: the bigger one's, towns are sorted by population
+  else if (!pins.has(p.id)) pins.set(p.id, [p.id, name, ZOOMS[shown.findIndex(ids => ids.has(p.id))]]);
+}
+const labels = { own, pins: [...pins.values()] };
+
+const changed = [...new Set([...Object.keys(was.own), ...Object.keys(labels.own)])]
+  .filter(name => was.own[name] !== labels.own[name]).map(name => `${name}: ${was.own[name] ?? 0} → ${labels.own[name] ?? 0}`);
+console.log(changed.join('\n') || 'no own label change', `\n${pins.size} pin labels, were ${was.pins.length}`);
+if (!process.argv.includes('--dry')) fs.writeFileSync(LABELS, JSON.stringify(labels));
+
+// the nearest place whose label names the Gemeinde (Erlinsbach AG and SO are 400 m apart)
+function getPinPlace([name, , lat, lon]) {
   const wanted = getNameKeys(name);
   const full = new RegExp(`^${RegExp.escape(stripQualifier(name))}[ -]`);
-  return !places.some(p => getKm(lat, lon, p.lat, p.lon) <= RADIUS_KM &&
+  const near = places.filter(p => getKm(lat, lon, p.lat, p.lon) <= RADIUS_KM &&
     (wanted.has(squash(stripQualifier(p.name))) || full.test(p.name)));
-});
-const zooms = [9, 10, 11, 12]; // MapLibre zoom = tile zoom
-const lower = await Promise.all(zooms.map(z => getPlaces(z, own)));
-
-const changed = [];
-for (const t of data.towns) {
-  const [name, , lat, lon, pop, was = 0, seat] = t;
-  const zoom = own.includes(t) ? getOwnLabelZoom(lat, lon, pop) : 0;
-  if (zoom !== was) changed.push(`${name}: ${was} → ${zoom}`);
-  t.length = 5;
-  if (seat) t.push(zoom, seat);
-  else if (zoom) t.push(zoom);
+  return near.sort((a, b) => getKm(lat, lon, a.lat, a.lon) - getKm(lat, lon, b.lat, b.lon))[0];
 }
-console.log(changed.join('\n') || 'no change');
-if (!process.argv.includes('--dry')) fs.writeFileSync(TOWNS, JSON.stringify(data));
 
 // the first zoom with a village near the pin; without one, when OSM's labels name Gemeinden of its size (9 in 10 over
 // 4000 inhabitants by z10)
 function getOwnLabelZoom(lat, lon, pop) {
-  const i = [...lower, places].findIndex(found => found.some(p => getKm(lat, lon, p.lat, p.lon) <= RADIUS_KM));
-  return i < 0 ? (pop >= 4000 ? 10 : 11) : [...zooms, Z][i];
+  const i = byZoom.findIndex(found => found.some(p => getKm(lat, lon, p.lat, p.lon) <= RADIUS_KM));
+  return i < 0 ? (pop >= 4000 ? 10 : 11) : ZOOMS[i];
 }
 
 // city, town and village labels in the tiles around the towns' pins
@@ -67,7 +76,7 @@ async function getPlaces(z, towns) {
         const f = layer.feature(i), p = f.properties;
         if (!p.name || !['city', 'town', 'village'].includes(p.class)) continue;
         const [lon, lat] = f.toGeoJSON(x, y, z).geometry.coordinates;
-        found.set(`${p.name}|${lat.toFixed(4)}|${lon.toFixed(4)}`, { name: p.name, lat, lon }); // tiles overlap at the edges
+        found.set(f.id, { id: f.id, name: p.name, lat, lon }); // tiles overlap at the edges
       }
     }
   }));
