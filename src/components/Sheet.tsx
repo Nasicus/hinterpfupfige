@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { useT } from '../i18n';
 
 const DRAG_PX = 6; // less is a tap on the handle
@@ -17,7 +17,6 @@ export function Sheet({ peek, children, open, onOpenChange, onPeekResize }: {
   const peekRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; h: number; dy: number; moved: boolean } | null>(null);
   const dragged = useRef(false);
-  const touched = useRef(false);
 
   useEffect(() => {
     const el = peekRef.current!;
@@ -40,16 +39,15 @@ export function Sheet({ peek, children, open, onOpenChange, onPeekResize }: {
     </aside>
   );
 
-  // a touch tap only closes: one meant for the button just below kept opening the sheet
-  function handleClick() {
-    if (!dragged.current && (open || !touched.current)) onOpenChange(!open);
-    touched.current = false; // a later keyboard click has no pointerdown to reset it
+  // a pointer opens the sheet only by dragging: taps meant for the button just below kept opening it.
+  // detail 0 is a keyboard click.
+  function handleClick(e: MouseEvent) {
+    if (!dragged.current && (open || e.detail === 0)) onOpenChange(!open);
   }
 
   function handlePointerDown(e: PointerEvent<HTMLButtonElement>) {
     e.currentTarget.setPointerCapture(e.pointerId);
     dragged.current = false; // not every drag ends in a click that would reset it
-    touched.current = e.pointerType === 'touch' && (e.width > 0 || e.height > 0); // VoiceOver's double-tap is a 0×0 touch
     drag.current = { y: e.clientY, h: sheetRef.current!.offsetHeight, dy: 0, moved: false };
   }
 
