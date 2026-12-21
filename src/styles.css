@@ -299,7 +299,7 @@ path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-do
 /* canton mode: the canton under the pin, in the sign's blue: red would read as wrong. Once picked, only the outline: the town is still to be found.
    answer: the canton of the town tapped in the summary, any mode. Blue too: green would read as guessed right */
 path.m-canton { fill: var(--map-hl); fill-opacity: .12; stroke: var(--map-hl); stroke-width: 2; stroke-opacity: .8; }
-path.m-canton.good, path.m-canton.bad, path.m-canton.answer { fill: none; stroke-width: 3; stroke-opacity: 1; }
+path.m-canton.good, path.m-canton.bad, path.m-canton.answer { fill: none; stroke-opacity: 1; }
 path.m-canton.good { stroke: #1b8a4c; } path.m-canton.bad { stroke: #c23a2c; }
 @keyframes pop { from { transform: scale(0); } }
 
