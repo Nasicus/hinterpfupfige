@@ -19,6 +19,7 @@ export const MAX_POINTS = 1000; // per Gemeinde, before the canton bonus
 const getPoints = (d: number) => d <= 0.5 ? MAX_POINTS : Math.round(MAX_POINTS * Math.exp(-(d - 0.5) / 20));
 export const HINT_MULT = [1, 0.7, 0.5, 0.35, 0.25]; // index = neighbours revealed
 export const HINT_COST_PCT = 30; // what each of them takes off the points left, rounded
+export const HINT_WORTH_KM = 7; // a hint pays off once it brings the pin this much closer: 20 * ln(1 / 0.7)
 export const CANTON_BONUS = 250; // canton mode: the right canton, clicked before the town; hints don't touch it
 // within one canton there's nothing to pick
 export const hasCantonStep = (s: { cantonStep?: boolean; canton: string }) => !!s.cantonStep && !s.canton;

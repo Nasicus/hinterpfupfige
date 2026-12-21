@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { attachBasemap, escapeHtml, hideGemeindeLabels } from '../basemap';
 import { CANTON_SHAPES, findCanton } from '../cantonShapes';
 import { BASEMAPS, CNAMES, CODES, getPinName, getSeat, T } from '../data';
-import { CANTON_BONUS, compareTallies, formatClock, formatNumber, getTally, HINT_COST_PCT, HINT_MULT, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getDistance, type Guess, type Pt, type Snap } from '../geo';
+import { CANTON_BONUS, compareTallies, formatClock, formatNumber, getTally, HINT_COST_PCT, HINT_MULT, HINT_WORTH_KM, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getDistance, type Guess, type Pt, type Snap } from '../geo';
 import { LangSelect, useT } from '../i18n';
 import { useTitle } from '../router';
 import { isSoundOn, playBeep, setSoundOn, unlockAudio } from '../sound';
@@ -21,6 +21,7 @@ const DOUBLE_TAP_MS = 400; // quicker than this is a double-tap or double-click,
 const BASE_KEY = 'hp:basemap'; // only an explicit pick
 let failedBase = ''; // later games start on OSM instead of failing again, until a reload or a pick of that map
 const PIN_KEY = 'hp:pinFirst'; // '0': a mouse click guesses right away
+const HINTS_KNOWN_KEY = 'hp:hintsKnown'; // took a hint once, or was told about them
 const COUNT_MARKS = [15, 10, 5, 4, 3, 2, 1]; // seconds left that flash over the map and beep; the clock turns red at the first mark
 const PHONE = '(max-width: 860px) and (orientation: portrait)'; // landscape phones get the rail: a sheet would leave no map
 const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
@@ -57,6 +58,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   const [phase, setPhase] = useState<Phase>(saved.length >= towns.length ? 'done' : 'ask');
   const [hint, setHint] = useState(() => saved.length < towns.length ? getSavedHint(timerKey, saved.length) : 0);
   const [picked, setPicked] = useState(() => getSavedCanton(timerKey, saved.length)); // canton clicked for this town, -1 = outside
+  const [hintTipAt, setHintTipAt] = useState<number | null>(null); // the town whose reveal explains hints
   const pickedAt = useRef(0);
   const [cantonFlash, setCantonFlash] = useState(0); // when the canton result went up, 0 = gone
   const [pending, setPending] = useState<Pt | null>(null);
@@ -403,6 +405,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       </div>
       {o && <p className="oppline"><i className="lg-o" />{opponent!.name}: <b className={getTone(o.pts)}>{o.pts ? '+' + formatNumber(o.pts) : '0'}</b>
         <span>{o.g ? t.kmOff(formatKm(o.d!)) : o.timedOut ? t.timeUpShort : t.skipped} · {formatSecs(o.ms)}{o.hint > 0 && ` · ${t.hintsUsed(o.hint)}`}{o.cantonRight !== undefined && ` · ${getCantonText(o)}`}</span></p>}
+      {hintTipAt === i && <p className="tip">{t.hintTip(HINT_COST_PCT, HINT_WORTH_KM)}</p>}
       <div className="actions">
         <button className="btn primary" onClick={advance} disabled={save !== 'idle'}>{isLast ? t.seeSummary : t.nextTown} <kbd>{t.spaceKey}</kbd></button>
       </div>
@@ -565,6 +568,10 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     const r = scoreGuess(town, step === 'canton' ? null : p, hint, limitMs ? Math.min(elapsed, limitMs) : elapsed, timedOut, right);
     if (i === towns.length - 1) onDone?.([...results.slice(0, i), r]);
     clearTownProgress(timerKey, i);
+    if (!noHints && ['lost', 'timeUp'].includes(getVerdict(r)) && !localStorage.getItem(HINTS_KNOWN_KEY)) {
+      localStorage.setItem(HINTS_KNOWN_KEY, '1');
+      setHintTipAt(i);
+    }
     setResults(rs => [...rs.slice(0, i), r]);
     setPending(null);
     setSheetOpen(false);
@@ -593,6 +600,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     if (phase !== 'ask' || step === 'canton' || hintsLeft <= 0 || Date.now() - qStart < DOUBLE_TAP_MS) return;
     const h = hint + 1;
     setHint(h);
+    localStorage.setItem(HINTS_KNOWN_KEY, '1');
     if (timerKey) localStorage.setItem(`hp:qh:${timerKey}:${i}`, String(h));
     setToast({ name: pinName, nbs: town.nb.slice(0, h).map(getPinName) });
   }
