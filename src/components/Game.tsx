@@ -147,6 +147,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     hideGemeindeLabels([...named, ...nbs].map(x => x.name));
     for (const n of nbs) makeDot(n, 5, 'm-nb').bindTooltip(escapeHtml(getPinName(n)), makeTooltip('t-nb')).addTo(overlay);
     if (phase === 'done') {
+      if (shown != null) makeCanton(towns[shown].c, 'answer').addTo(overlay).bringToBack();
       towns.forEach((x, j) => {
         const r = results[j];
         if (!r) return;
@@ -158,10 +159,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       return;
     }
     const c = picked ?? (pending ? findCanton(pending) : -1);
-    if (cantonStep && c >= 0) {
-      const result = picked === null ? '' : cantonRight ? 'good' : 'bad';
-      L.polygon(CANTON_SHAPES[c], { className: 'm-canton ' + result, interactive: false }).addTo(overlay);
-    }
+    if (cantonStep && c >= 0) makeCanton(c, picked === null ? '' : cantonRight ? 'good' : 'bad').addTo(overlay).bringToBack();
     if (phase === 'ask') {
       if (pending) makeDot(pending, 9, 'm-pending').addTo(overlay);
       return;
@@ -671,6 +669,7 @@ function getHomeBounds(canton: string) {
 
 const makeTooltip = (cls: string): L.TooltipOptions => ({ permanent: true, direction: 'right', offset: [11, 0], className: 'tt ' + cls, interactive: false });
 const makeDot = (p: Pt, radius: number, cls: string) => L.circleMarker(toLatLng(p), { radius, className: cls, interactive: false });
+const makeCanton = (c: number, cls: string) => L.polygon(CANTON_SHAPES[c], { className: 'm-canton ' + cls, interactive: false });
 const makeLine = (a: Pt, b: Pt, cls: string) => L.polyline([toLatLng(a), toLatLng(b)], { className: 'm-line ' + cls, interactive: false });
 
 function useMediaQuery(query: string) {
