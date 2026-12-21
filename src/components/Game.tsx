@@ -157,9 +157,12 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       });
       return;
     }
+    const c = picked ?? (pending ? findCanton(pending) : -1);
+    if (cantonStep && c >= 0) {
+      const result = picked === null ? '' : cantonRight ? 'good' : 'bad';
+      L.polygon(CANTON_SHAPES[c], { className: 'm-canton ' + result, interactive: false }).addTo(overlay);
+    }
     if (phase === 'ask') {
-      const c = step === 'canton' && pending ? findCanton(pending) : -1; // the result shows under the name and flashes, not as a shape
-      if (c >= 0) L.polygon(CANTON_SHAPES[c], { className: 'm-canton', interactive: false }).addTo(overlay);
       if (pending) makeDot(pending, 9, 'm-pending').addTo(overlay);
       return;
     }
@@ -170,7 +173,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     }
     if (last?.g) { makeLine(last.g, town, '').addTo(overlay); makeDot(last.g, 7, 'm-guess').addTo(overlay); }
     makeDot(town, 9, 'm-target').bindTooltip(escapeHtml(getPinName(town)), makeTooltip('t-target')).addTo(overlay);
-  }, [phase, i, pending, results, opp, town, towns, last, opponent, step, shown]);
+  }, [phase, i, pending, results, opp, town, towns, last, opponent, cantonStep, picked, cantonRight, shown]);
 
   // ---------- clock, toast, keys ----------
   useEffect(() => {
@@ -563,7 +566,8 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       return;
     }
     if (p && !timedOut && Date.now() - pickedAt.current < DOUBLE_TAP_MS) return; // a double-click's second click on the town
-    const right = step === 'canton' ? !!p && findCanton(p) === town.c : cantonRight;
+    const c = step === 'canton' && p ? findCanton(p) : picked;
+    const right = cantonStep ? c === town.c : undefined;
     const elapsed = Date.now() - qStart;
     const r = scoreGuess(town, step === 'canton' ? null : p, hint, limitMs ? Math.min(elapsed, limitMs) : elapsed, timedOut, right);
     if (i === towns.length - 1) onDone?.([...results.slice(0, i), r]);
@@ -573,6 +577,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       setHintTipAt(i);
     }
     setResults(rs => [...rs.slice(0, i), r]);
+    setPicked(c);
     setPending(null);
     setSheetOpen(false);
     revealAt.current = Date.now();

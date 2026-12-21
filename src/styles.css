@@ -296,8 +296,10 @@ path.m-line.opp { stroke: var(--map-opp); }
 path.m-line.good { stroke: #1b8a4c; } path.m-line.mid { stroke: #b97c06; } path.m-line.bad { stroke: #c23a2c; }
 path.m-done { fill-opacity: 1; stroke: var(--map-halo); stroke-width: 2.5; stroke-opacity: 1; }
 path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-done.bad { fill: #c23a2c; }
-/* canton mode: the canton under the pin, in the sign's blue: red would read as wrong */
+/* canton mode: the canton under the pin, in the sign's blue: red would read as wrong. Once picked, only the outline: the town is still to be found */
 path.m-canton { fill: var(--map-hl); fill-opacity: .12; stroke: var(--map-hl); stroke-width: 2; stroke-opacity: .8; }
+path.m-canton.good, path.m-canton.bad { fill: none; stroke-width: 3; stroke-opacity: 1; }
+path.m-canton.good { stroke: #1b8a4c; } path.m-canton.bad { stroke: #c23a2c; }
 @keyframes pop { from { transform: scale(0); } }
 
 .leaflet-tooltip.tt {
