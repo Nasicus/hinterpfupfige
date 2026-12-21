@@ -215,6 +215,7 @@ b.good { color: var(--good); } b.mid { color: var(--mid); } b.bad { color: var(-
 }
 .btn:hover { border-color: var(--faint); }
 .btn:disabled { opacity: .5; cursor: default; }
+.btn small { font-size: 12.5px; font-weight: 500; color: var(--muted); }
 .btn.primary { background: var(--ink); color: var(--rail); border-color: var(--ink); }
 .btn.primary:hover:not(:disabled) { opacity: .9; }
 .btn:focus-visible, select:focus-visible, .lv button:focus-visible, .recap button:focus-visible, .rtowns a:focus-visible, input:focus-visible,

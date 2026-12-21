@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { attachBasemap, escapeHtml, hideGemeindeLabels } from '../basemap';
 import { CANTON_SHAPES, findCanton } from '../cantonShapes';
 import { BASEMAPS, CNAMES, CODES, getPinName, getSeat, T } from '../data';
-import { CANTON_BONUS, compareTallies, formatClock, formatNumber, getTally, HINT_MULT, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getDistance, type Guess, type Pt, type Snap } from '../geo';
+import { CANTON_BONUS, compareTallies, formatClock, formatNumber, getTally, HINT_COST_PCT, HINT_MULT, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getDistance, type Guess, type Pt, type Snap } from '../geo';
 import { LangSelect, useT } from '../i18n';
 import { useTitle } from '../router';
 import { isSoundOn, playBeep, setSoundOn, unlockAudio } from '../sound';
@@ -380,7 +380,9 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       </button>}
       {/* a mouse click must leave focus on the map: Space on a focused hint button would take another hint, not confirm the pin */}
       {/* disabled rather than gone: on phones the guess button would slide down into its slot */}
-      {!noHints && <button className="btn" onMouseDown={e => e.preventDefault()} onClick={giveHint} disabled={hintsLeft <= 0 || step === 'canton'}>{hint === 0 ? t.giveHint : t.anotherHint(hintsLeft)} <kbd>N</kbd></button>}
+      {!noHints && <button className="btn" onMouseDown={e => e.preventDefault()} onClick={giveHint} disabled={hintsLeft <= 0 || step === 'canton'}>
+        {hintsLeft <= 0 ? t.noHintsLeft : <>{hint === 0 ? t.giveHint : t.anotherHint} <small>−{HINT_COST_PCT}%</small></>} <kbd>N</kbd>
+      </button>}
     </div>;
   }
 
