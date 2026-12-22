@@ -145,7 +145,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     const named = phase === 'ask' ? [] : phase === 'reveal' ? [town] : towns.filter((_, j) => results[j]);
     const nbs = phase === 'ask' ? [] : phase === 'reveal' ? town.nb : shown == null ? [] : towns[shown].nb;
     hideGemeindeLabels([...named, ...nbs].map(x => x.name));
-    for (const n of nbs) makeDot(n, 5, 'm-nb').bindTooltip(escapeHtml(getPinName(n)), makeTooltip('t-nb')).addTo(overlay);
+    for (const n of nbs) makeDot(n, 5, 'm-nb').bindTooltip(`${escapeHtml(getPinName(n))}<span>${getCodeToAdd(n)}</span>`, makeTooltip('t-nb')).addTo(overlay);
     if (phase === 'done') {
       if (shown != null) makeCanton(towns[shown].c, 'answer').addTo(overlay).bringToBack();
       towns.forEach((x, j) => {
@@ -164,6 +164,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       if (pending) makeDot(pending, 9, 'm-pending').addTo(overlay);
       return;
     }
+    if (!cantonRight) makeCanton(town.c, 'answer').addTo(overlay).bringToBack(); // right: already outlined in green
     const o = opp?.[i];
     if (o?.g) {
       makeLine(o.g, town, 'opp').addTo(overlay);
@@ -472,7 +473,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   }
 
   function renderChips(withKm: boolean, count = Infinity) {
-    return <ul className="chips">{town.nb.slice(0, count).map(n => <li key={n.name}>{getPinName(n)}{withKm && <span>{formatKm(getDistance(n, town))}</span>}</li>)}</ul>;
+    return <ul className="chips">{town.nb.slice(0, count).map(n => <li key={n.name}>{getPinName(n)}{withKm && <span>{[getCodeToAdd(n), formatKm(getDistance(n, town))].filter(Boolean).join(' · ')}</span>}</li>)}</ul>;
   }
 
   // ---------- actions ----------
@@ -665,6 +666,13 @@ function clearTownProgress(timerKey: string | undefined, idx: number) {
 function getHomeBounds(canton: string) {
   const c = CODES.indexOf(canton);
   return c < 0 ? CH : L.latLngBounds(T.filter(t => t.c === c).map(toLatLng)).pad(0.12);
+}
+
+// the canton a neighbour is in, '' where its name already says so (Roggwil BE). Snapshots don't store it;
+// by position only for Gemeinden merged away since: the simplified outlines miss a few border villages.
+function getCodeToAdd(n: Pt & { name: string }) {
+  const code = CODES[T.find(x => x.name === n.name)?.c ?? findCanton(n)] ?? '';
+  return n.name.endsWith(' ' + code) ? '' : code;
 }
 
 const makeTooltip = (cls: string): L.TooltipOptions => ({ permanent: true, direction: 'right', offset: [11, 0], className: 'tt ' + cls, interactive: false });

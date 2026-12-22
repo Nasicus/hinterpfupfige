@@ -297,7 +297,7 @@ path.m-line.good { stroke: #1b8a4c; } path.m-line.mid { stroke: #b97c06; } path.
 path.m-done { fill-opacity: 1; stroke: var(--map-halo); stroke-width: 2.5; stroke-opacity: 1; }
 path.m-done.good { fill: #1b8a4c; } path.m-done.mid { fill: #b97c06; } path.m-done.bad { fill: #c23a2c; }
 /* canton mode: the canton under the pin, in the sign's blue: red would read as wrong. Once picked, only the outline: the town is still to be found.
-   answer: the canton of the town tapped in the summary, any mode. Blue too: green would read as guessed right */
+   answer: the canton of the town revealed, or tapped in the summary, any mode. Blue too: green would read as guessed right */
 path.m-canton { fill: var(--map-hl); fill-opacity: .12; stroke: var(--map-hl); stroke-width: 2; stroke-opacity: .8; }
 path.m-canton.good, path.m-canton.bad, path.m-canton.answer { fill: none; stroke-opacity: 1; }
 path.m-canton.good { stroke: #1b8a4c; } path.m-canton.bad { stroke: #c23a2c; }
@@ -310,6 +310,8 @@ path.m-canton.good { stroke: #1b8a4c; } path.m-canton.bad { stroke: #c23a2c; }
 .leaflet-tooltip.tt::before { display: none; }
 .tt.t-target { background: var(--map-hl); color: #fff; font: 700 14px/1.2 var(--f-sign); font-stretch: 94%; padding: 4px 9px; outline: 1.5px solid #fff; outline-offset: -4px; }
 .tt.t-nb { background: var(--map-halo); color: var(--map-hl); }
+.tt.t-nb span { margin-left: 4px; font-weight: 500; opacity: .75; }
+.tt.t-nb span:empty { display: none; }
 .tt.t-opp { background: var(--map-opp); color: #fff; }
 .tt.t-done { background: var(--map-halo); color: var(--map-ink); font-weight: 500; }
 .tt.t-done b { margin-left: 4px; font-variant-numeric: tabular-nums; }
