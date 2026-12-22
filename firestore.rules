@@ -100,7 +100,7 @@ service cloud.firestore {
 
       function isSettings(s) {
         let map = s.get('map', '');
-        return s.rounds is int && s.rounds <= 6 && s.minPop is int && s.timeLimit is int
+        return s.rounds is int && s.rounds <= 10 && s.minPop is int && s.timeLimit is int
           && map is string && map.size() <= 16 && s.get('cantonStep', false) is bool && s.get('noHints', false) is bool;
       }
 

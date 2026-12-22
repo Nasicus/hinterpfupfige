@@ -55,7 +55,7 @@ export function NewDuel({ uid, old }: { uid: string; old?: Duel }) {
           </>}
           <div className="eyebrow">{t.rounds}</div>
           <Segmented label={t.rounds} value={s.rounds} onChange={rounds => setS({ ...s, rounds })}
-            options={[1, 2, 3, 4, 5, 6].map(v => ({ value: v, label: v }))} />
+            options={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(v => ({ value: v, label: v }))} />
           <div className="eyebrow">{t.perRound}</div>
           <Segmented label={t.perRound} value={s.perRound} onChange={perRound => setS({ ...s, perRound })}
             options={[1, 3, 5, 10].map(v => ({ value: v, label: v }))} />
