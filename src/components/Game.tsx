@@ -3,7 +3,7 @@ import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { attachBasemap, escapeHtml, hideGemeindeLabels } from '../basemap';
 import { CANTON_SHAPES, findCanton } from '../cantonShapes';
-import { BASEMAPS, CNAMES, CODES, getPinName, getSeat, T } from '../data';
+import { BASEMAPS, CNAMES, CODES, getCodeToAdd, getPinName, getSeat, T } from '../data';
 import { CANTON_BONUS, compareTallies, formatClock, formatNumber, getTally, HINT_COST_PCT, HINT_MULT, HINT_WORTH_KM, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getDistance, type Guess, type Pt, type Snap } from '../geo';
 import { LangSelect, useT } from '../i18n';
 import { useTitle } from '../router';
@@ -145,7 +145,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     const named = phase === 'ask' ? [] : phase === 'reveal' ? [town] : towns.filter((_, j) => results[j]);
     const nbs = phase === 'ask' ? [] : phase === 'reveal' ? town.nb : shown == null ? [] : towns[shown].nb;
     hideGemeindeLabels([...named, ...nbs].map(x => x.name));
-    for (const n of nbs) makeDot(n, 5, 'm-nb').bindTooltip(`${escapeHtml(getPinName(n))}<span>${getCodeToAdd(n)}</span>`, makeTooltip('t-nb')).addTo(overlay);
+    for (const n of nbs) makeDot(n, 5, 'm-nb').bindTooltip(`${escapeHtml(getPinName(n))}<span>${getNeighbourCode(n)}</span>`, makeTooltip('t-nb')).addTo(overlay);
     if (phase === 'done') {
       if (shown != null) makeCanton(towns[shown].c, 'answer').addTo(overlay).bringToBack();
       towns.forEach((x, j) => {
@@ -457,7 +457,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
           const r = results[j];
           if (!r) return null;
           return <li key={j}><button onClick={() => showTown(j)}>
-            <span className="rn">{x.name}<small>{CODES[x.c]}</small></span>
+            <span className="rn">{x.name}<small>{getCodeToAdd(x.name, x.c)}</small></span>
             <span className="rk">{r.g ? formatKm(r.d!) : r.timedOut ? t.timeUpShort : t.skipped}</span>
             <span className="rt">{formatSecs(r.ms)}</span>
             <span className={'rp ' + getTone(r.pts)}>{r.pts}</span>
@@ -473,7 +473,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   }
 
   function renderChips(withKm: boolean, count = Infinity) {
-    return <ul className="chips">{town.nb.slice(0, count).map(n => <li key={n.name}>{getPinName(n)}{withKm && <span>{[getCodeToAdd(n), formatKm(getDistance(n, town))].filter(Boolean).join(' · ')}</span>}</li>)}</ul>;
+    return <ul className="chips">{town.nb.slice(0, count).map(n => <li key={n.name}>{getPinName(n)}{withKm && <span>{[getNeighbourCode(n), formatKm(getDistance(n, town))].filter(Boolean).join(' · ')}</span>}</li>)}</ul>;
   }
 
   // ---------- actions ----------
@@ -668,12 +668,9 @@ function getHomeBounds(canton: string) {
   return c < 0 ? CH : L.latLngBounds(T.filter(t => t.c === c).map(toLatLng)).pad(0.12);
 }
 
-// the canton a neighbour is in, '' where its name already says so (Roggwil BE). Snapshots don't store it;
-// by position only for Gemeinden merged away since: the simplified outlines miss a few border villages.
-function getCodeToAdd(n: Pt & { name: string }) {
-  const code = CODES[T.find(x => x.name === n.name)?.c ?? findCanton(n)] ?? '';
-  return n.name.endsWith(' ' + code) ? '' : code;
-}
+// snapshots don't store a neighbour's canton; by position only for Gemeinden merged away since: the simplified
+// outlines miss a few border villages
+const getNeighbourCode = (n: Pt & { name: string }) => getCodeToAdd(n.name, T.find(x => x.name === n.name)?.c ?? findCanton(n));
 
 const makeTooltip = (cls: string): L.TooltipOptions => ({ permanent: true, direction: 'right', offset: [11, 0], className: 'tt ' + cls, interactive: false });
 const makeDot = (p: Pt, radius: number, cls: string) => L.circleMarker(toLatLng(p), { radius, className: cls, interactive: false });

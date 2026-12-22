@@ -5,7 +5,7 @@ import { NameGate, Page } from '../components/Page';
 import { PushButton } from '../components/PushButton';
 import { RoundNotes } from '../components/RoundNotes';
 import { ShareButton } from '../components/ShareButton';
-import { CODES } from '../data';
+import { getCodeToAdd } from '../data';
 import {
   abandonDuel, acceptInvite, describe, getInviteLabel, startRound, getCopyId, getGuesses, getOutcome, getRoundWinner, getNextAction, getOpponent, hasPlayed, isRoundDone, getScoreboard, getTotals, useDuel, useMyDuels, type Duel,
 } from '../duel';
@@ -162,7 +162,7 @@ function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
               <ul className="rtowns">
                 {d.rounds[r].towns.map((town, j) => (
                   <li key={j}><Link to={`/d/${d.id}/r/${r + 1}/${j + 1}`}>
-                    <span>{town.name}<small>{CODES[town.c]}</small></span>
+                    <span>{town.name}<small>{getCodeToAdd(town.name, town.c)}</small></span>
                     <Cell g={me[j]} />
                     <Cell g={both ? them[j] : undefined} />
                   </Link></li>

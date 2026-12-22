@@ -25,6 +25,8 @@ export function getPinName(t: { name: string; lat: number; lon: number }) {
 // canton index = BFS canton number - 1
 export const CODES: string[] = raw.codes;
 export const CNAMES: string[] = raw.cnames;
+// the canton code to put after a town's name, '' where the name already ends in it (Roggwil BE)
+export const getCodeToAdd = (name: string, c: number) => name.endsWith(' ' + CODES[c]) ? '' : CODES[c] ?? '';
 export const DATA_YEAR: number = raw.year; // the Gemeinden as of that year
 
 export type LevelId = 'cities' | 'towns' | 'villages' | 'all';
