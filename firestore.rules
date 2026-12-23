@@ -26,6 +26,20 @@ service cloud.firestore {
         }
         allow read: if isOwner(uid);
         allow create, update: if isOwner(uid) && isTour(request.resource.data);
+
+        // one per guess; update only for a write tried again
+        match /plays/{play} {
+          function isPlay(d) {
+            return d.keys().hasOnly(['town', 'hardHints', 'cantonStep', 'timeLimit', 'pts', 'hint', 'ms', 'd', 'cantonRight', 'at'])
+              && d.town is string && d.town.size() <= 64
+              && d.hardHints is bool && d.cantonStep is bool && d.timeLimit is int
+              && d.pts is int && d.hint is int && d.ms is int
+              && (d.d == null || d.d is number) && (d.cantonRight == null || d.cantonRight is bool)
+              && d.at is timestamp;
+          }
+          allow read: if isOwner(uid);
+          allow create, update: if isOwner(uid) && isPlay(request.resource.data);
+        }
       }
 
       // push tokens per device (src/push.ts); only the sending function reads them

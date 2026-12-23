@@ -6,7 +6,7 @@ import { HintsPicker } from '../components/HintsPicker';
 import { Page } from '../components/Page';
 import { TimeLimitPicker } from '../components/TimeLimitPicker';
 import { TownsPicker } from '../components/TownsPicker';
-import { formatLimit, formatNumber, hasCantonStep, sample, toSnap, type Snap } from '../geo';
+import { formatLimit, formatNumber, hasCantonStep, sample, toSnap, type Guess, type Snap } from '../geo';
 import { useT } from '../i18n';
 import { useTitle } from '../router';
 import {
@@ -66,9 +66,10 @@ export function Tour({ uid }: { uid: string }) {
     startBatch(play!.scope, play!.timeLimit, true);
   }
 
-  function handleGuess(_: unknown, idx: number) {
-    const keys = getScopePool(play!.scope).map(toTownKey);
-    return markSeen(uid, play!.scope, toTownKey(play!.towns[idx]), keys, play!.timeLimit).then(done => { if (done) setFinished(true); });
+  function handleGuess(g: Guess, idx: number) {
+    const { scope, towns, timeLimit, hardHints } = play!;
+    const setup = { hardHints, cantonStep: hasCantonStep({ cantonStep, canton }), timeLimit };
+    return markSeen(uid, scope, toTownKey(towns[idx]), getScopePool(scope).map(toTownKey), setup, g).then(done => { if (done) setFinished(true); });
   }
 
   // unseen towns first; when none are left (e.g. after merging progress), the whole pool: the next guess completes the tour
