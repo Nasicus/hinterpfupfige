@@ -27,7 +27,7 @@ export function getToday() {
 }
 
 // a data rebuild changes the picks, so deploy one around midnight
-export const getDailyTowns = (day: string): Snap[] => sample(T, DAILY_TOWNS, makeRandom(day)).map(toSnap);
+export const getDailyTowns = (day: string): Snap[] => sample(T, DAILY_TOWNS, makeRandom(day)).map(town => toSnap(town, false));
 
 // mulberry32, seeded with the day's FNV-1a hash
 function makeRandom(seed: string) {

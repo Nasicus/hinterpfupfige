@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NameGate, Page, Segmented } from '../components/Page';
 import { TimeLimitPicker } from '../components/TimeLimitPicker';
 import { CantonStepPicker } from '../components/CantonStepPicker';
+import { HintsPicker } from '../components/HintsPicker';
 import { TownsPicker } from '../components/TownsPicker';
 import { BASEMAPS, fitMinPop, getPool } from '../data';
 import { createDuel, createRematch, DEFAULT_SETTINGS, getOpponent, useDuel, type Duel, type Settings } from '../duel';
@@ -14,10 +15,10 @@ const LAST_KEY = 'hp:lastSettings';
 
 // picked, not spread: an older browser's settings may carry fields duels no longer have, an older duel may lack some
 function toSettings(raw: Partial<Settings>): Settings {
-  const { rounds, perRound, minPop, canton, timeLimit, map, cantonStep, noHints } = { ...DEFAULT_SETTINGS, ...raw };
+  const { rounds, perRound, minPop, canton, timeLimit, map, cantonStep, noHints, hardHints } = { ...DEFAULT_SETTINGS, ...raw };
   return {
     rounds, perRound, canton, timeLimit, minPop: fitMinPop(minPop, canton), map: BASEMAPS.some(b => b.id === map) ? map : '',
-    cantonStep: cantonStep === true, noHints: noHints === true,
+    cantonStep: cantonStep === true, noHints: noHints === true, hardHints: hardHints === true,
   };
 }
 
@@ -68,9 +69,8 @@ export function NewDuel({ uid, old }: { uid: string; old?: Duel }) {
             {n < total && t.poolTooSmall}
           </p>
           {!s.canton && <CantonStepPicker value={!!s.cantonStep} onChange={cantonStep => setS({ ...s, cantonStep })} />}
-          <div className="eyebrow">{t.hints}</div>
-          <Segmented label={t.hints} value={s.noHints ? 'off' : 'on'} onChange={v => setS({ ...s, noHints: v === 'off' })}
-            options={[{ value: 'on', label: t.on }, { value: 'off', label: t.off }]} />
+          <HintsPicker value={s.noHints ? 'off' : s.hardHints ? 'hard' : 'easy'} modes={['easy', 'hard', 'off']}
+            onChange={v => setS({ ...s, noHints: v === 'off', hardHints: v === 'hard' })} />
           <div className="eyebrow">{t.map}</div>
           <Segmented label={t.map} value={s.map ?? ''} onChange={map => setS({ ...s, map })} columns={3}
             options={[{ value: '', label: t.anyMap }, ...BASEMAPS.map(b => ({ value: b.id, label: b.label }))]} />

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { takeCantonFromUrl } from '../cantons';
 import { CantonStepPicker } from '../components/CantonStepPicker';
 import { Game } from '../components/Game';
+import { HintsPicker } from '../components/HintsPicker';
 import { Page } from '../components/Page';
 import { TimeLimitPicker } from '../components/TimeLimitPicker';
 import { TownsPicker } from '../components/TownsPicker';
@@ -15,7 +16,7 @@ import {
 
 const BATCH = 10;
 
-type Play = { n: number; scope: string; timeLimit: number; towns: Snap[]; bySettings: boolean };
+type Play = { n: number; scope: string; timeLimit: number; towns: Snap[]; hardHints: boolean; bySettings: boolean };
 
 export function Tour({ uid }: { uid: string }) {
   const t = useT();
@@ -39,7 +40,10 @@ export function Tour({ uid }: { uid: string }) {
       timeLimit={play.timeLimit}
       cantonStep={hasCantonStep({ cantonStep, canton })}
       sheetOpenAtStart={play.bySettings}
-      settings={!canton && <CantonStepPicker value={cantonStep} onChange={handleCantonStep} />}
+      settings={<>
+        {!canton && <CantonStepPicker value={cantonStep} onChange={handleCantonStep} />}
+        <HintsPicker value={play.hardHints ? 'hard' : 'easy'} modes={['easy', 'hard']} onChange={v => handleHardHints(v === 'hard')} />
+      </>}
       onGuess={handleGuess}
       onNext={() => startBatch(play.scope, play.timeLimit)}
       doneActions={<>
@@ -57,6 +61,11 @@ export function Tour({ uid }: { uid: string }) {
     startBatch(play!.scope, play!.timeLimit, true);
   }
 
+  function handleHardHints(hardHints: boolean) {
+    localStorage.setItem(TOUR_KEY, JSON.stringify({ ...getTourSettings(), hardHints }));
+    startBatch(play!.scope, play!.timeLimit, true);
+  }
+
   function handleGuess(_: unknown, idx: number) {
     const keys = getScopePool(play!.scope).map(toTownKey);
     return markSeen(uid, play!.scope, toTownKey(play!.towns[idx]), keys, play!.timeLimit).then(done => { if (done) setFinished(true); });
@@ -67,8 +76,10 @@ export function Tour({ uid }: { uid: string }) {
     const seenKeys = new Set(tours?.find(x => x.scope === scope)?.seen);
     const pool = getScopePool(scope);
     const unseen = pool.filter(town => !seenKeys.has(toTownKey(town)));
+    const { hardHints } = getTourSettings();
+    const towns = sample(unseen.length ? unseen : pool, BATCH).map(town => toSnap(town, hardHints));
     setFinished(false);
-    setPlay(p => ({ n: (p?.n ?? 0) + 1, scope, timeLimit, towns: sample(unseen.length ? unseen : pool, BATCH).map(toSnap), bySettings }));
+    setPlay(p => ({ n: (p?.n ?? 0) + 1, scope, timeLimit, towns, hardHints, bySettings }));
   }
 }
 

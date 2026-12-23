@@ -55,9 +55,21 @@ const NB_KM_COST = 6;   // degrees of angular spread traded per km further away
 const getBearing = (a: Pt, b: Pt) => Math.atan2((b.lon - a.lon) * Math.cos(a.lat * rad), b.lat - a.lat) / rad;
 const getAngleDiff = (a: number, b: number) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
 
+type N = { o: Town; d: number; b: number };
+const getOthers = (t: Town): N[] => T.filter(o => o !== t).map(o => ({ o, d: getDistance(o, t), b: getBearing(t, o) }));
+
+// Hard hints: the nearest town to the north, east, south and west, smallest first. A direction with none within
+// HARD_RADIUS (the border) goes to the next nearest anywhere.
+const HARD_RADIUS = 30; // km
+function findHardNeighbors(t: Town): Town[] {
+  const near = getOthers(t).sort((a, b) => a.d - b.d);
+  const around = [0, 90, 180, 270].flatMap(dir => near.find(x => x.d <= HARD_RADIUS && getAngleDiff(x.b, dir) <= 45) ?? []);
+  const picked = new Set([...around, ...near.filter(x => !around.includes(x)).slice(0, 4 - around.length)]);
+  return [...picked].map(x => x.o).sort((a, b) => a.pop - b.pop);
+}
+
 function findNeighbors(t: Town): Town[] {
-  type N = { o: Town; d: number; b: number };
-  const near: N[] = T.filter(o => o !== t).map(o => ({ o, d: getDistance(o, t), b: getBearing(t, o) }));
+  const near = getOthers(t);
   const out: N[] = [];
   for (const floors of NB_FLOORS) {
     const free = near.filter(x => !out.includes(x));
@@ -78,9 +90,9 @@ function findNeighbors(t: Town): Town[] {
   }
 }
 
-export const toSnap = (t: Town): Snap => ({
+export const toSnap = (t: Town, hardHints: boolean): Snap => ({
   name: t.name, c: t.c, lat: t.lat, lon: t.lon, pop: t.pop,
-  nb: findNeighbors(t).map(n => ({ name: n.name, lat: n.lat, lon: n.lon })),
+  nb: (hardHints ? findHardNeighbors(t) : findNeighbors(t)).map(n => ({ name: n.name, lat: n.lat, lon: n.lon })),
 });
 
 type Tally = { pts: number; ms: number };

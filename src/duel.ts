@@ -14,7 +14,8 @@ import { db } from './firebase';
 // map: the basemap both play on, '' = each their own; missing in older duels
 // cantonStep: canton mode (geo.ts, hasCantonStep); missing in older duels
 // noHints: no nearby Gemeinden to reveal, for both; missing in older duels
-export type Settings = { rounds: number; perRound: number; minPop: number; canton: string; timeLimit: number; map?: string; cantonStep?: boolean; noHints?: boolean };
+// hardHints: little-known ones to reveal (geo.ts, findHardNeighbors); missing in older duels
+export type Settings = { rounds: number; perRound: number; minPop: number; canton: string; timeLimit: number; map?: string; cantonStep?: boolean; noHints?: boolean; hardHints?: boolean };
 type Round = { by: string; towns: Snap[] };
 // "r<round>": one guess per town, saved after each; "n<round>": a line to the opponent, shown once they've played the round too
 type Results = { [k: `r${number}`]: Guess[]; [k: `n${number}`]: string };
@@ -36,7 +37,7 @@ export type Duel = {
   updatedAt: Timestamp | null;
 };
 
-export const DEFAULT_SETTINGS: Settings = { rounds: 5, perRound: 3, minPop: 10000, canton: '', timeLimit: 60, map: '', cantonStep: false, noHints: false };
+export const DEFAULT_SETTINGS: Settings = { rounds: 5, perRound: 3, minPop: 10000, canton: '', timeLimit: 60, map: '', cantonStep: false, noHints: false, hardHints: false };
 
 
 // ---------- turn logic (Quizduell order: A starts R1, B plays R1 + starts R2, A plays R2 + starts R3, …) ----------
@@ -107,7 +108,7 @@ export function describe(s: Settings, t: Dict) {
   const time = s.timeLimit ? t.timePerTown(formatLimit(s.timeLimit)) : t.unlimitedTime;
   const size = s.minPop ? t.fromPop(formatNumber(s.minPop)) : t.allSizes;
   const map = s.map && t.mapOnly(BASEMAPS.find(b => b.id === s.map)?.label ?? s.map);
-  return [t.describe(s.rounds, s.perRound, size, region), time, hasCantonStep(s) && t.cantonFirstLower, s.noHints && t.noHintsLower, map].filter(Boolean).join(' · ');
+  return [t.describe(s.rounds, s.perRound, size, region), time, hasCantonStep(s) && t.cantonFirstLower, s.noHints && t.noHintsLower, s.hardHints && t.hardHintsLower, map].filter(Boolean).join(' · ');
 }
 
 // the one setting most worth bragging about, '' = a plain duel
@@ -245,7 +246,7 @@ export const startRound = (id: string, uid: string, r: number) => mutate(id, d =
   const p = getPool(d.settings.minPop, d.settings.canton);
   const used = new Set(d.rounds.flatMap(x => x.towns.map(t => t.name)));
   const fresh = p.filter(t => !used.has(t.name));
-  const towns = sample(fresh.length >= perRound ? fresh : p, Math.min(perRound, p.length)).map(toSnap);
+  const towns = sample(fresh.length >= perRound ? fresh : p, Math.min(perRound, p.length)).map(town => toSnap(town, !!d.settings.hardHints));
   return { rounds: [...d.rounds, { by: uid, towns }] };
 });
 

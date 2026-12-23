@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { CantonStepPicker } from '../components/CantonStepPicker';
 import { Game } from '../components/Game';
+import { HintsPicker } from '../components/HintsPicker';
 import { TimeLimitPicker } from '../components/TimeLimitPicker';
 import { TownsPicker } from '../components/TownsPicker';
 import { takeCantonFromUrl } from '../cantons';
@@ -18,7 +19,7 @@ export function Practice({ uid }: { uid: string | null }) {
   const [s, setS] = useState(() => takeCantonFromUrl(PRACTICE_KEY, getPracticeSettings()));
   const restartTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // the scope a round started with counts for its best, whatever the settings say by its end; its time limit holds until the debounced restart
-  const [game, setGame] = useState(() => ({ n: 0, towns: pickTowns(s.minPop, s.canton), scope: getBestScope(s), timeLimit: s.timeLimit, cantonStep: hasCantonStep(s), bySettings: false }));
+  const [game, setGame] = useState(() => ({ n: 0, towns: pickTowns(s), scope: getBestScope(s), timeLimit: s.timeLimit, cantonStep: hasCantonStep(s), bySettings: false }));
   const [record, setRecord] = useState<{ n: number; prev: number; total: number } | null>(null); // n: the round it's for
 
   return (
@@ -41,6 +42,7 @@ export function Practice({ uid }: { uid: string | null }) {
         <div className="eyebrow">{t.timeLimit}</div>
         <TimeLimitPicker value={s.timeLimit} onChange={timeLimit => handleSettings({ ...s, timeLimit })} />
         {!s.canton && <CantonStepPicker value={s.cantonStep} onChange={cantonStep => handleSettings({ ...s, cantonStep })} />}
+        <HintsPicker value={s.hardHints ? 'hard' : 'easy'} modes={['easy', 'hard']} onChange={v => handleSettings({ ...s, hardHints: v === 'hard' })} />
       </>}
       onNext={() => restart(s)}
       doneActions={<>
@@ -60,7 +62,7 @@ export function Practice({ uid }: { uid: string | null }) {
 
   function restart(v: PracticeSettings, bySettings = false) {
     setRecord(null);
-    setGame(g => ({ n: g.n + 1, towns: pickTowns(v.minPop, v.canton), scope: getBestScope(v), timeLimit: v.timeLimit, cantonStep: hasCantonStep(v), bySettings }));
+    setGame(g => ({ n: g.n + 1, towns: pickTowns(v), scope: getBestScope(v), timeLimit: v.timeLimit, cantonStep: hasCantonStep(v), bySettings }));
   }
 
   function handleDone(results: Guess[]) {
@@ -71,6 +73,6 @@ export function Practice({ uid }: { uid: string | null }) {
   }
 }
 
-function pickTowns(minPop: number, canton: string) {
-  return sample(getPool(minPop, canton), ROUND).map(toSnap);
+function pickTowns({ minPop, canton, hardHints }: PracticeSettings) {
+  return sample(getPool(minPop, canton), ROUND).map(town => toSnap(town, hardHints));
 }
