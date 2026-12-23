@@ -10,7 +10,7 @@ import { go, Link } from '../router';
 
 export function PlayRound({ id, uid }: { id: string; uid: string }) {
   const t = useT();
-  const { duel: d, error, loading } = useDuel(id, uid);
+  const { duel: d, error, loading, refresh } = useDuel(id, uid);
   // the round on screen; stays put after its last guess, when the duel has already moved on
   const [r, setR] = useState<number | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
@@ -26,6 +26,7 @@ export function PlayRound({ id, uid }: { id: string; uid: string }) {
     if (starting.current) return;
     starting.current = true;
     startRound(id, uid, 0)
+      .then(refresh)
       .catch(e => setStartError((e as Error).message))
       .finally(() => { starting.current = false; });
   }, [d, r, action?.kind, action?.r, id, uid]);
@@ -69,7 +70,7 @@ export function PlayRound({ id, uid }: { id: string; uid: string }) {
 
   async function handleStart(next: number) {
     try {
-      await startRound(id, uid, next);
+      refresh(await startRound(id, uid, next));
       setR(next);
     } catch (e) {
       setStartError((e as Error).message);

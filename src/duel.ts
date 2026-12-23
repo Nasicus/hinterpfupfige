@@ -206,9 +206,9 @@ async function mutate(id: string, fn: (d: Duel) => Partial<Duel> | null) {
     const d = { ...s.data(), id } as Duel;
     const patch = fn(d);
     if (!patch) return d;
-    const next = { ...d, ...patch };
-    tx.update(ref, { ...patch, ...getProgress(next), updatedAt: serverTimestamp() });
-    return next;
+    const progress = getProgress({ ...d, ...patch });
+    tx.update(ref, { ...patch, ...progress, updatedAt: serverTimestamp() });
+    return { ...d, ...patch, ...progress };
   });
 }
 
@@ -292,10 +292,20 @@ const fromSnap = (s: { id: string; data(): unknown }) => ({ ...(s.data() as obje
 // per account too: moving a guest's seat to an account cuts the guest's listener off (firestore.rules, get)
 export function useDuel(id: string, uid: string) {
   const [state, setState] = useState<{ duel: Duel | null; error: string | null; loading: boolean }>({ duel: null, error: null, loading: true });
+  const [listenerNo, setListenerNo] = useState(0);
   useEffect(() => onSnapshot(doc(db, 'duels', id),
-    s => setState({ duel: s.exists() ? fromSnap(s) : null, error: null, loading: false }), // missing doc: duel null, no error
-    e => setState({ duel: null, error: e.code === 'permission-denied' ? 'unavailable' : e.message, loading: false })), [id, uid]);
-  return state;
+    s => {
+      if (listenerNo > 0 && s.metadata.fromCache) return; // the cache can still hold the duel from before refresh
+      setState({ duel: s.exists() ? fromSnap(s) : null, error: null, loading: false }); // missing doc: duel null, no error
+    },
+    e => setState({ duel: null, error: e.code === 'permission-denied' ? 'unavailable' : e.message, loading: false })), [id, uid, listenerNo]);
+  return { ...state, refresh };
+
+  // shows what a write returned and listens anew: a listener can go silent (phone locked, network switched) while writes still work
+  function refresh(duel: Duel) {
+    setState({ duel, error: null, loading: false });
+    setListenerNo(n => n + 1);
+  }
 }
 
 export function useMyDuels(uid: string | null) {
