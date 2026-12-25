@@ -56,6 +56,7 @@ CNAMES = ["Zürich", "Bern", "Luzern", "Uri", "Schwyz", "Obwalden", "Nidwalden",
 SIZES = ["< 20", "20 bis 49", "50 bis 99", "100 bis 999", "1'000 bis 1'999", "2'000 bis 9'999",
          "10'000 bis 49'999", "50'000 bis 100'000", "> 100'000"]
 
+FULL_POINTS_KM = 0.5  # src/geo.ts
 PLACE_RANK = {"city": 4, "town": 3, "village": 2, "hamlet": 1}
 STOP_WORDS = {"val", "mont", "haut", "bas", "près"}
 
@@ -63,6 +64,10 @@ STOP_WORDS = {"val", "mont", "haut", "bas", "près"}
 # (Genf, Delsberg)
 NAME_FIX = {6621: "Genève", 6458: "Neuchâtel", 2196: "Fribourg", 6266: "Sion", 6248: "Sierre", 6711: "Delémont",
             6800: "Porrentruy", 2135: "Gruyères", 372: "Evilard", 2271: "Meyriez", 2250: "Courgevaux"}
+
+# Halves of double names that get_halves can't find by their OSM name or tag: [lat, lon]
+HALVES_FIX = {"Wünnewil-Flamatt": [46.88946, 7.31102], "Blonay – Saint-Légier": [46.47228, 6.87597],
+              "Péry-La Heutte": [47.19066, 7.22557], "Uesslingen-Buch": [47.59777, 8.83753]}
 
 # "mul" label is the fallback for the few items without a German one
 SPARQL = """
@@ -257,6 +262,26 @@ def get_seat(lon, lat, name, pgrid):
             if short == long or (len(short) >= 4 and short in long):
                 return None
     return seat
+
+
+def get_halves(lon, lat, name, rings_km, pgrid):
+    """The places a double name joins, away from the pin (Rapperswil for Rapperswil-Jona, whose pin is in Jona): [lat, lon].
+    Only inside the municipality: Chavannes-près-Renens isn't Renens."""
+    if name in HALVES_FIX:
+        return [HALVES_FIX[name]]
+    pin = lv95_km(lon, lat)
+    # over the border only for a village: the topojson is simplified, but a hamlet there is a namesake (Belmont near Belmont-Broye)
+    in_muni = [p for p in query_grid(pgrid, rings_km, lambda pt: inside(pt, rings_km) or edge_dist(pt, rings_km) < 0.3)
+               if p[2] >= PLACE_RANK["village"] or inside(p[:2], rings_km)]
+    halves = []
+    for seg in dict.fromkeys(s for k in sorted(name_keys(name)) for _, s in split_compound(k)):
+        found = [p for p in in_muni if seg in p[6]]
+        if not found:
+            continue
+        p = max(found, key=lambda p: (p[2], -math.dist(p[:2], pin)))
+        if math.dist(p[:2], pin) > FULL_POINTS_KM:
+            halves.append([round(p[5], 5), round(p[4], 5)])
+    return halves
 
 
 def load_places():
@@ -486,14 +511,14 @@ def main():
         if src == "centroid":
             print(f"{name}: no coordinate inside municipality, using centroid", file=sys.stderr)
         sources[src] += 1
-        picked.append((e, name, good, coord, ort))
+        picked.append((e, name, good, coord, ort, rings_km))
 
     with ThreadPoolExecutor(4) as ex:
-        ort_names = sorted({o[3] for *_, o in picked if o})
+        ort_names = sorted({o[3] for *_, o, _ in picked if o})
         labels = dict(zip(ort_names, ex.map(search_ort, ort_names)))
 
-    towns = []
-    for e, name, good, coord, ort in picked:
+    towns, rings = [], []
+    for e, name, good, coord, ort, rings_km in picked:
         if coord:
             lon, lat = coord
         else:
@@ -510,6 +535,7 @@ def main():
         pop = int(e["pops"][max(e["pops"])])  # latest dated value
         towns.append([name, CODES.index(e["canton"]),
                       round(lat, 5), round(lon, 5), pop])
+        rings.append(rings_km)
 
     print(f"coordinate sources: {dict(sources.most_common())}", file=sys.stderr)
     print(f"moved >2 km from Wikidata ({len(moved)}): "
@@ -527,9 +553,12 @@ def main():
         if dupes[t[0]] > 1:
             t[0] += " " + CODES[t[1]]
 
-    for t in towns:
+    for t, rings_km in zip(towns, rings):
+        halves = get_halves(t[3], t[2], t[0], rings_km, pgrid)
         if seat := get_seat(t[3], t[2], t[0], pgrid):
             t.append(seat)
+        if halves:
+            t += [None] * (6 - len(t)) + [halves]
 
     towns.sort(key=lambda t: -t[4])
     data = {"year": int(YEAR), "towns": towns, "codes": CODES, "cnames": CNAMES}

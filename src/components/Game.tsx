@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { attachBasemap, escapeHtml, hideGemeindeLabels } from '../basemap';
 import { CANTON_SHAPES, findCanton } from '../cantonShapes';
 import { BASEMAPS, CNAMES, CODES, getCodeToAdd, getPinName, getSeat, T } from '../data';
-import { CANTON_BONUS, compareTallies, formatClock, formatNumber, getTally, HINT_COST_PCT, HINT_MULT, HINT_WORTH_KM, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getDistance, type Guess, type Pt, type Snap } from '../geo';
+import { CANTON_BONUS, compareTallies, formatClock, formatNumber, getTally, HINT_COST_PCT, HINT_MULT, HINT_WORTH_KM, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getDistance, getTarget, getTownPlaces, type Guess, type Pt, type Snap } from '../geo';
 import { LangSelect, useT } from '../i18n';
 import { useTitle } from '../router';
 import { isSoundOn, playBeep, setSoundOn, unlockAudio } from '../sound';
@@ -153,13 +153,15 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
         if (!r || (shown != null && j !== shown)) return;
         const o = opp?.[j];
         const pinSize = shown == null ? 4 : 7;
+        const target = getTarget(x, r.g);
+        for (const p of getTownPlaces(x)) if (p !== target) makeDot(p, pinSize, 'm-done ' + getTone(r.pts)).addTo(overlay);
         if (o?.g) {
-          makeLine(o.g, x, 'opp').addTo(overlay);
+          makeLine(o.g, getTarget(x, o.g), 'opp').addTo(overlay);
           const dot = makeDot(o.g, pinSize, 'm-opp').addTo(overlay);
           if (shown != null) dot.bindTooltip(escapeHtml(opponent!.name), makeTooltip('t-opp'));
         }
-        if (r.g) { makeLine(r.g, x, getTone(r.pts)).addTo(overlay); makeDot(r.g, pinSize, 'm-guess').addTo(overlay); }
-        makeDot(x, shown == null ? 6 : 9, 'm-done ' + getTone(r.pts)).bindTooltip(`${escapeHtml(getPinName(x))}<b>${r.pts}</b>`, makeTooltip(shown == null ? 't-done' : 't-target')).addTo(overlay);
+        if (r.g) { makeLine(r.g, target, getTone(r.pts)).addTo(overlay); makeDot(r.g, pinSize, 'm-guess').addTo(overlay); }
+        makeDot(target, shown == null ? 6 : 9, 'm-done ' + getTone(r.pts)).bindTooltip(`${escapeHtml(target === x ? getPinName(x) : x.name)}<b>${r.pts}</b>`, makeTooltip(shown == null ? 't-done' : 't-target')).addTo(overlay);
       });
       return;
     }
@@ -171,13 +173,15 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     }
     if (!cantonRight) makeCanton(town.c, 'answer').addTo(overlay).bringToBack(); // right: already outlined in green
     const o = opp?.[i];
+    const target = getTarget(town, last?.g);
+    for (const p of getTownPlaces(town)) if (p !== target) makeDot(p, 6, 'm-target').addTo(overlay);
     if (o?.g) {
-      makeLine(o.g, town, 'opp').addTo(overlay);
+      makeLine(o.g, getTarget(town, o.g), 'opp').addTo(overlay);
       makeDot(o.g, 7, 'm-opp').bindTooltip(escapeHtml(opponent!.name), makeTooltip('t-opp')).addTo(overlay);
     }
-    if (last?.g) { makeLine(last.g, town, '').addTo(overlay); makeDot(last.g, 7, 'm-guess').addTo(overlay); }
-    makeDot(town, 9, 'm-target').bindTooltip(escapeHtml(getPinName(town)), makeTooltip('t-target')).addTo(overlay);
-  }, [phase, i, pending, results, opp, town, towns, last, opponent, cantonStep, picked, cantonRight, shown]);
+    if (last?.g) { makeLine(last.g, target, '').addTo(overlay); makeDot(last.g, 7, 'm-guess').addTo(overlay); }
+    makeDot(target, 9, 'm-target').bindTooltip(escapeHtml(target === town ? pinName : town.name), makeTooltip('t-target')).addTo(overlay);
+  }, [phase, i, pending, results, opp, town, towns, last, opponent, pinName, cantonStep, picked, cantonRight, shown]);
 
   // ---------- clock, toast, keys ----------
   useEffect(() => {
@@ -494,7 +498,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
 
   // a town and the pins dropped for it
   function getTownPts(j: number) {
-    return [towns[j], results[j]?.g, opp?.[j]?.g].filter(p => p != null).map(toLatLng);
+    return [...getTownPlaces(towns[j]), results[j]?.g, opp?.[j]?.g].filter(p => p != null).map(toLatLng);
   }
 
   function handleBaseChange(id: string) {

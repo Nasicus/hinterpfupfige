@@ -1,12 +1,13 @@
 import type L from 'leaflet';
 import raw from './data/towns.json';
+import type { Pt } from './geo';
 
-export type Town = { i: number; name: string; c: number; lat: number; lon: number; pop: number; seat?: string };
+export type Town = { i: number; name: string; c: number; lat: number; lon: number; pop: number; seat?: string; also?: Pt[] };
 
-// [name, canton index, lat, lon, population, village the pin sits on if it isn't named after the Gemeinde (seat)], sorted
-// by population desc. Names are unique.
-export const T: Town[] = (raw.towns as [string, number, number, number, number, string?][]).map(([name, c, lat, lon, pop, seat], i) => ({
-  i, name, c, lat, lon, pop, seat,
+// [name, canton index, lat, lon, population, village the pin sits on if it isn't named after the Gemeinde (seat), the other
+// places a double name joins (also: Rapperswil for Rapperswil-Jona, whose pin is in Jona)], sorted by population desc. Names are unique.
+export const T: Town[] = (raw.towns as [string, number, number, number, number, (string | null)?, number[][]?][]).map(([name, c, lat, lon, pop, seat, also], i) => ({
+  i, name, c, lat, lon, pop, seat: seat ?? undefined, also: also?.map(([lat, lon]) => ({ lat, lon })),
 }));
 const SEATED = new Map(T.filter(t => t.seat).map(t => [t.name, t]));
 

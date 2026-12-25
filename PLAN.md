@@ -23,6 +23,8 @@ Ideas not built yet: [GitHub issues](https://github.com/Nasicus/hinterpfupfige/i
   A locked map never falls back to another: OSM would hand out the names. If it can't show, the player retries or goes back to the duel.
 - **Scoring is the same as in practice** (distance × hint multiplier) per Gemeinde. Each round won counts one, however big the margin,
   so a bad round can be made up; equal points in a round: the faster one's. Level on rounds: total points, then time.
+- **Double names have several targets** (Rapperswil-Jona: Rapperswil and Jona): the closest one counts, as the name asks for both.
+  Rounds started before Dec 2026 have only the pin.
 - **Default map: our own style** (`src/lightstyle.ts`, Google's palette, calmer) on OpenFreeMap vector tiles, drawn by MapLibre inside
   Leaflet so gestures and overlays stay Leaflet's. OpenFreeMap has no key and no request limit; Google's Map Tiles API ran into its
   daily quota (3,000 tiles, kept within the free tier) after a few games, and caching tiles beyond their HTTP headers isn't allowed.
