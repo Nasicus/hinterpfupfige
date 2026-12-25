@@ -12,7 +12,7 @@ import {
 import { db, getName } from '../firebase';
 import { formatClock, formatSecs, formatNumber, formatKm, getTally, getTone } from '../geo';
 import { useAgo, useT, type Dict } from '../i18n';
-import { go, Link, useTitle } from '../router';
+import { getPreviousPath, go, Link, useTitle } from '../router';
 
 export function DuelView({ id, uid }: { id: string; uid: string }) {
   const t = useT();
@@ -133,6 +133,7 @@ function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
   const t = useT();
   const ago = useAgo();
   const o = getOpponent(d, uid);
+  const [from] = useState(getPreviousPath); // back from its map: the round stays open, the town marked
   const lastPlayed = d.rounds.findLastIndex((_, r) => isRoundDone(d, uid, r));
   return (
     <ol className="rounds">
@@ -157,16 +158,17 @@ function RoundsTable({ d, uid }: { d: Duel; uid: string }) {
         if (!mine) return <li key={r}><div className="rhead">{head}</div>{notes}</li>;
         return (
           <li key={r}>
-            <details>
+            <details open={from.startsWith(`/d/${d.id}/r/${r + 1}/`)}>
               <summary className="rhead">{head}</summary>
               <ul className="rtowns">
-                {d.rounds[r].towns.map((town, j) => (
-                  <li key={j}><Link to={`/d/${d.id}/r/${r + 1}/${j + 1}`}>
+                {d.rounds[r].towns.map((town, j) => {
+                  const to = `/d/${d.id}/r/${r + 1}/${j + 1}`;
+                  return <li key={j}><Link to={to} className={to === from ? 'seen' : undefined}>
                     <span>{town.name}<small>{getCodeToAdd(town.name, town.c)}</small></span>
                     <Cell g={me[j]} />
                     <Cell g={both ? them[j] : undefined} />
-                  </Link></li>
-                ))}
+                  </Link></li>;
+                })}
               </ul>
             </details>
             {notes}

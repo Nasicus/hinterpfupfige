@@ -7,10 +7,23 @@ export function go(path: string, replace = false) {
   scrollTo(0, 0);
 }
 
+let currentPath = '';
+let previousPath = '';
+
+// the page this one was reached from, by a link or the browser's back; '' after a load
+export function getPreviousPath() {
+  return previousPath;
+}
+
 export function usePath() {
   const [path, setPath] = useState(location.pathname);
   useEffect(() => {
-    const handlePopState = () => setPath(location.pathname);
+    currentPath = location.pathname;
+    const handlePopState = () => {
+      if (location.pathname !== currentPath) previousPath = currentPath;
+      currentPath = location.pathname;
+      setPath(currentPath);
+    };
     addEventListener('popstate', handlePopState);
     return () => removeEventListener('popstate', handlePopState);
   }, []);
