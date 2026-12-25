@@ -85,7 +85,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   const touchRef = useRef(touch); // read in the click right after pointerdown, before a re-render
   const phone = useMediaQuery(PHONE);
   const [sheetOpen, setSheetOpen] = useState(sheetOpenAtStart);
-  const [shown, setShown] = useState<number | null>(shownAtStart ?? null); // the summary's town picked to look at, with its neighbours
+  const [shown, setShown] = useState<number | null>(shownAtStart ?? null); // the summary's town picked to look at alone, with its neighbours; null = all
   const [peek, setPeek] = useState(0);
   const hudRef = useRef<HTMLDivElement>(null);
 
@@ -136,13 +136,13 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     else if (phase === 'reveal') flyToTown(i);
     else if (shown != null) flyToTown(shown);
     else fly(L.latLngBounds(towns.flatMap((_, j) => getTownPts(j))), 10, 30);
-  }, [phase, i]);
+  }, [phase, i, shown]);
 
   useEffect(() => {
     const overlay = overlayRef.current!;
     overlay.clearLayers();
     mapEl.current!.classList.toggle('asking', phase === 'ask');
-    const named = phase === 'ask' ? [] : phase === 'reveal' ? [town] : towns.filter((_, j) => results[j]);
+    const named = phase === 'ask' ? [] : phase === 'reveal' ? [town] : shown != null ? [towns[shown]] : towns.filter((_, j) => results[j]);
     const nbs = phase === 'ask' ? [] : phase === 'reveal' ? town.nb : shown == null ? [] : towns[shown].nb;
     hideGemeindeLabels([...named, ...nbs].map(x => x.name));
     for (const n of nbs) makeDot(n, 5, 'm-nb').bindTooltip(`${escapeHtml(getPinName(n))}<span>${getNeighbourCode(n)}</span>`, makeTooltip('t-nb')).addTo(overlay);
@@ -150,11 +150,16 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       if (shown != null) makeCanton(towns[shown].c, 'answer').addTo(overlay).bringToBack();
       towns.forEach((x, j) => {
         const r = results[j];
-        if (!r) return;
+        if (!r || (shown != null && j !== shown)) return;
         const o = opp?.[j];
-        if (o?.g) { makeLine(o.g, x, 'opp').addTo(overlay); makeDot(o.g, 4, 'm-opp').addTo(overlay); }
-        if (r.g) { makeLine(r.g, x, getTone(r.pts)).addTo(overlay); makeDot(r.g, 4, 'm-guess').addTo(overlay); }
-        makeDot(x, 6, 'm-done ' + getTone(r.pts)).bindTooltip(`${escapeHtml(getPinName(x))}<b>${r.pts}</b>`, makeTooltip('t-done')).addTo(overlay);
+        const pinSize = shown == null ? 4 : 7;
+        if (o?.g) {
+          makeLine(o.g, x, 'opp').addTo(overlay);
+          const dot = makeDot(o.g, pinSize, 'm-opp').addTo(overlay);
+          if (shown != null) dot.bindTooltip(escapeHtml(opponent!.name), makeTooltip('t-opp'));
+        }
+        if (r.g) { makeLine(r.g, x, getTone(r.pts)).addTo(overlay); makeDot(r.g, pinSize, 'm-guess').addTo(overlay); }
+        makeDot(x, shown == null ? 6 : 9, 'm-done ' + getTone(r.pts)).bindTooltip(`${escapeHtml(getPinName(x))}<b>${r.pts}</b>`, makeTooltip(shown == null ? 't-done' : 't-target')).addTo(overlay);
       });
       return;
     }
@@ -456,7 +461,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
         {towns.map((x, j) => {
           const r = results[j];
           if (!r) return null;
-          return <li key={j}><button onClick={() => showTown(j)}>
+          return <li key={j}><button aria-pressed={shown === j} onClick={() => toggleTown(j)}>
             <span className="rn">{x.name}<small>{getCodeToAdd(x.name, x.c)}</small></span>
             <span className="rk">{r.g ? formatKm(r.d!) : r.timedOut ? t.timeUpShort : t.skipped}</span>
             <span className="rt">{formatSecs(r.ms)}</span>
@@ -477,10 +482,9 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   }
 
   // ---------- actions ----------
-  function showTown(j: number) {
+  function toggleTown(j: number) {
     setSheetOpen(false);
-    setShown(j);
-    flyToTown(j);
+    setShown(shown === j ? null : j);
   }
 
   // as its reveal shows it: with the neighbours, which hints name
