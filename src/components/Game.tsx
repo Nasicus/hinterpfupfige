@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { attachBasemap, escapeHtml, hideGemeindeLabels } from '../basemap';
 import { CANTON_SHAPES, findCanton } from '../cantonShapes';
 import { BASEMAPS, CNAMES, CODES, getCodeToAdd, getPinName, getSeat, T } from '../data';
-import { CANTON_BONUS, compareTallies, formatClock, formatNumber, getTally, HINT_COST_PCT, HINT_MULT, HINT_WORTH_KM, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getDistance, getTarget, getTownPlaces, type Guess, type Pt, type Snap } from '../geo';
+import { CANTON_BONUS, compareTallies, formatClock, formatNumber, getTally, HINT_COST_PCT, HINT_MULT, HINT_WORTH_KM, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getCantonPin, getDistance, getTarget, getTownPlaces, type Guess, type Pt, type Snap } from '../geo';
 import { LangSelect, useT } from '../i18n';
 import { useTitle } from '../router';
 import { isSoundOn, playBeep, setSoundOn, unlockAudio } from '../sound';
@@ -58,6 +58,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
   const [phase, setPhase] = useState<Phase>(saved.length >= towns.length ? 'done' : 'ask');
   const [hint, setHint] = useState(() => saved.length < towns.length ? getSavedHint(timerKey, saved.length) : 0);
   const [picked, setPicked] = useState(() => getSavedCanton(timerKey, saved.length)); // canton clicked for this town, -1 = outside
+  const [cantonPin, setCantonPin] = useState(() => getSavedCantonPin(timerKey, saved.length)); // where that click was
   const [hintTipAt, setHintTipAt] = useState<number | null>(null); // the town whose reveal explains hints
   const pickedAt = useRef(0);
   const [cantonFlash, setCantonFlash] = useState(0); // when the canton result went up, 0 = gone
@@ -160,6 +161,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
           const dot = makeDot(o.g, pinSize, 'm-opp').addTo(overlay);
           if (shown != null) dot.bindTooltip(escapeHtml(opponent!.name), makeTooltip('t-opp'));
         }
+        if (shown != null) addCantonPin(r, x);
         if (r.g) { makeLine(r.g, target, getTone(r.pts)).addTo(overlay); makeDot(r.g, pinSize, 'm-guess').addTo(overlay); }
         makeDot(target, shown == null ? 6 : 9, 'm-done ' + getTone(r.pts)).bindTooltip(`${escapeHtml(target === x ? getPinName(x) : x.name)}${shown == null ? '' : `<span>${getCodeToAdd(x.name, x.c)}</span>`}<b>${r.pts}</b>`, makeTooltip(shown == null ? 't-done' : 't-target')).addTo(overlay);
       });
@@ -179,9 +181,15 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       makeLine(o.g, getTarget(town, o.g), 'opp').addTo(overlay);
       makeDot(o.g, 7, 'm-opp').bindTooltip(escapeHtml(opponent!.name), makeTooltip('t-opp')).addTo(overlay);
     }
+    addCantonPin(last, town);
     if (last?.g) { makeLine(last.g, target, '').addTo(overlay); makeDot(last.g, 7, 'm-guess').addTo(overlay); }
     makeDot(target, 9, 'm-target').bindTooltip(`${escapeHtml(target === town ? pinName : town.name)}<span>${getCodeToAdd(town.name, town.c)}</span>`, makeTooltip('t-target')).addTo(overlay);
-  }, [phase, i, pending, results, opp, town, towns, last, opponent, pinName, cantonStep, picked, cantonRight, shown]);
+
+    function addCantonPin(r: Guess | undefined, x: Snap) {
+      const pin = getCantonPin(r);
+      if (pin) makeDot(pin, 5, 'm-first').bindTooltip(`${t.firstClick}<span>${formatKm(getDistance(pin, getTarget(x, pin)))}</span>`, makeTooltip('t-first')).addTo(overlay);
+    }
+  }, [phase, i, pending, results, opp, town, towns, last, opponent, pinName, cantonStep, picked, cantonRight, shown, t]);
 
   // ---------- clock, toast, keys ----------
   useEffect(() => {
@@ -493,7 +501,8 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
 
   // as its reveal shows it: with the neighbours, which hints name
   function flyToTown(j: number) {
-    fly(L.latLngBounds([...getTownPts(j), ...towns[j].nb.map(toLatLng)]), 11, 50);
+    const first = getCantonPin(results[j]);
+    fly(L.latLngBounds([...getTownPts(j), ...[...towns[j].nb, ...first ? [first] : []].map(toLatLng)]), 11, 50);
   }
 
   // a town and the pins dropped for it
@@ -576,7 +585,8 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     const c = step === 'canton' && p ? findCanton(p) : picked;
     const right = cantonStep ? c === town.c : undefined;
     const elapsed = Date.now() - qStart;
-    const r = scoreGuess(town, step === 'canton' ? null : p, hint, limitMs ? Math.min(elapsed, limitMs) : elapsed, timedOut, right);
+    const r = scoreGuess(town, step === 'canton' ? null : p, hint, limitMs ? Math.min(elapsed, limitMs) : elapsed, timedOut, right,
+      step === 'canton' ? p : cantonPin);
     if (i === towns.length - 1) onDone?.([...results.slice(0, i), r]);
     clearTownProgress(timerKey, i);
     if (!noHints && ['lost', 'timeUp'].includes(getVerdict(r)) && !localStorage.getItem(HINTS_KNOWN_KEY)) {
@@ -596,8 +606,12 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     const c = findCanton(p);
     pickedAt.current = Date.now();
     setPicked(c);
+    setCantonPin(p);
     setCantonFlash(pickedAt.current);
-    if (timerKey) localStorage.setItem(`hp:qc:${timerKey}:${i}`, String(c));
+    if (timerKey) {
+      localStorage.setItem(`hp:qc:${timerKey}:${i}`, String(c));
+      localStorage.setItem(`hp:qp:${timerKey}:${i}`, JSON.stringify(p));
+    }
     setPending(p); // stays for the town: who knows the spot already confirms again
   }
 
@@ -629,6 +643,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     setI(i + 1);
     setHint(getSavedHint(timerKey, i + 1));
     setPicked(getSavedCanton(timerKey, i + 1));
+    setCantonPin(getSavedCantonPin(timerKey, i + 1));
     setQStart(getQuestionStart(startKey, i + 1));
     setNow(Date.now());
     setPhase('ask');
@@ -664,11 +679,17 @@ function getSavedCanton(timerKey: string | undefined, idx: number) {
   return v === null ? null : Number(v);
 }
 
+function getSavedCantonPin(timerKey: string | undefined, idx: number): Pt | null {
+  const v = timerKey ? localStorage.getItem(`hp:qp:${timerKey}:${idx}`) : null;
+  return v ? JSON.parse(v) : null;
+}
+
 function clearTownProgress(timerKey: string | undefined, idx: number) {
   if (!timerKey) return;
   localStorage.removeItem(`hp:qs:${timerKey}:${idx}`);
   localStorage.removeItem(`hp:qh:${timerKey}:${idx}`);
   localStorage.removeItem(`hp:qc:${timerKey}:${idx}`);
+  localStorage.removeItem(`hp:qp:${timerKey}:${idx}`);
 }
 
 function getHomeBounds(canton: string) {

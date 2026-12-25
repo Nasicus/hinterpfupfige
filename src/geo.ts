@@ -6,7 +6,8 @@ export type Pt = { lat: number; lon: number };
 export type Snap = { name: string; c: number; lat: number; lon: number; pop: number; nb: { name: string; lat: number; lon: number }[]; also?: Pt[] };
 // at: when it was saved, client clock; duels only, and only since Dec 2026
 // cantonRight: canton mode only, undefined without; pts includes its bonus
-export type Guess = { g: Pt | null; d: number | null; pts: number; hint: number; ms: number; timedOut?: true; at?: number; cantonRight?: boolean };
+// cantonG: canton mode's first click, the one into the canton; only since Dec 2026
+export type Guess = { g: Pt | null; d: number | null; pts: number; hint: number; ms: number; timedOut?: true; at?: number; cantonRight?: boolean; cantonG?: Pt };
 
 const rad = Math.PI / 180;
 export function getDistance(a: Pt, b: Pt) {
@@ -107,14 +108,20 @@ export const getTally = (gs: Guess[]): Tally => ({ pts: gs.reduce((a, g) => a + 
 // more points, then less time: > 0 means a is better, 0 exactly equal
 export const compareTallies = (a: Tally, b: Tally) => a.pts !== b.pts ? a.pts - b.pts : b.ms - a.ms;
 
-export function scoreGuess(t: Snap, g: Pt | null, hint: number, ms: number, timedOut = false, cantonRight?: boolean): Guess {
+// the first click, unless the player just confirmed the spot in the right canton
+export const getCantonPin = (r: Guess | undefined) =>
+  r?.cantonG && !(r.cantonRight && r.g && getDistance(r.cantonG, r.g) < 1) ? r.cantonG : undefined;
+
+const round5 = (x: number) => Math.round(x * 1e5) / 1e5;
+const roundPt = (p: Pt): Pt => ({ lat: round5(p.lat), lon: round5(p.lon) });
+
+export function scoreGuess(t: Snap, g: Pt | null, hint: number, ms: number, timedOut = false, cantonRight?: boolean, cantonG?: Pt | null): Guess {
   const bonus = cantonRight ? CANTON_BONUS : 0;
-  const canton = cantonRight !== undefined && { cantonRight };
+  const canton = { ...(cantonRight !== undefined && { cantonRight }), ...(cantonG && { cantonG: roundPt(cantonG) }) };
   if (!g) return { g: null, d: null, pts: bonus, hint, ms: Math.round(ms), ...(timedOut && { timedOut: true as const }), ...canton };
   const d = getDistance(g, getTarget(t, g));
-  const round5 = (x: number) => Math.round(x * 1e5) / 1e5;
   return {
-    g: { lat: round5(g.lat), lon: round5(g.lon) }, d: Math.round(d * 100) / 100, pts: Math.round(getPoints(d) * HINT_MULT[hint]) + bonus,
+    g: roundPt(g), d: Math.round(d * 100) / 100, pts: Math.round(getPoints(d) * HINT_MULT[hint]) + bonus,
     hint, ms: Math.round(ms), ...canton,
   };
 }

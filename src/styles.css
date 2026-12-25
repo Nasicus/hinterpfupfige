@@ -288,6 +288,7 @@ select { width: 100%; font-weight: 500; padding: 9px 10px; border-radius: 6px; b
 
 /* ---------- map overlay: sits on light tiles in both themes ---------- */
 path.m-guess { fill: var(--map-pin); fill-opacity: 1; stroke: var(--map-halo); stroke-width: 2.5; stroke-opacity: 1; }
+path.m-first { fill: var(--map-halo); fill-opacity: 1; stroke: var(--map-pin); stroke-width: 2.5; stroke-opacity: 1; }
 path.m-opp { fill: var(--map-opp); fill-opacity: 1; stroke: var(--map-halo); stroke-width: 2.5; stroke-opacity: 1; }
 path.m-pending { fill: var(--map-pin); fill-opacity: .2; stroke: var(--map-pin); stroke-width: 2.5; stroke-opacity: 1; }
 path.m-target { fill: var(--map-hl); fill-opacity: 1; stroke: var(--map-halo); stroke-width: 3; stroke-opacity: 1;
@@ -312,7 +313,8 @@ path.m-canton.good { stroke: #1b8a4c; } path.m-canton.bad { stroke: #c23a2c; }
 .leaflet-tooltip.tt::before { display: none; }
 .tt.t-target { background: var(--map-hl); color: #fff; font: 700 14px/1.2 var(--f-sign); font-stretch: 94%; padding: 4px 9px; outline: 1.5px solid #fff; outline-offset: -4px; }
 .tt.t-nb { background: var(--map-halo); color: var(--map-hl); }
-.tt.t-nb span, .tt.t-target span { margin-left: 4px; font-weight: 500; opacity: .75; }
+.tt.t-first { background: var(--map-halo); color: var(--map-pin); }
+.tt.t-nb span, .tt.t-target span, .tt.t-first span { margin-left: 4px; font-weight: 500; opacity: .75; }
 .tt.t-nb span:empty, .tt.t-target span:empty { display: none; }
 .tt.t-opp { background: var(--map-opp); color: #fff; }
 .tt.t-done { background: var(--map-halo); color: var(--map-ink); font-weight: 500; }

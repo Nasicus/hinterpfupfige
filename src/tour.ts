@@ -78,7 +78,8 @@ export function markSeen(uid: string, scope: string, key: string, poolKeys: stri
     const cycles: number = data?.cycles ?? 0;
     tx.set(ref, { seen: done ? [] : [...seen], cycles: done ? cycles + 1 : cycles, timeLimit: setup.timeLimit, updatedAt: serverTimestamp() });
     tx.set(playRef, {
-      town: key, ...setup, g: g.g, pts: g.pts, hint: g.hint, ms: g.ms, d: g.d, cantonRight: g.cantonRight ?? null, at: serverTimestamp(),
+      town: key, ...setup, g: g.g, pts: g.pts, hint: g.hint, ms: g.ms, d: g.d, cantonRight: g.cantonRight ?? null, cantonG: g.cantonG ?? null,
+      at: serverTimestamp(),
     });
     return done;
   });

@@ -29,12 +29,15 @@ service cloud.firestore {
 
         // one per guess; update only for a write tried again
         match /plays/{play} {
+          function isPin(p) {
+            return p == null || (p.keys().hasOnly(['lat', 'lon']) && p.lat is number && p.lon is number);
+          }
           function isPlay(d) {
-            return d.keys().hasOnly(['town', 'hardHints', 'cantonStep', 'timeLimit', 'g', 'pts', 'hint', 'ms', 'd', 'cantonRight', 'at'])
+            return d.keys().hasOnly(['town', 'hardHints', 'cantonStep', 'timeLimit', 'g', 'pts', 'hint', 'ms', 'd', 'cantonRight', 'cantonG', 'at'])
               && d.town is string && d.town.size() <= 64
               && d.hardHints is bool && d.cantonStep is bool && d.timeLimit is int
               && d.pts is int && d.hint is int && d.ms is int
-              && (d.get('g', null) == null || (d.g.keys().hasOnly(['lat', 'lon']) && d.g.lat is number && d.g.lon is number))
+              && isPin(d.get('g', null)) && isPin(d.get('cantonG', null))
               && (d.d == null || d.d is number) && (d.cantonRight == null || d.cantonRight is bool)
               && d.at is timestamp;
           }
