@@ -312,8 +312,8 @@ path.m-canton.good { stroke: #1b8a4c; } path.m-canton.bad { stroke: #c23a2c; }
 .leaflet-tooltip.tt::before { display: none; }
 .tt.t-target { background: var(--map-hl); color: #fff; font: 700 14px/1.2 var(--f-sign); font-stretch: 94%; padding: 4px 9px; outline: 1.5px solid #fff; outline-offset: -4px; }
 .tt.t-nb { background: var(--map-halo); color: var(--map-hl); }
-.tt.t-nb span { margin-left: 4px; font-weight: 500; opacity: .75; }
-.tt.t-nb span:empty { display: none; }
+.tt.t-nb span, .tt.t-target span { margin-left: 4px; font-weight: 500; opacity: .75; }
+.tt.t-nb span:empty, .tt.t-target span:empty { display: none; }
 .tt.t-opp { background: var(--map-opp); color: #fff; }
 .tt.t-done { background: var(--map-halo); color: var(--map-ink); font-weight: 500; }
 .tt.t-done b, .tt.t-target b { margin-left: 4px; font-variant-numeric: tabular-nums; }

@@ -161,7 +161,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
           if (shown != null) dot.bindTooltip(escapeHtml(opponent!.name), makeTooltip('t-opp'));
         }
         if (r.g) { makeLine(r.g, target, getTone(r.pts)).addTo(overlay); makeDot(r.g, pinSize, 'm-guess').addTo(overlay); }
-        makeDot(target, shown == null ? 6 : 9, 'm-done ' + getTone(r.pts)).bindTooltip(`${escapeHtml(target === x ? getPinName(x) : x.name)}<b>${r.pts}</b>`, makeTooltip(shown == null ? 't-done' : 't-target')).addTo(overlay);
+        makeDot(target, shown == null ? 6 : 9, 'm-done ' + getTone(r.pts)).bindTooltip(`${escapeHtml(target === x ? getPinName(x) : x.name)}${shown == null ? '' : `<span>${getCodeToAdd(x.name, x.c)}</span>`}<b>${r.pts}</b>`, makeTooltip(shown == null ? 't-done' : 't-target')).addTo(overlay);
       });
       return;
     }
@@ -180,7 +180,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       makeDot(o.g, 7, 'm-opp').bindTooltip(escapeHtml(opponent!.name), makeTooltip('t-opp')).addTo(overlay);
     }
     if (last?.g) { makeLine(last.g, target, '').addTo(overlay); makeDot(last.g, 7, 'm-guess').addTo(overlay); }
-    makeDot(target, 9, 'm-target').bindTooltip(escapeHtml(target === town ? pinName : town.name), makeTooltip('t-target')).addTo(overlay);
+    makeDot(target, 9, 'm-target').bindTooltip(`${escapeHtml(target === town ? pinName : town.name)}<span>${getCodeToAdd(town.name, town.c)}</span>`, makeTooltip('t-target')).addTo(overlay);
   }, [phase, i, pending, results, opp, town, towns, last, opponent, pinName, cantonStep, picked, cantonRight, shown]);
 
   // ---------- clock, toast, keys ----------
