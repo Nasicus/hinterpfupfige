@@ -239,16 +239,24 @@ export function acceptInvite(id: string, uid: string, name: string) {
   });
 }
 
-export const startRound = (id: string, uid: string, r: number) => mutate(id, d => {
-  const a = getNextAction(d, uid);
-  if (a?.kind !== 'start' || a.r !== r) return null;
-  const { perRound } = d.settings;
-  const p = getPool(d.settings.minPop, d.settings.canton);
-  const used = new Set(d.rounds.flatMap(x => x.towns.map(t => t.name)));
-  const fresh = p.filter(t => !used.has(t.name));
-  const towns = sample(fresh.length >= perRound ? fresh : p, Math.min(perRound, p.length)).map(town => toSnap(town, !!d.settings.hardHints));
-  return { rounds: [...d.rounds, { by: uid, towns }] };
-});
+// the duel as of the last round started here: a transaction isn't applied locally, so the next page's first snapshot,
+// from the cache, can still lack the round
+let lastStarted: Duel | null = null;
+
+export async function startRound(id: string, uid: string, r: number) {
+  const duel = await mutate(id, d => {
+    const a = getNextAction(d, uid);
+    if (a?.kind !== 'start' || a.r !== r) return null;
+    const { perRound } = d.settings;
+    const p = getPool(d.settings.minPop, d.settings.canton);
+    const used = new Set(d.rounds.flatMap(x => x.towns.map(t => t.name)));
+    const fresh = p.filter(t => !used.has(t.name));
+    const towns = sample(fresh.length >= perRound ? fresh : p, Math.min(perRound, p.length)).map(town => toSnap(town, !!d.settings.hardHints));
+    return { rounds: [...d.rounds, { by: uid, towns }] };
+  });
+  lastStarted = duel;
+  return duel;
+}
 
 // idx guards against double submits and a second tab replaying the same town
 export const saveGuess = (id: string, uid: string, r: number, idx: number, g: Guess) => mutate(id, d => {
@@ -297,7 +305,9 @@ export function useDuel(id: string, uid: string) {
   useEffect(() => onSnapshot(doc(db, 'duels', id),
     s => {
       if (listenerNo > 0 && s.metadata.fromCache) return; // the cache can still hold the duel from before refresh
-      setState({ duel: s.exists() ? fromSnap(s) : null, error: null, loading: false }); // missing doc: duel null, no error
+      const duel = s.exists() ? fromSnap(s) : null; // missing doc: duel null, no error
+      const isStale = s.metadata.fromCache && lastStarted?.id === id && !!duel && duel.rounds.length < lastStarted.rounds.length;
+      setState({ duel: isStale ? lastStarted : duel, error: null, loading: false });
     },
     e => setState({ duel: null, error: e.code === 'permission-denied' ? 'unavailable' : e.message, loading: false })), [id, uid, listenerNo]);
   return { ...state, refresh };
