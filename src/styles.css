@@ -220,7 +220,7 @@ b.good { color: var(--good); } b.mid { color: var(--mid); } b.bad { color: var(-
 .btn.primary { background: var(--ink); color: var(--rail); border-color: var(--ink); }
 .btn.primary:hover:not(:disabled) { opacity: .9; }
 .btn:focus-visible, select:focus-visible, .lv button:focus-visible, .recap button:focus-visible, .rtowns a:focus-visible, input:focus-visible,
-.linkbtn:focus-visible, .duelrow:focus-visible, summary:focus-visible, .brandlink:focus-visible {
+.linkbtn:focus-visible, .duelrow:focus-visible, summary:focus-visible, .brandlink:focus-visible, .townbtn:focus-visible {
   outline: 2px solid var(--sign); outline-offset: 2px;
 }
 kbd { font: 500 11px var(--f-ui); padding: 2px 5px; border-radius: 3px; border: 1px solid currentColor; opacity: .55; }
@@ -470,6 +470,18 @@ path.m-canton.good { stroke: #1b8a4c; } path.m-canton.bad { stroke: #c23a2c; }
 .townlist td { padding: 5px 4px; border-bottom: 1px solid var(--rule); }
 .townlist th:first-child, .townlist td:first-child { width: 40px; color: var(--muted); }
 .townlist th:last-child, .townlist td:last-child { text-align: right; }
+.townlist tbody tr { cursor: pointer; }
+@media (hover: hover) { .townlist tbody tr:hover { background: var(--chip); } }
+.townbtn { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 3px; }
+.townbtn:hover { text-decoration-color: currentColor; }
+.towndialog { width: min(760px, 100vw - 24px); max-width: none; padding: 0; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--rail); color: var(--ink); }
+.towndialog::backdrop { background: rgb(0 0 0 / .5); }
+.towndialog header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 12px 14px; }
+.towndialog h2 { font-size: 20px; overflow-wrap: anywhere; }
+.towndialog header span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.towndialog header .btn { grid-area: 1 / 2 / span 2; }
+.towndialog-map { position: relative; height: min(560px, 70vh, 100dvh - 110px); }
+.towndialog-map .notice { padding: 14px; }
 .steps { max-width: 760px; width: 100%; margin: 0 auto; display: grid; gap: 12px; border-top: 1px solid var(--rule); padding-top: 22px; }
 .steps h2 { margin: 0; font-family: var(--f-ui); }
 .steps ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }

@@ -2,10 +2,11 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { attachBasemap, escapeHtml, hideGemeindeLabels } from '../basemap';
-import { CANTON_SHAPES, findCanton } from '../cantonShapes';
+import { findCanton } from '../cantonShapes';
 import { BASEMAPS, CNAMES, CODES, getCodeToAdd, getPinName, getSeat, T } from '../data';
 import { CANTON_BONUS, compareTallies, formatClock, formatNumber, getTally, HINT_COST_PCT, HINT_MULT, HINT_WORTH_KM, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getCantonPin, getDistance, getTarget, getTownPlaces, type Guess, type Pt, type Snap } from '../geo';
 import { LangSelect, useT } from '../i18n';
+import { CH, LEAFLET_PREFIX, makeCanton, makeDot, makeLine, makeTooltip, MAP_LIMITS, toLatLng } from '../overlay';
 import { useTitle } from '../router';
 import { isSoundOn, playBeep, setSoundOn, unlockAudio } from '../sound';
 import { Brand, Segmented } from './Page';
@@ -14,7 +15,6 @@ import { Sheet } from './Sheet';
 type Phase = 'ask' | 'reveal' | 'done';
 type Opponent = { name: string; guesses: Guess[] };
 
-const CH = L.latLngBounds([45.82, 5.95], [47.81, 10.5]);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PIN_TAP_PX = 20; // about the pin itself: a tap beside it moves the pin
 const DOUBLE_TAP_MS = 400; // quicker than this is a double-tap or double-click, never a decision
@@ -24,7 +24,6 @@ const PIN_KEY = 'hp:pinFirst'; // '0': a mouse click guesses right away
 const HINTS_KNOWN_KEY = 'hp:hintsKnown'; // took a hint once, or was told about them
 const COUNT_MARKS = [15, 10, 5, 4, 3, 2, 1]; // seconds left that flash over the map and beep; the clock turns red at the first mark
 const PHONE = '(max-width: 860px) and (orientation: portrait)'; // landscape phones get the rail: a sheet would leave no map
-const toLatLng = (p: Pt): [number, number] => [p.lat, p.lon];
 
 // One round: a fixed list of towns. `saved` resumes a half-played round at the first unplayed town.
 export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton, doneActions, onNext, summaryNote, notes, stats, settings, fairPlay, timeLimit = 0, timerKey, sheetOpenAtStart = false, shownAtStart, backTo, lockedBase, lockFailActions, cantonStep = false, noHints = false }: {
@@ -107,12 +106,8 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
 
   // ---------- map ----------
   useEffect(() => {
-    const map = L.map(mapEl.current!, {
-      zoomSnap: 1, zoomDelta: 1, wheelPxPerZoomLevel: 90, // fractional zoom leaves seams between tiles
-      minZoom: 7, maxZoom: 18, maxBounds: CH.pad(0.3), maxBoundsViscosity: 0.7, // the light map sets no limit of its own
-      doubleClickZoom: false, boxZoom: false,
-    });
-    map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+    const map = L.map(mapEl.current!, { ...MAP_LIMITS, doubleClickZoom: false, boxZoom: false });
+    map.attributionControl.setPrefix(LEAFLET_PREFIX);
     map.fitBounds(CH, { padding: [12, 12] });
     overlayRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
@@ -700,11 +695,6 @@ function getHomeBounds(canton: string) {
 // snapshots don't store a neighbour's canton; by position only for Gemeinden merged away since: the simplified
 // outlines miss a few border villages
 const getNeighbourCode = (n: Pt & { name: string }) => getCodeToAdd(n.name, T.find(x => x.name === n.name)?.c ?? findCanton(n));
-
-const makeTooltip = (cls: string): L.TooltipOptions => ({ permanent: true, direction: 'right', offset: [11, 0], className: 'tt ' + cls, interactive: false });
-const makeDot = (p: Pt, radius: number, cls: string) => L.circleMarker(toLatLng(p), { radius, className: cls, interactive: false });
-const makeCanton = (c: number, cls: string) => L.polygon(CANTON_SHAPES[c], { className: 'm-canton ' + cls, interactive: false });
-const makeLine = (a: Pt, b: Pt, cls: string) => L.polyline([toLatLng(a), toLatLng(b)], { className: 'm-line ' + cls, interactive: false });
 
 function useMediaQuery(query: string) {
   const [matches, setMatches] = useState(() => matchMedia(query).matches);

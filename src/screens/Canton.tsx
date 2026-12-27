@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { getCantonName, getCantonPath, getTownsOf, toPageLang, type CantonRoute, type PageLang } from '../cantons';
 import { Landing } from '../components/Landing';
-import { CODES, DATA_YEAR } from '../data';
+import { TownDialog } from '../components/TownDialog';
+import { CODES, DATA_YEAR, type Town } from '../data';
 import { formatNumber } from '../geo';
 import { LangLinks, useLang, useT } from '../i18n';
 import { Link, useTitle } from '../router';
@@ -18,6 +20,7 @@ function Canton({ c }: { c: number }) {
   const n = formatNumber(towns.length);
   const largest = towns[0], smallest = towns[towns.length - 1];
   const people = towns.reduce((a, x) => a + x.pop, 0);
+  const [shown, setShown] = useState<Town | null>(null);
   useTitle(t.cantonTitle(name, n));
   return (
     <Landing brand eyebrow={t.cantonWord} sign={name} canton={c} heading={t.cantonHeading(name, n)}
@@ -30,18 +33,22 @@ function Canton({ c }: { c: number }) {
       <dl className="stats">
         <div><dt>{t.cantonStats.towns}</dt><dd>{n}</dd></div>
         <div><dt>{t.cantonStats.people}</dt><dd>{formatNumber(people)}</dd></div>
-        <div><dt>{t.cantonStats.largest}</dt><dd>{largest.name}</dd></div>
-        <div><dt>{t.cantonStats.smallest}</dt><dd>{smallest.name}</dd></div>
+        <div><dt>{t.cantonStats.largest}</dt><dd><button type="button" className="townbtn" onClick={() => setShown(largest)}>{largest.name}</button></dd></div>
+        <div><dt>{t.cantonStats.smallest}</dt><dd><button type="button" className="townbtn" onClick={() => setShown(smallest)}>{smallest.name}</button></dd></div>
         <div><dt>{t.cantonStats.small}</dt><dd>{formatNumber(towns.filter(x => x.pop < 1000).length)}</dd></div>
       </dl>
       <section className="townlist" aria-labelledby="list">
         <h2 id="list" className="group">{t.cantonList}</h2>
         <table>
           <thead><tr><th scope="col">#</th><th scope="col">{t.colTown}</th><th scope="col">{t.colPop}</th></tr></thead>
-          <tbody>{towns.map((x, k) => <tr key={x.i}><td>{k + 1}</td><td>{x.name}</td><td>{formatNumber(x.pop)}</td></tr>)}</tbody>
+          <tbody>{towns.map((x, k) => (
+            // the whole row takes the click; the button is for the keyboard, its click bubbles up here
+            <tr key={x.i} onClick={() => setShown(x)}><td>{k + 1}</td><td><button type="button" className="townbtn">{x.name}</button></td><td>{formatNumber(x.pop)}</td></tr>
+          ))}</tbody>
         </table>
         <p className="worth">{t.cantonDataNote(DATA_YEAR)}</p>
       </section>
+      {shown && <TownDialog town={shown} onClose={() => setShown(null)} />}
     </Landing>
   );
 }
