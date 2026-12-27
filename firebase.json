@@ -38,6 +38,10 @@
           "destination": "/app.html"
         },
         {
+          "source": "/misses",
+          "destination": "/app.html"
+        },
+        {
           "source": "/privacy",
           "destination": "/app.html"
         }

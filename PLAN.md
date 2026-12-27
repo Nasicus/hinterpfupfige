@@ -60,8 +60,12 @@ Ideas not built yet: [GitHub issues](https://github.com/Nasicus/hinterpfupfige/i
   points first, then time, here within a 10-point band. Unindexed (`firestore.indexes.json`): the doc grows by a key or so per play, and
   index entries per doc are capped at 40'000.
 
+## Misses
+- Practice on the Gemeinden whose latest guess, in any mode, was under 300 points or took a hint (`src/misses.ts`). One good guess without
+  hints takes a Gemeinde off again. Not "missed most often": with 2'110 Gemeinden hardly any comes up twice.
+
 ## Data (Firestore)
 - One doc per duel (`Duel` in `src/duel.ts`). A duel stays far below the 1 MiB doc limit, and one doc keeps the lobby to a single query.
 - Results are saved after each guess, so reloading mid-round can't re-roll a bad guess.
 - Rounds hold town snapshots, not indexes into the town data.
-- Per account: practice bests and tour progress per setting (`users/{uid}/bests|tours/{minPop}_{canton}`, bests with `_cantonStep` in canton mode), push tokens (`users/{uid}/devices`), daily plays (`users/{uid}/dailies/{day}`).
+- Per account: practice bests and tour progress per setting (`users/{uid}/bests|tours/{minPop}_{canton}`, bests with `_cantonStep` in canton mode), push tokens (`users/{uid}/devices`), daily plays (`users/{uid}/dailies/{day}`), misses to practise (`users/{uid}/misses/pile`).

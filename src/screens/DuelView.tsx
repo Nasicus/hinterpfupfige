@@ -12,12 +12,15 @@ import {
 import { db, getName } from '../firebase';
 import { formatClock, formatSecs, formatNumber, formatKm, getTally, getTone } from '../geo';
 import { useAgo, useT, type Dict } from '../i18n';
+import { getDuelTownKeys, useMisses } from '../misses';
 import { getPreviousPath, go, Link, useTitle } from '../router';
+import { toTownKey } from '../tour';
 
 export function DuelView({ id, uid }: { id: string; uid: string }) {
   const t = useT();
   const { duel: d, error, loading } = useDuel(id, uid);
   const mine = useMyDuels(uid);
+  const pile = useMisses(uid);
   useTitle(!d ? 'Hinterpfupfige'
     : d.players.includes(uid) ? `${d.players.map(p => d.names[p]).join(' vs ')} · Hinterpfupfige`
     : `${t.challengesYou(d.names[d.players[0]])} · Hinterpfupfige`);
@@ -41,6 +44,8 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
   const oName = o ? d.names[o] : null;
   const action = getNextAction(d, uid);
   const sb = getScoreboard(d, uid);
+  const duelKeys = getDuelTownKeys(d, uid);
+  const missed = d.status === 'done' && pile ? pile.filter(x => duelKeys.has(toTownKey(x))).length : 0;
   // the invite this duel is, or was copied from, and the duels it gave me so far
   const invite = d.invite ?? id;
   const copies = mine?.filter(c => c.invite === invite) ?? [];
@@ -62,6 +67,7 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
         {d.status === 'open' && <ShareButton d={d} primary={!action} />}
         {d.status === 'active' && d.turn === o && <ShareButton d={d} nudge={oName!} />}
         {d.status === 'done' && o && <Link to={rematch ? `/d/${rematch.id}` : `/d/${id}/rematch`} className="btn primary">{t.rematch}</Link>}
+        {missed > 0 && <Link to={`/d/${id}/misses`} className="btn">{t.practiseMisses(formatNumber(missed))}</Link>}
         {(d.status === 'open' || d.turn === o) && <PushButton uid={uid} />}
       </div>
       {d.status === 'open' && <p className="worth">{t.shareHint}</p>}

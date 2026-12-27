@@ -3,6 +3,7 @@ import { Landing } from '../components/Landing';
 import { Safe } from '../components/Safe';
 import { getInviteLabel, getOpponent, getOutcome, getScoreboard, SHAPE_KEY, useMyDuels, type Duel } from '../duel';
 import { LangLinks, useAgo, useT, type Dict } from '../i18n';
+import { useMisses } from '../misses';
 import { Link, useTitle } from '../router';
 import { getBestScope, getPracticeSettings, useBest } from '../best';
 import { getToday, isFinished, useDaily } from '../daily';
@@ -25,6 +26,7 @@ export function Home({ uid }: { uid: string | null }) {
   const yourTurn = listed.filter(d => d.turn === uid);
   const waiting = listed.filter(d => d.status !== 'done' && d.turn !== uid);
   const done = listed.filter(d => d.status === 'done');
+  const misses = useMisses(uid);
   const shape = uid && duels && JSON.stringify({ uid, rows: [yourTurn.length, waiting.length, done.length] });
   useEffect(() => { if (shape) localStorage.setItem(SHAPE_KEY, shape); }, [shape]);
 
@@ -49,6 +51,7 @@ export function Home({ uid }: { uid: string | null }) {
           <Link to="/practice" className="mode"><b>{t.practice}</b> <span>{t.practicePitch}</span>{uid && <PracticeRecord uid={uid} />}</Link>
           <Link to="/tour" className="mode"><b>{t.tour}</b> <span>{t.tourPitch}</span>{uid && <TourMeter uid={uid} />}</Link>
         </div>
+        {!!misses?.length && <Link to="/misses" className="mode"><b>{t.misses}</b> <span>{t.missesInfo}</span><small>{t.missesLeft(formatNumber(misses.length))}</small></Link>}
       </section>
     </Landing>
   );

@@ -6,6 +6,7 @@ import { findCanton } from '../cantonShapes';
 import { BASEMAPS, CNAMES, CODES, getCodeToAdd, getPinName, getSeat, T } from '../data';
 import { CANTON_BONUS, compareTallies, formatClock, formatNumber, getTally, HINT_COST_PCT, HINT_MULT, HINT_WORTH_KM, formatKm, scoreGuess, formatSecs, getTone, getVerdict, getCantonPin, getDistance, getTarget, getTownPlaces, type Guess, type Pt, type Snap } from '../geo';
 import { LangSelect, useT } from '../i18n';
+import { recordAnswer } from '../misses';
 import { CH, LEAFLET_PREFIX, makeCanton, makeDot, makeLine, makeTooltip, MAP_LIMITS, toLatLng } from '../overlay';
 import { useTitle } from '../router';
 import { isSoundOn, playBeep, setSoundOn, unlockAudio } from '../sound';
@@ -595,6 +596,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
     revealAt.current = Date.now();
     setPhase('reveal');
     persist(r, i);
+    recordAnswer(town, r).catch(e => console.warn(e));
   }
 
   function pickCanton(p: Pt) {

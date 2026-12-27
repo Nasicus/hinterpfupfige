@@ -9,6 +9,7 @@ import { transferSeats } from './duel';
 import { auth, CONFIG, connectEmulators, isSignedIn } from './firebase';
 import { mergeBests } from './best';
 import { mergeDailies } from './daily';
+import { mergeMisses } from './misses';
 import { mergeTours } from './tour';
 import type { Lang } from './i18n';
 
@@ -105,6 +106,7 @@ async function mergeGuestInto(cred: AuthCredential, guestUid: string) {
     const consent = doc(accountDb, 'merges', user.uid);
     await setDoc(consent, { from: guestUid, at: serverTimestamp() });
     try {
+      await mergeMisses(guestUid, user.uid, accountDb);
       await Promise.all([
         transferSeats(guestUid, user.uid), mergeTours(guestUid, user.uid, accountDb), mergeBests(guestUid, user.uid, accountDb),
         mergeDailies(guestUid, user.uid, accountDb),

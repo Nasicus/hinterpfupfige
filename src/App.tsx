@@ -16,6 +16,8 @@ import { Privacy } from './screens/Privacy';
 const PlayRound = lazy(() => import('./screens/PlayRound').then(m => ({ default: m.PlayRound })));
 const ReviewRound = lazy(() => import('./screens/ReviewRound').then(m => ({ default: m.ReviewRound })));
 const Practice = lazy(() => import('./screens/Practice').then(m => ({ default: m.Practice })));
+const Misses = lazy(() => import('./screens/Misses').then(m => ({ default: m.Misses })));
+const DuelMisses = lazy(() => import('./screens/Misses').then(m => ({ default: m.DuelMisses })));
 const Tour = lazy(() => import('./screens/Tour').then(m => ({ default: m.Tour })));
 const Daily = lazy(() => import('./screens/Daily').then(m => ({ default: m.Daily })));
 
@@ -45,11 +47,14 @@ export function App() {
       <ReviewRound key={path} id={review[1]} uid={uid} r={Number(review[2]) - 1} town={review[3] ? Number(review[3]) - 1 : undefined} />
     </Suspense>;
   }
+  const misses = path.match(/^\/d\/([\w-]+)\/misses\/?$/);
+  if (misses) return <Suspense fallback={loading}><DuelMisses key={misses[1]} id={misses[1]} uid={uid} /></Suspense>;
   const rematch = path.match(/^\/d\/([\w-]+)\/rematch\/?$/);
   if (rematch) return <Rematch key={rematch[1]} id={rematch[1]} uid={uid} />;
   const duel = path.match(/^\/d\/([\w-]+)\/?$/);
   if (duel) return <DuelView key={duel[1]} id={duel[1]} uid={uid} />;
   if (path === '/new') return <NewDuel uid={uid} />;
+  if (path === '/misses') return <Suspense fallback={loading}><Misses uid={uid} /></Suspense>;
   if (path === '/tour') return <Suspense fallback={loading}><Tour uid={uid} /></Suspense>;
   if (path === '/daily') return <Suspense fallback={loading}><Daily uid={uid} /></Suspense>;
   return <Home uid={uid} />;

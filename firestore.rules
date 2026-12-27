@@ -68,6 +68,15 @@ service cloud.firestore {
         allow create, update: if isOwner(uid) && isBest(request.resource.data);
       }
 
+      // the Gemeinden to practise again (src/misses.ts): only its owner
+      match /misses/pile {
+        function isPile(d) {
+          return d.keys().hasOnly(['towns']) && d.towns is list && d.towns.size() <= 3000;
+        }
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isPile(request.resource.data);
+      }
+
       // the daily per Swiss date (src/daily.ts): the mode stays as picked, guesses only grow, one at a time. A create may bring
       // them all: a guest's days moving into its account.
       match /dailies/{day} {
