@@ -450,13 +450,18 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       <div className="final">
         <div className="eyebrow">{t.roundComplete}</div>
         <div className="big">{formatNumber(total)}<span> / {formatNumber(towns.length * (1000 + (cantonStep ? CANTON_BONUS : 0)))}</span></div>
-        {oppTally && <div className={'best' + (roundWon ? ' new' : '')}>{opponent!.name}: {formatNumber(oppTally.pts)}{oppTally.pts === total && ` · ${formatClock(oppTally.ms)}`}{' · '}{roundWon ? t.roundYours : roundLost ? t.roundTheirs : t.roundTied}</div>}
+        {oppTally && <div className={'best' + (roundWon ? ' new' : '')}>{opponent!.name}: {formatNumber(oppTally.pts)}{' · '}{roundWon ? t.roundYours : roundLost ? t.roundTheirs : t.roundTied}</div>}
         {summaryNote}
-        <div className="best">{t.timeAvg(formatClock(totalMs), formatSecs(totalMs / towns.length))}</div>
+        <div className="best">{oppTally && `${t.you}: `}{getTimeText(totalMs)}</div>
+        {oppTally && <div className="best">{opponent!.name}: {getTimeText(oppTally.ms)}</div>}
       </div>
       {notes}
       <div className="actions">{doneActions}</div>
     </>;
+  }
+
+  function getTimeText(ms: number) {
+    return t.timeAvg(formatClock(ms), formatSecs(ms / towns.length));
   }
 
   function renderRecap() {
