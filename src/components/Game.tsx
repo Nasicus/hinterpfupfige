@@ -293,6 +293,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
       <div className="hud-card">
         {phase !== 'done' && renderSign()}
         {renderProg()}
+        {phase === 'done' && shown != null && renderShownStats()}
       </div>
       {phase === 'ask' && hint > 0 && renderHintNames(town.nb.slice(0, hint).map(getPinName))}
       {mapNotice && renderMapNotice()}
@@ -419,7 +420,7 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
         <div className="verdict"><b>{t.verdicts[getVerdict(r)]}</b><span>{[r.g ? t.kmOff(formatKm(r.d!)) : '', r.hint > 0 ? t.hintsUsed(r.hint) : '', getCantonText(r)].filter(Boolean).join(' · ')}</span></div>
       </div>
       {o && <p className="oppline"><i className="lg-o" />{opponent!.name}: <b className={getTone(o.pts)}>{o.pts ? '+' + formatNumber(o.pts) : '0'}</b>
-        <span>{o.g ? t.kmOff(formatKm(o.d!)) : o.timedOut ? t.timeUpShort : t.skipped} · {formatSecs(o.ms)}{o.hint > 0 && ` · ${t.hintsUsed(o.hint)}`}{o.cantonRight !== undefined && ` · ${getCantonText(o)}`}</span></p>}
+        <span>{o.g ? t.kmOff(formatKm(o.d!)) : getNoPinText(o)} · {formatSecs(o.ms)}{o.hint > 0 && ` · ${t.hintsUsed(o.hint)}`}{o.cantonRight !== undefined && ` · ${getCantonText(o)}`}</span></p>}
       {hintTipAt === i && <p className="tip">{t.hintTip(HINT_COST_PCT, HINT_WORTH_KM)}</p>}
       <div className="actions">
         <button className="btn primary" onClick={advance} disabled={save !== 'idle'}>{isLast ? t.seeSummary : t.nextTown} <kbd>{t.spaceKey}</kbd></button>
@@ -471,14 +472,37 @@ export function Game({ towns, saved, onGuess, onDone, opponent, heading, canton,
           if (!r) return null;
           return <li key={j}><button aria-pressed={shown === j} onClick={() => toggleTown(j)}>
             <span className="rn">{x.name}<small>{getCodeToAdd(x.name, x.c)}</small></span>
-            <span className="rk">{r.g ? formatKm(r.d!) : r.timedOut ? t.timeUpShort : t.skipped}</span>
+            <span className="rk">{r.g ? formatKm(r.d!) : getNoPinText(r)}</span>
             <span className="rt">{formatSecs(r.ms)}</span>
             <span className={'rp ' + getTone(r.pts)}>{r.pts}</span>
             {opp && <span className={'rp ' + getTone(opp[j]?.pts ?? 0)}>{opp[j]?.pts ?? '–'}</span>}
-          </button></li>;
+          </button>{!phone && shown === j && renderShownStats()}</li>;
         })}
       </ol>
     </>;
+  }
+
+  // the summary's picked town, player by player; on phones on the map, as picking one closes the sheet
+  function renderShownStats() {
+    const mine = results[shown!], theirs = opp?.[shown!];
+    return <div className="shownstats">
+      {mine && renderStatsRow(t.you, 'lg-g', mine)}
+      {theirs && renderStatsRow(opponent!.name, 'lg-o', theirs)}
+    </div>;
+  }
+
+  function renderStatsRow(name: string, dot: string, r: Guess) {
+    return <div>
+      <b><i className={dot} />{name}</b>
+      <span>{r.g ? formatKm(r.d!) : getNoPinText(r)}</span>
+      <span>{formatSecs(r.ms)}</span>
+      <span>{!noHints && t.hintsUsed(r.hint)}</span>
+      <span className={'rp ' + getTone(r.pts)}>{r.pts}</span>
+    </div>;
+  }
+
+  function getNoPinText(r: Guess) {
+    return r.timedOut ? t.timeUpShort : t.skipped;
   }
 
   function getCantonText(r: Guess) {

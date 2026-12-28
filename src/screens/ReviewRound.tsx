@@ -30,6 +30,7 @@ export function ReviewRound({ id, uid, r, town }: { id: string; uid: string; r: 
       heading={t.roundOf(r + 1, d.settings.rounds, oName ?? '?')}
       canton={d.settings.canton}
       cantonStep={hasCantonStep(d.settings)}
+      noHints={d.settings.noHints}
       notes={<RoundNotes d={d} uid={uid} r={r} canWrite />}
       doneActions={<Link to={`/d/${id}`} className="btn primary">{t.backToDuel}</Link>}
     />
