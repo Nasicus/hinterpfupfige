@@ -1,5 +1,6 @@
 import { deleteDoc, doc, getDoc } from 'firebase/firestore';
 import { Fragment, useEffect, useState } from 'react';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Landing } from '../components/Landing';
 import { NameGate, Page } from '../components/Page';
 import { PushButton } from '../components/PushButton';
@@ -25,7 +26,7 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
     : d.players.includes(uid) ? `${d.players.map(p => d.names[p]).join(' vs ')} · Hinterpfupfige`
     : `${t.challengesYou(d.names[d.players[0]])} · Hinterpfupfige`);
   const [busy, setBusy] = useState(false);
-  const [armed, setArmed] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [abandoning, setAbandoning] = useState(false);
   // accepted this invite before: straight to the duel it gave you, also once the invite is deleted
   const isStranger = !loading && (!d || (!d.players.includes(uid) && d.players.length === 1));
@@ -76,9 +77,15 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
       <RoundsTable d={d} uid={uid} />
       <p className="worth">{describe(d.settings, t)}</p>
       {d.status === 'open' && d.createdBy === uid &&
-        <p><button className="linkbtn" data-armed={armed || undefined} onClick={handleDelete}>{armed ? t.sureClickAgain : t.deleteInvite(copies.length > 0)}</button></p>}
+        <p><button className="linkbtn" onClick={() => setAsking(true)}>{t.deleteInvite}</button></p>}
       {d.status === 'active' && !abandoning &&
-        <p><button className="linkbtn" data-armed={armed || undefined} onClick={handleAbandon}>{armed ? (hasPlayed(d) ? t.abandonLoses : t.sureClickAgain) : t.abandonDuel}</button></p>}
+        <p><button className="linkbtn" onClick={() => setAsking(true)}>{t.abandonDuel}</button></p>}
+      {asking && d.status === 'open' &&
+        <ConfirmDialog title={t.deleteInviteAsk} text={copies.length ? t.deleteInviteKeepsDuels : t.deleteInviteText}
+          confirm={t.deleteInvite} cancel={t.keepInvite} onConfirm={handleDelete} onClose={() => setAsking(false)} />}
+      {asking && d.status === 'active' &&
+        <ConfirmDialog title={t.abandonAsk} text={hasPlayed(d) ? t.abandonLoses : t.abandonNoLoss}
+          confirm={t.abandonDuel} cancel={t.keepPlaying} onConfirm={handleAbandon} onClose={() => setAsking(false)} />}
     </Page>
   );
 
@@ -93,13 +100,12 @@ export function DuelView({ id, uid }: { id: string; uid: string }) {
   }
 
   async function handleDelete() {
-    if (!armed) { setArmed(true); setTimeout(() => setArmed(false), 3000); return; }
     go('/', true); // first: the delete shows locally at once, this page would flash "not found" until the server confirms
     await deleteDoc(doc(db, 'duels', id));
   }
 
   async function handleAbandon() {
-    if (!armed) { setArmed(true); setTimeout(() => setArmed(false), 3000); return; }
+    setAsking(false);
     // hidden, not reset: a transaction isn't applied locally, the ended duel only arrives with the next snapshot
     setAbandoning(true);
     try {

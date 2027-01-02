@@ -219,6 +219,7 @@ b.good { color: var(--good); } b.mid { color: var(--mid); } b.bad { color: var(-
 .btn small { font-size: 12.5px; font-weight: 500; color: var(--muted); }
 .btn.primary { background: var(--ink); color: var(--rail); border-color: var(--ink); }
 .btn.primary:hover:not(:disabled) { opacity: .9; }
+.btn.danger { color: var(--bad); border-color: var(--bad); }
 .btn:focus-visible, select:focus-visible, .lv button:focus-visible, .recap button:focus-visible, .rtowns a:focus-visible, input:focus-visible,
 .linkbtn:focus-visible, .duelrow:focus-visible, summary:focus-visible, .brandlink:focus-visible, .townbtn:focus-visible {
   outline: 2px solid var(--sign); outline-offset: 2px;
@@ -290,7 +291,7 @@ kbd { font: 500 11px var(--f-ui); padding: 2px 5px; border-radius: 3px; border: 
 }
 .lv button[aria-checked="true"] { background: var(--seg-on); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .14); }
 .linkbtn { background: none; border: 0; padding: 0; cursor: pointer; font-size: 12px; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
-.linkbtn:hover, .linkbtn[data-armed] { color: var(--bad); }
+.linkbtn:hover { color: var(--bad); }
 select { width: 100%; font-weight: 500; padding: 9px 10px; border-radius: 6px; border: 1px solid var(--rule); background: var(--surface); }
 
 /* ---------- map overlay: sits on light tiles in both themes ---------- */
@@ -482,11 +483,14 @@ path.m-canton.good { stroke: #1b8a4c; } path.m-canton.bad { stroke: #c23a2c; }
 .townbtn { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 3px; }
 .townbtn:hover { text-decoration-color: currentColor; }
 .towndialog { width: min(760px, 100vw - 24px); max-width: none; padding: 0; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--rail); color: var(--ink); }
-.towndialog::backdrop { background: rgb(0 0 0 / .5); }
+.towndialog::backdrop, .confirmdialog::backdrop { background: rgb(0 0 0 / .5); }
 .towndialog header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 12px 14px; }
 .towndialog h2 { font-size: 20px; overflow-wrap: anywhere; }
 .towndialog header span { color: var(--muted); font-variant-numeric: tabular-nums; }
 .towndialog header .btn { grid-area: 1 / 2 / span 2; }
+.confirmdialog { width: min(400px, 100vw - 24px); padding: 20px; border: 1px solid var(--rule); border-radius: 8px; background: var(--rail); color: var(--ink); }
+.confirmdialog h2 { font-size: 20px; }
+.confirmdialog p { margin: 8px 0 18px; }
 .towndialog-map { position: relative; height: min(560px, 70vh, 100dvh - 110px); }
 .towndialog-map .notice { padding: 14px; }
 .steps { max-width: 760px; width: 100%; margin: 0 auto; display: grid; gap: 12px; border-top: 1px solid var(--rule); padding-top: 22px; }
